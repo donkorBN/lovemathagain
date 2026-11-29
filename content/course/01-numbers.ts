@@ -6,7 +6,9 @@ export const numbers: Module = {
   id: "numbers",
   title: "Understanding Numbers",
   description: "Digits, place value, big numbers, comparing, rounding and the number line.",
-  colour: "#2f55e4",
+  colour: "#3B5BDB",
+  soft: "#E8EEFF",
+  glyph: "123",
   lessons: [
     {
       id: "counting", title: "Ten symbols for every number", blurb: "How ten digits can write any number at all.",

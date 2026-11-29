@@ -1,9 +1,10 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { abs } from "@/lib/site";
 import { curriculum } from "@/lib/curriculum";
 import { phaseHref } from "@/lib/plan";
 
-export const metadata: Metadata = { title: "How it works" };
+export const metadata: Metadata = { title: "How it works: a 30-minute daily maths habit", description: "One short lesson a day, a Sunday review, and a gentle streak. How Love Math Again turns learning maths into a habit.", alternates: { canonical: abs("/how-it-works/") } };
 
 export default function HowItWorks() {
   return (

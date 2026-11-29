@@ -6,7 +6,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     <SyncProvider>
       <div className="min-h-dvh">
         <AppNav />
-        <main className="lg:pl-60 pb-24 lg:pb-10">{children}</main>
+        <main className="lg:pl-64 pb-24 lg:pb-12">{children}</main>
       </div>
     </SyncProvider>
   );

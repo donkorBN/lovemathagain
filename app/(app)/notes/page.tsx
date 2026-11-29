@@ -1,9 +1,10 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { abs } from "@/lib/site";
 import { curriculum, allLessons, isWritten } from "@/lib/curriculum";
 import { lessonHref, phaseHref, unitHref } from "@/lib/plan";
 
-export const metadata: Metadata = { title: "Lesson notes" };
+export const metadata: Metadata = { title: "Maths notes, from counting to university", description: "Long-form written notes for every topic, from place value and long division to calculus, with worked examples, practice problems and answers.", alternates: { canonical: abs("/notes/") } };
 
 export default function CoursePage() {
   const written = allLessons.filter(isWritten).length;

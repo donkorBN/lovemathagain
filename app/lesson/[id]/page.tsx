@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { LESSONS, findLesson, nextLesson } from "@/content/course";
+import { LESSONS, findLesson, lessonPageHref, nextLesson } from "@/content/course";
+import { abs } from "@/lib/site";
 import LessonPlayer from "@/components/LessonPlayer";
 
 export const dynamicParams = false;
@@ -8,7 +9,8 @@ export function generateStaticParams() { return LESSONS.map((r) => ({ id: r.less
 
 type Params = { params: Promise<{ id: string }> };
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
-  const r = findLesson((await params).id); return { title: r?.lesson.title ?? "Lesson" };
+  const r = findLesson((await params).id); if (!r) return {};
+  return { title: `${r.lesson.title} (interactive)`, robots: { index: false, follow: true }, alternates: { canonical: abs(lessonPageHref(r.module, r.lesson)) } };
 }
 
 export default async function LessonPage({ params }: Params) {

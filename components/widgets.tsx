@@ -45,16 +45,16 @@ export function NumberLine({ min, max, step = 1, labelEvery, points = [], jumps 
         const a = x(j.from), b = x(j.from + j.by), mid = (a + b) / 2, hgt = 26 + Math.min(40, Math.abs(b - a) / 5);
         return (
           <g key={i} className="animate-[fadein_.4s_ease-out_both]" style={{ animationDelay: `${i * 0.35}s` }}>
-            <path d={`M${a},${y - 6} Q${mid},${y - 6 - hgt * 2} ${b},${y - 6}`} fill="none" className={j.by >= 0 ? "stroke-brand" : "stroke-bad"} strokeWidth={2.5} markerEnd="url(#arrow)" />
-            <text x={mid} y={y - 12 - hgt} textAnchor="middle" className={"text-[14px] font-semibold " + (j.by >= 0 ? "fill-brand" : "fill-bad")}>{j.by >= 0 ? "+" : "−"}{fmt(Math.abs(j.by))}</text>
+            <path d={`M${a},${y - 6} Q${mid},${y - 6 - hgt * 2} ${b},${y - 6}`} fill="none" className={j.by >= 0 ? "stroke-accent" : "stroke-bad"} strokeWidth={2.5} markerEnd="url(#arrow)" />
+            <text x={mid} y={y - 12 - hgt} textAnchor="middle" className={"text-[14px] font-semibold " + (j.by >= 0 ? "fill-accent" : "fill-bad")}>{j.by >= 0 ? "+" : "−"}{fmt(Math.abs(j.by))}</text>
           </g>
         );
       })}
-      <defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" className="fill-brand" /></marker></defs>
-      {points.map((p) => <circle key={p} cx={x(p)} cy={y} r={8} className="fill-brand" />)}
+      <defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" className="fill-accent" /></marker></defs>
+      {points.map((p) => <circle key={p} cx={x(p)} cy={y} r={8} className="fill-accent" />)}
       {cur !== null && onChange && (
         <g style={{ transform: `translateX(${x(cur)}px)`, transition: drag ? "none" : "transform .15s" }}>
-          <circle cx={0} cy={y} r={13} className="fill-brand stroke-white" strokeWidth={3} />
+          <circle cx={0} cy={y} r={13} className="fill-accent stroke-white" strokeWidth={3} />
           <rect x={-26} y={y - 46} width={52} height={26} rx={7} className="fill-ink" />
           <text x={0} y={y - 28} textAnchor="middle" className="fill-white text-[14px] font-semibold">{fmt(cur)}</text>
         </g>
@@ -73,7 +73,7 @@ export function Blocks({ value = 0, onChange }: { value?: number; onChange?: (v:
       <div className="text-xs uppercase tracking-wide text-muted">{label}</div>
       <div className="flex flex-wrap gap-1 justify-center items-end min-h-[96px] content-end">
         {Array.from({ length: count }, (_, i) => kind === "h"
-          ? <div key={i} className="w-12 h-12 sm:w-14 sm:h-14 rounded-sm bg-brand/85 grid grid-cols-10 grid-rows-10 gap-px p-px animate-[pop_.2s_ease-out]">{Array.from({ length: 100 }, (_, j) => <span key={j} className="bg-white/25" />)}</div>
+          ? <div key={i} className="w-12 h-12 sm:w-14 sm:h-14 rounded-sm bg-accent/85 grid grid-cols-10 grid-rows-10 gap-px p-px animate-[pop_.2s_ease-out]">{Array.from({ length: 100 }, (_, j) => <span key={j} className="bg-white/25" />)}</div>
           : kind === "t" ? <div key={i} className="w-2.5 h-14 rounded-sm bg-ok/85 grid grid-rows-10 gap-px p-px animate-[pop_.2s_ease-out]">{Array.from({ length: 10 }, (_, j) => <span key={j} className="bg-white/30" />)}</div>
           : <div key={i} className="w-3 h-3 rounded-[3px] bg-gold animate-[pop_.2s_ease-out]" />)}
       </div>
@@ -105,13 +105,13 @@ export function ArrayWidget({ rows, cols, interactive }: { rows: number; cols: n
   return (
     <div className="space-y-4">
       <div className="mx-auto grid gap-1.5 w-fit" style={{ gridTemplateColumns: `repeat(${c}, minmax(0, 1fr))` }}>
-        {Array.from({ length: r * c }, (_, i) => <span key={`${r}-${c}-${i}`} className="size-4 sm:size-5 rounded-full bg-brand animate-[pop_.25s_ease-out_both]" style={{ animationDelay: `${(Math.floor(i / c) * 0.04)}s` }} />)}
+        {Array.from({ length: r * c }, (_, i) => <span key={`${r}-${c}-${i}`} className="size-4 sm:size-5 rounded-full bg-accent animate-[pop_.25s_ease-out_both]" style={{ animationDelay: `${(Math.floor(i / c) * 0.04)}s` }} />)}
       </div>
-      <p className="text-center text-lg"><span className="font-semibold">{r}</span> rows of <span className="font-semibold">{c}</span> = <span className="font-semibold text-brand">{r * c}</span></p>
+      <p className="text-center text-lg"><span className="font-semibold">{r}</span> rows of <span className="font-semibold">{c}</span> = <span className="font-semibold text-accent">{r * c}</span></p>
       {interactive && (
         <div className="grid sm:grid-cols-2 gap-3 max-w-md mx-auto">
-          <label className="text-sm text-muted">Rows: {r}<input type="range" min={1} max={10} value={r} onChange={(e) => setR(+e.target.value)} className="w-full accent-[var(--color-brand)]" /></label>
-          <label className="text-sm text-muted">Columns: {c}<input type="range" min={1} max={12} value={c} onChange={(e) => setC(+e.target.value)} className="w-full accent-[var(--color-brand)]" /></label>
+          <label className="text-sm text-muted">Rows: {r}<input type="range" min={1} max={10} value={r} onChange={(e) => setR(+e.target.value)} className="w-full accent-[var(--color-accent)]" /></label>
+          <label className="text-sm text-muted">Columns: {c}<input type="range" min={1} max={12} value={c} onChange={(e) => setC(+e.target.value)} className="w-full accent-[var(--color-accent)]" /></label>
         </div>
       )}
     </div>
@@ -132,14 +132,14 @@ export function FractionBar({ parts, shaded, onToggle, interactiveParts, label =
         {Array.from({ length: P }, (_, i) => (
           <button type="button" key={i} disabled={!onToggle && !interactiveParts}
             onClick={() => onToggle ? onToggle(i) : setS(i + 1 === s ? i : i + 1)}
-            className={"flex-1 border-ink transition-colors " + (i ? "border-l-2 " : "") + (isOn(i) ? "bg-brand" : "bg-white hover:bg-soft")}
+            className={"flex-1 border-ink transition-colors " + (i ? "border-l-2 " : "") + (isOn(i) ? "bg-accent" : "bg-white hover:bg-soft")}
             aria-label={`Part ${i + 1} of ${P}${isOn(i) ? ", shaded" : ""}`} />
         ))}
       </div>
       {label && <p className="text-center text-lg"><RichInline text={`$\\dfrac{${count}}{${P}}$ shaded`} /></p>}
       {interactiveParts && (
         <label className="block max-w-xs mx-auto text-sm text-muted">Equal parts: {P}
-          <input type="range" min={2} max={12} value={P} onChange={(e) => setP(+e.target.value)} className="w-full accent-[var(--color-brand)]" />
+          <input type="range" min={2} max={12} value={P} onChange={(e) => setP(+e.target.value)} className="w-full accent-[var(--color-accent)]" />
         </label>
       )}
     </div>
@@ -160,8 +160,8 @@ export function Balance({ left, right, steps = [] }: { left: string; right: stri
         <g style={{ transformOrigin: "210px 60px", transform: `rotate(${tilt ? -4 : 0}deg)`, transition: "transform .35s" }}>
           <rect x={40} y={56} width={340} height={8} rx={4} className="fill-ink" />
           <line x1={90} y1={64} x2={90} y2={96} className="stroke-ink" strokeWidth={2} /><line x1={330} y1={64} x2={330} y2={96} className="stroke-ink" strokeWidth={2} />
-          <rect x={20} y={96} width={140} height={56} rx={12} className="fill-brand/10 stroke-brand" strokeWidth={2} />
-          <rect x={260} y={96} width={140} height={56} rx={12} className="fill-brand/10 stroke-brand" strokeWidth={2} />
+          <rect x={20} y={96} width={140} height={56} rx={12} className="fill-accent/10 stroke-accent" strokeWidth={2} />
+          <rect x={260} y={96} width={140} height={56} rx={12} className="fill-accent/10 stroke-accent" strokeWidth={2} />
           <foreignObject x={20} y={96} width={140} height={56}><div className="h-full grid place-items-center text-xl font-semibold"><RichInline text={`$${cur.left}$`} /></div></foreignObject>
           <foreignObject x={260} y={96} width={140} height={56}><div className="h-full grid place-items-center text-xl font-semibold"><RichInline text={`$${cur.right}$`} /></div></foreignObject>
         </g>
@@ -189,7 +189,7 @@ export function Dots({ count, groupSize }: { count: number; groupSize?: number }
     <div className="flex flex-wrap gap-4 justify-center">
       {Array.from({ length: groups }, (_, gi) => (
         <div key={gi} className={"flex flex-wrap gap-1.5 justify-center " + (groupSize ? "p-2 rounded-xl border-2 border-dashed border-line max-w-[120px]" : "max-w-md")}>
-          {Array.from({ length: Math.min(g, count - gi * g) }, (_, i) => <span key={i} className="size-5 rounded-full bg-brand animate-[pop_.2s_ease-out_both]" style={{ animationDelay: `${(gi * g + i) * 0.02}s` }} />)}
+          {Array.from({ length: Math.min(g, count - gi * g) }, (_, i) => <span key={i} className="size-5 rounded-full bg-accent animate-[pop_.2s_ease-out_both]" style={{ animationDelay: `${(gi * g + i) * 0.02}s` }} />)}
         </div>
       ))}
     </div>
@@ -227,7 +227,7 @@ export function Sieve({ max = 100 }: { max?: number }) {
           return (
             <button type="button" key={k} onClick={() => strike(k)} disabled={crossed.has(k) || done}
               className={"aspect-square rounded-md text-xs sm:text-sm font-medium tabular-nums transition-colors " +
-                (isP ? "bg-brand text-white" : crossed.has(k) ? "bg-soft text-muted/50 line-through" : k === nextPrime ? "bg-gold/30 ring-2 ring-gold" : "bg-white border border-line hover:bg-soft")}>{k}</button>
+                (isP ? "bg-accent text-white" : crossed.has(k) ? "bg-soft text-muted/50 line-through" : k === nextPrime ? "bg-gold/30 ring-2 ring-gold" : "bg-white border border-line hover:bg-soft")}>{k}</button>
           );
         })}
       </div>

@@ -4,7 +4,9 @@ export const algebra: Module = {
   id: "algebra",
   title: "Introduction to Algebra",
   description: "Letters for numbers, expressions, and solving equations with a balance.",
-  colour: "#e5484d",
+  colour: "#C2255C",
+  soft: "#FFE8EF",
+  glyph: "x",
   lessons: [
     {
       id: "variables", title: "Letters for numbers", blurb: "What x really means.",

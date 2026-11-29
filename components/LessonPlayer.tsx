@@ -93,13 +93,13 @@ function Shell({ title, exitHref, pct, children, lessonId, notes }: { title: str
   const p = useProgress(); const saved = !!lessonId && p.bookmarks.includes(lessonId);
   return (
     <div className="min-h-dvh bg-white flex flex-col">
-      <header className="sticky top-0 z-10 bg-white/95 backdrop-blur border-b border-line">
-        <div className="max-w-3xl mx-auto px-4 h-16 flex items-center gap-4">
-          <Link href={exitHref} aria-label="Leave lesson" className="size-10 grid place-items-center rounded-full hover:bg-soft text-muted text-2xl leading-none">×</Link>
-          <div className="flex-1 h-4 rounded-full bg-soft overflow-hidden" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label={`${title} progress`}>
-            <div className="h-full bg-ok rounded-full transition-[width] duration-500 relative" style={{ width: `${Math.max(4, pct)}%` }}>
-              <span className="absolute inset-x-2 top-1 h-1 rounded-full bg-white/35" />
-            </div>
+      <header className="sticky top-0 z-10 bg-white/95 backdrop-blur">
+        <div className="max-w-2xl mx-auto px-3 sm:px-6 h-16 flex items-center gap-3">
+          <Link href={exitHref} aria-label="Leave lesson" className="size-11 grid place-items-center rounded-full hover:bg-soft text-[#A1A1AA] hover:text-ink">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
+          </Link>
+          <div className="flex-1 h-2 rounded-full bg-[#F0F0F2] overflow-hidden" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label={`${title} progress`}>
+            <div className="h-full bg-ok rounded-full transition-[width] duration-500" style={{ width: `${Math.max(3, pct)}%` }} />
           </div>
           {notes && <Link href={notes} className="hidden sm:inline text-sm font-semibold text-muted hover:text-ink">Notes</Link>}
           {lessonId && (
@@ -110,7 +110,7 @@ function Shell({ title, exitHref, pct, children, lessonId, notes }: { title: str
           )}
         </div>
       </header>
-      <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 pt-6 pb-40">{children}</main>
+      <main className="flex-1 w-full max-w-2xl mx-auto px-5 sm:px-6 pt-6 pb-48">{children}</main>
     </div>
   );
 }
@@ -121,8 +121,8 @@ function BottomBar({ children, tone }: { children: React.ReactNode; tone?: "ok" 
   useEffect(() => setMounted(true), []);
   if (!mounted) return null;
   return createPortal(
-    <div className={"fixed inset-x-0 bottom-0 z-20 border-t-2 " + (tone === "ok" ? "bg-ok-soft border-ok/30" : tone === "bad" ? "bg-bad-soft border-bad/30" : "bg-white border-line")}>
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">{children}</div>
+    <div className={"fixed inset-x-0 bottom-0 z-20 border-t " + (tone === "ok" ? "bg-ok-soft border-[#DCF2E3]" : tone === "bad" ? "bg-bad-soft border-[#FBDADA]" : "bg-white/95 backdrop-blur border-transparent")}>
+      <div className="max-w-2xl mx-auto px-5 sm:px-6 py-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">{children}</div>
     </div>,
     document.body,
   );
@@ -138,16 +138,16 @@ function ContentStep({ step, onContinue }: { step: Step; onContinue: () => void 
   if (step.type === "question") return null;
   return (
     <>
-      <p className="text-xs font-semibold uppercase tracking-widest text-brand mb-3">{LABEL[step.type]}</p>
-      {"title" in step && step.title && <h1 className="text-3xl sm:text-4xl font-semibold mb-4">{step.title}</h1>}
+      <p className="eyebrow mb-2">{LABEL[step.type]}</p>
+      {"title" in step && step.title && <h1 className="text-[28px] sm:text-4xl leading-tight mb-5">{step.title}</h1>}
       {step.type === "example" ? (
         <div className="space-y-4">
-          <div className="card p-5 text-lg"><Rich text={step.problem} /></div>
+          <div className="rounded-3xl bg-soft p-5 text-lg"><Rich text={step.problem} /></div>
           {step.widget && <div className="card p-5"><WidgetView w={step.widget} /></div>}
           <ol className="space-y-3">
             {step.steps.slice(0, shown).map((s, k) => (
               <li key={k} className="flex gap-3 animate-[rise_.3s_ease-out]">
-                <span className="shrink-0 size-7 rounded-full bg-brand-soft text-brand text-sm font-semibold grid place-items-center">{k + 1}</span>
+                <span className="shrink-0 size-7 rounded-full bg-soft text-ink text-sm font-semibold grid place-items-center">{k + 1}</span>
                 <div className="pt-0.5 text-[17px]"><Rich text={s} /></div>
               </li>
             ))}
@@ -155,7 +155,7 @@ function ContentStep({ step, onContinue }: { step: Step; onContinue: () => void 
         </div>
       ) : (
         <div className="space-y-5">
-          <Rich text={step.body} className="text-[17px] sm:text-lg text-ink/90" />
+          <Rich text={step.body} className="text-[17px] sm:text-lg text-ink/80" />
           {"widget" in step && step.widget && <div className="card p-4 sm:p-6"><WidgetView w={step.widget} /></div>}
           {step.type === "explore" && step.caption && <p className="text-sm text-muted text-center">{step.caption}</p>}
         </div>
@@ -189,33 +189,40 @@ function QuestionStep({ step, onAnswered, onContinue }: { step: Step; onAnswered
     <>
       {step.type === "apply" && (
         <>
-          <p className="text-xs font-semibold uppercase tracking-widest text-brand mb-3">Apply it</p>
-          <h1 className="text-3xl sm:text-4xl font-semibold mb-4">{step.title}</h1>
+          <p className="eyebrow mb-2">Apply it</p>
+          <h1 className="text-[28px] sm:text-4xl leading-tight mb-4">{step.title}</h1>
           <Rich text={step.body} className="text-[17px] text-ink/90 mb-5" />
         </>
       )}
       {step.retry && <p className="chip bg-gold-soft text-[#9a5b00] mb-3">Let&apos;s try this one again</p>}
-      <div className="text-xl sm:text-2xl font-medium mb-5"><Rich text={q.prompt} /></div>
+      <div className="text-[22px] sm:text-[26px] font-semibold tracking-tight leading-snug mb-6"><Rich text={q.prompt} /></div>
       {q.widget && <div className="card p-4 sm:p-6 mb-5"><WidgetView w={q.widget} /></div>}
       <div className={result && !result.ok ? "animate-[shake_.4s]" : ""}>
         <AnswerInput q={q} value={answer} onChange={setAnswer} locked={!!result} onSubmit={check} />
       </div>
       {q.hint && !result && (
         <div className="mt-5">
-          {hint ? <div className="rounded-2xl bg-gold-soft p-4 text-[15px]"><span className="font-semibold">Hint: </span><RichInline text={q.hint} /></div>
-            : <button className="text-brand font-semibold text-sm hover:underline" onClick={() => setHint(true)}>Need a hint?</button>}
+          {hint ? <div className="rounded-2xl bg-soft p-4 text-[15px] flex gap-3"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FF7A1A" strokeWidth="2" strokeLinecap="round" className="shrink-0 mt-0.5" aria-hidden><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z" /></svg><span><RichInline text={q.hint} /></span></div>
+            : <button className="text-muted hover:text-ink font-medium text-sm underline underline-offset-4" onClick={() => setHint(true)}>Need a hint?</button>}
         </div>
       )}
       <BottomBar tone={result ? (result.ok ? "ok" : "bad") : undefined}>
         {result ? (
           <div className="flex flex-col sm:flex-row sm:items-end gap-4">
             <div className="flex-1 min-w-0 animate-[rise_.25s_ease-out]">
-              <p className={"text-xl font-bold mb-1 " + (result.ok ? "text-ok-dark" : "text-bad-dark")}>{result.ok ? pickPraise() : "Not quite"}</p>
+              <div className="flex items-center gap-2.5 mb-2">
+                <span className={"size-7 rounded-full grid place-items-center " + (result.ok ? "bg-ok" : "bg-bad")}>
+                  {result.ok ? <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5 10 17 19 7" /></svg>
+                    : <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>}
+                </span>
+                <p className={"text-xl font-semibold " + (result.ok ? "text-ok-dark" : "text-bad-dark")}>{result.ok ? pickPraise() : "Not quite"}</p>
+                {result.ok && !step.retry && <span className="ml-auto text-[13px] font-semibold text-ok-dark">+1 XP</span>}
+              </div>
               {!result.ok && result.why && <div className="text-[15px] mb-1 text-bad-dark"><RichInline text={result.why} /></div>}
               {!result.ok && <div className="text-[15px] text-ink/80 mb-1">Answer: <RichInline text={answerText(q)} /></div>}
-              <div className="text-[15px] text-ink/80"><Rich text={q.explain} /></div>
+              <div className="text-[15px] text-ink/70"><Rich text={q.explain} /></div>
             </div>
-            <button autoFocus className={(result.ok ? "btn-ok" : "btn-bad") + " w-full sm:w-auto sm:min-w-44"} onClick={onContinue}>Continue</button>
+            <button autoFocus className={(result.ok ? "btn-ok" : "btn-primary") + " w-full sm:w-auto sm:min-w-44"} onClick={onContinue}>Continue</button>
           </div>
         ) : (
           <div className="flex justify-end"><button className="btn-primary w-full sm:w-auto sm:min-w-44" disabled={!ready} onClick={check}>Check</button></div>
@@ -289,12 +296,11 @@ function AnswerInput({ q, value, onChange, locked, onSubmit }: { q: Question; va
         <div className="grid gap-3">
           {order.map((oi, k) => {
             const o = q.options[oi]; const on = chosen === oi;
-            const tone = locked ? (o.correct ? "border-ok bg-ok-soft" : on ? "border-bad bg-bad-soft" : "border-line opacity-60") : on ? "border-brand bg-brand-soft" : "border-line hover:bg-soft";
+            const tone = locked ? (o.correct ? "border-ok bg-ok-soft text-ok-dark" : on ? "border-bad bg-bad-soft text-bad-dark" : "border-line text-muted") : on ? "border-ink bg-white shadow-[inset_0_0_0_1px_#0a0a0a]" : "border-line hover:border-[#D4D4D8] bg-white";
             return (
               <button key={k} disabled={locked} onClick={() => onChange(oi)}
-                className={"text-left flex items-center gap-3 rounded-2xl border-2 px-4 py-3.5 text-[17px] transition-colors " + tone}
-                style={{ boxShadow: "0 3px 0 var(--color-line)" }}>
-                <span className={"shrink-0 size-7 rounded-lg border-2 text-xs font-bold grid place-items-center " + (on ? "border-brand text-brand" : "border-line text-muted")}>{k + 1}</span>
+                className={"text-left flex items-center gap-4 rounded-2xl border px-5 min-h-[60px] py-3 text-[17px] font-medium transition-colors " + tone}>
+                <span className={"shrink-0 size-7 rounded-full text-[13px] font-semibold grid place-items-center " + (on ? "bg-ink text-white" : "bg-soft text-muted")}>{String.fromCharCode(65 + k)}</span>
                 <span className="min-w-0"><RichInline text={o.text} /></span>
               </button>
             );
@@ -308,7 +314,7 @@ function AnswerInput({ q, value, onChange, locked, onSubmit }: { q: Question; va
           <input autoFocus inputMode="decimal" disabled={locked} value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); onSubmit(); } }}
             aria-label="Your answer" placeholder="Type your answer"
-            className="w-full max-w-xs h-14 rounded-2xl border-2 border-line focus:border-brand outline-none px-4 text-2xl font-semibold tabular-nums bg-white" />
+            className="w-full h-16 rounded-2xl border-2 border-line focus:border-ink outline-none px-5 text-2xl font-semibold tabular-nums bg-white placeholder:text-[#C4C4C8] placeholder:font-normal" />
           {q.unit && <span className="text-xl text-muted">{q.unit}</span>}
         </div>
       );
@@ -321,7 +327,7 @@ function AnswerInput({ q, value, onChange, locked, onSubmit }: { q: Question; va
             const idx = ++b;
             return <input key={k} inputMode="decimal" disabled={locked} aria-label={`Blank ${idx + 1}`} value={vals[idx] ?? ""} autoFocus={idx === 0}
               onChange={(e) => { const nv = [...vals]; nv[idx] = e.target.value; onChange(nv); }}
-              className="w-28 h-12 rounded-xl border-2 border-line focus:border-brand outline-none px-3 text-xl font-semibold text-center tabular-nums" />;
+              className="w-28 h-12 rounded-xl border-2 border-line focus:border-ink outline-none px-3 text-xl font-semibold text-center tabular-nums" />;
           })}
         </div>
       );
@@ -384,25 +390,28 @@ function Finish({ title, mode, stats, next, exitHref, concepts }: { title: strin
   return (
     <main className="min-h-dvh bg-white grid place-items-center px-5 py-10">
       <div className="w-full max-w-md text-center space-y-6 animate-[rise_.4s_ease-out]">
-        <div className="text-6xl animate-[pop_.5s_ease-out]" aria-hidden>{acc >= 90 ? "🎉" : acc >= 60 ? "👏" : "💪"}</div>
-        <div>
-          <p className="text-sm font-semibold uppercase tracking-widest text-ok">{mode === "lesson" ? "Lesson complete" : mode === "review" ? "Review complete" : "Practice complete"}</p>
-          <h1 className="text-3xl font-semibold mt-2">{title}</h1>
+        <div className="mx-auto size-20 rounded-full bg-ok grid place-items-center animate-[pop_.45s_ease-out]" aria-hidden>
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5 10 17 19 7" /></svg>
         </div>
-        <div className="grid grid-cols-3 gap-3">
-          <Stat label="XP earned" value={`+${stats.xp}`} tone="text-gold" />
-          <Stat label="Accuracy" value={`${acc}%`} tone="text-ok" />
-          <Stat label="Day streak" value={`${p.streak.count}`} tone="text-bad" icon="🔥" />
+        <div>
+          <p className="eyebrow">{mode === "lesson" ? "Lesson complete" : mode === "review" ? "Review complete" : "Practice complete"}</p>
+          <h1 className="text-[32px] leading-tight mt-1">{acc >= 90 ? "Beautifully done." : acc >= 60 ? "Nice work." : "Good effort. It's coming."}</h1>
+          <p className="text-muted mt-1">{title}</p>
+        </div>
+        <div className="grid grid-cols-3 rounded-3xl bg-soft py-5">
+          <Stat label="XP earned" value={`+${stats.xp}`} />
+          <Stat label="Accuracy" value={`${acc}%`} />
+          <Stat label="Day streak" value={`${p.streak.count}`} />
         </div>
         {concepts.length > 0 && (
-          <div className="card p-4 text-left space-y-3">
+          <div className="rounded-3xl border border-line p-5 text-left space-y-4">
             <p className="text-sm font-semibold">Skills you practised</p>
             {concepts.map((c) => {
               const s = p.concepts[c]; const pct = Math.round((s?.score ?? 0) * 100);
               return (
                 <div key={c}>
                   <div className="flex justify-between text-sm"><span>{conceptName(c)}</span><span className="text-muted">{isMastered(s) ? "Mastered ✓" : `${pct}%`}</span></div>
-                  <div className="h-2 rounded-full bg-soft mt-1 overflow-hidden"><div className="h-full rounded-full bg-brand transition-[width] duration-700" style={{ width: `${pct}%` }} /></div>
+                  <div className="h-1.5 rounded-full bg-[#F0F0F2] mt-2 overflow-hidden"><div className="h-full rounded-full bg-ok transition-[width] duration-700" style={{ width: `${pct}%` }} /></div>
                 </div>
               );
             })}
@@ -417,10 +426,10 @@ function Finish({ title, mode, stats, next, exitHref, concepts }: { title: strin
   );
 }
 
-function Stat({ label, value, tone, icon }: { label: string; value: string; tone: string; icon?: string }) {
+function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl border-2 border-line p-3">
-      <div className={"text-2xl font-bold " + tone}>{icon}{value}</div>
+    <div>
+      <div className="text-2xl font-semibold tabular-nums">{value}</div>
       <div className="text-xs text-muted mt-1">{label}</div>
     </div>
   );

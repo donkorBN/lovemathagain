@@ -4,7 +4,9 @@ export const fractions: Module = {
   id: "fractions",
   title: "Fractions, Decimals & Percentages",
   description: "Parts of a whole, written three ways.",
-  colour: "#f5a524",
+  colour: "#C2541F",
+  soft: "#FFEDE3",
+  glyph: "½",
   lessons: [
     {
       id: "what-is-a-fraction", title: "What a fraction is", blurb: "Equal parts of a whole.",

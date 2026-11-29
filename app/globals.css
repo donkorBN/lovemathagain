@@ -1,47 +1,49 @@
 @import "tailwindcss";
 
-/* Love Math Again: calm paper, one ink-blue accent, green for right, coral for wrong, gold for the streak. */
+/* Love Math Again: white, near-black, one green for progress and "correct", soft colour per module. */
 @theme {
-  --color-ink: #161a26;
-  --color-muted: #5d6475;
-  --color-line: #e3e6ee;
-  --color-soft: #f4f6fb;
+  --color-ink: #0a0a0a;
+  --color-muted: #71717a;
+  --color-line: #ededef;
+  --color-soft: #f6f6f7;
   --color-paper: #ffffff;
-  --color-brand: #2f55e4;
-  --color-brand-dark: #1f3fb8;
-  --color-brand-soft: #e9eeff;
-  --color-ok: #17a34a;
-  --color-ok-dark: #11803a;
-  --color-ok-soft: #e7f7ed;
-  --color-bad: #e5484d;
-  --color-bad-dark: #bf2f34;
-  --color-bad-soft: #fdecec;
-  --color-gold: #f5a524;
-  --color-gold-soft: #fff4e0;
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-serif: "Literata", "Iowan Old Style", Georgia, serif;
-  --radius-card: 1.25rem;
+  --color-brand: #0a0a0a;
+  --color-brand-dark: #000000;
+  --color-brand-soft: #f4f4f5;
+  --color-ok: #15803d;
+  --color-ok-dark: #166534;
+  --color-ok-soft: #f2fbf5;
+  --color-bad: #dc2626;
+  --color-bad-dark: #b91c1c;
+  --color-bad-soft: #fef2f2;
+  --color-accent: #3b5bdb;
+  --color-gold: #ff7a1a;
+  --color-gold-soft: #fff4eb;
+  --font-sans: "Geist", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: "Geist", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --radius-card: 1.5rem;
 }
 
 @layer base {
   html { -webkit-text-size-adjust: 100%; }
-  body { @apply bg-soft text-ink font-sans antialiased; }
-  h1, h2, h3 { @apply font-serif tracking-tight; text-wrap: balance; }
-  :focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; }
+  body { @apply bg-white text-ink font-sans antialiased; }
+  h1, h2, h3 { @apply font-sans font-semibold; letter-spacing: -0.025em; text-wrap: balance; }
+  :focus-visible { outline: 2px solid var(--color-ink); outline-offset: 3px; }
   input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 }
 
-/* Chunky, pressable buttons and cards. */
+/* Calm, flat buttons that press in slightly. */
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 h-12 px-6 rounded-2xl font-semibold text-[15px] select-none transition-[transform,box-shadow,background] disabled:opacity-40 disabled:cursor-not-allowed;
-  &:active:not(:disabled) { transform: translateY(3px); box-shadow: none; }
+  @apply inline-flex items-center justify-center gap-2 h-[52px] px-6 rounded-2xl font-semibold text-[16px] select-none transition-[transform,background,opacity] duration-150 disabled:opacity-30 disabled:cursor-not-allowed;
+  &:active:not(:disabled) { transform: scale(0.98); }
 }
-@utility btn-primary { @apply btn bg-brand text-white; box-shadow: 0 4px 0 var(--color-brand-dark); }
-@utility btn-ok { @apply btn bg-ok text-white; box-shadow: 0 4px 0 var(--color-ok-dark); }
-@utility btn-bad { @apply btn bg-bad text-white; box-shadow: 0 4px 0 var(--color-bad-dark); }
-@utility btn-ghost { @apply btn bg-white text-ink border-2 border-line; box-shadow: 0 3px 0 var(--color-line); }
+@utility btn-primary { @apply btn bg-ink text-white hover:bg-[#27272a]; }
+@utility btn-ok { @apply btn bg-ok text-white hover:bg-ok-dark; }
+@utility btn-bad { @apply btn bg-bad text-white hover:bg-bad-dark; }
+@utility btn-ghost { @apply btn bg-white text-ink border border-line hover:bg-soft; }
 @utility card { @apply bg-white rounded-[var(--radius-card)] border border-line; }
 @utility chip { @apply inline-flex items-center gap-1.5 px-3 h-8 rounded-full text-sm font-medium; }
+@utility eyebrow { @apply text-[13px] font-medium text-muted; }
 
 @keyframes pop { from { transform: scale(.6); opacity: 0 } to { transform: scale(1); opacity: 1 } }
 @keyframes fadein { from { opacity: 0 } to { opacity: 1 } }

@@ -71,7 +71,11 @@ export interface Module {
   id: string;
   title: string;
   description: string;
+  /** Strong colour (text, progress) and its soft background. */
   colour: string;
+  soft: string;
+  /** A short symbol shown on module cards. */
+  glyph: string;
   lessons: Lesson[];
   /** Lessons planned but not written yet: shown as locked nodes. */
   upcoming?: string[];

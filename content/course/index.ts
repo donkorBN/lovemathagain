@@ -31,3 +31,12 @@ export const conceptName = (id: string) => CONCEPT_NAMES[id] ?? id.replace(/-/g,
 export const skillsForConcept = (concept: string) => Object.values(SKILLS).filter((s) => s.concept === concept).map((s) => s.id);
 /** The lesson that teaches a concept first. */
 export const lessonForConcept = (concept: string) => LESSONS.find((r) => r.lesson.concepts.includes(concept)) ?? null;
+
+export const moduleHref = (m: Module) => `/learn/${m.id}/`;
+export const lessonPageHref = (m: Module, l: Lesson) => `/learn/${m.id}/${l.id}/`;
+export const playHref = (l: Lesson) => `/lesson/${l.id}/`;
+/** First plain-language sentence of a lesson, for descriptions. */
+export const lessonIntro = (l: Lesson) => {
+  const c = l.cards.find((x) => x.type === "discover" || x.type === "explain");
+  return c && "body" in c ? c.body : l.blurb;
+};

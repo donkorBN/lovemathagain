@@ -28,15 +28,24 @@ export default function Rich({ text, className = "" }: { text: string; className
   return (
     <div className={"space-y-3 leading-relaxed " + className}>
       {blocks.map((b, bi) => {
-        const lines = b.split("\n");
-        if (lines.every((l) => l.trim().startsWith("- "))) {
-          return (
-            <ul key={bi} className="list-disc pl-6 space-y-1">
-              {lines.map((l, li) => <li key={li}>{inline(l.trim().slice(2), `${bi}-${li}`)}</li>)}
-            </ul>
-          );
+        // Split each block into runs of plain lines and runs of "- " bullet lines.
+        const runs: { list: boolean; lines: string[] }[] = [];
+        for (const l of b.split("\n")) {
+          const list = l.trim().startsWith("- ");
+          const last = runs[runs.length - 1];
+          if (last && last.list === list) last.lines.push(l); else runs.push({ list, lines: [l] });
         }
-        return <p key={bi}>{lines.map((l, li) => <Fragment key={li}>{li > 0 && <br />}{inline(l, `${bi}-${li}`)}</Fragment>)}</p>;
+        return (
+          <Fragment key={bi}>
+            {runs.map((r, ri) => r.list ? (
+              <ul key={ri} className="list-disc pl-6 space-y-1 marker:text-muted">
+                {r.lines.map((l, li) => <li key={li}>{inline(l.trim().slice(2), `${bi}-${ri}-${li}`)}</li>)}
+              </ul>
+            ) : (
+              <p key={ri}>{r.lines.map((l, li) => <Fragment key={li}>{li > 0 && <br />}{inline(l, `${bi}-${ri}-${li}`)}</Fragment>)}</p>
+            ))}
+          </Fragment>
+        );
       })}
     </div>
   );
