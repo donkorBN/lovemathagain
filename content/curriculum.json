@@ -1,0 +1,2136 @@
+{
+ "start": "2026-12-01",
+ "totalDays": 730,
+ "twoDayFromPhase": 7,
+ "capstone": [
+  "Kinematics: motion in a line",
+  "Projectiles",
+  "Newton's laws and free-body diagrams",
+  "Work, energy and power",
+  "Momentum and collisions",
+  "Circular motion",
+  "Gravitation and orbits",
+  "Simple harmonic motion",
+  "Waves",
+  "Electric fields and potential",
+  "DC circuits",
+  "Magnetic fields",
+  "Thermodynamics basics",
+  "Radioactive decay"
+ ],
+ "phases": [
+  {
+   "slug": "01-number-foundations",
+   "name": "Number foundations",
+   "short": "Numbers",
+   "watch": [
+    {
+     "label": "Khan Academy: Arithmetic",
+     "url": "https://www.khanacademy.org/math/arithmetic"
+    }
+   ],
+   "read": {
+    "label": "OpenStax Prealgebra 2e",
+    "url": "https://openstax.org/details/books/prealgebra-2e"
+   },
+   "units": [
+    {
+     "slug": "01-counting-place-value",
+     "name": "Counting & place value",
+     "lessons": [
+      {
+       "slug": "01-numbers-digits-and-counting",
+       "title": "Numbers, digits and counting"
+      },
+      {
+       "slug": "02-place-value-to-thousands",
+       "title": "Place value to thousands"
+      },
+      {
+       "slug": "03-place-value-to-millions-and-billions",
+       "title": "Place value to millions and billions"
+      },
+      {
+       "slug": "04-reading-and-writing-large-numbers",
+       "title": "Reading and writing large numbers"
+      },
+      {
+       "slug": "05-comparing-and-ordering-numbers",
+       "title": "Comparing and ordering numbers"
+      },
+      {
+       "slug": "06-rounding-to-the-nearest-10-100-1000",
+       "title": "Rounding to the nearest 10, 100, 1000"
+      },
+      {
+       "slug": "07-the-number-line",
+       "title": "The number line"
+      },
+      {
+       "slug": "08-even-odd-and-skip-counting",
+       "title": "Even, odd and skip counting"
+      }
+     ]
+    },
+    {
+     "slug": "02-addition-subtraction",
+     "name": "Addition & subtraction",
+     "lessons": [
+      {
+       "slug": "01-addition-facts-and-mental-strategies",
+       "title": "Addition facts and mental strategies"
+      },
+      {
+       "slug": "02-column-addition-with-carrying",
+       "title": "Column addition with carrying"
+      },
+      {
+       "slug": "03-subtraction-facts-and-strategies",
+       "title": "Subtraction facts and strategies"
+      },
+      {
+       "slug": "04-column-subtraction-with-borrowing",
+       "title": "Column subtraction with borrowing"
+      },
+      {
+       "slug": "05-adding-and-subtracting-large-numbers",
+       "title": "Adding and subtracting large numbers"
+      },
+      {
+       "slug": "06-estimating-to-check-answers",
+       "title": "Estimating to check answers"
+      },
+      {
+       "slug": "07-word-problems-add-and-subtract",
+       "title": "Word problems: add and subtract"
+      }
+     ]
+    },
+    {
+     "slug": "03-multiplication",
+     "name": "Multiplication",
+     "lessons": [
+      {
+       "slug": "01-what-multiplication-means-groups-and-arrays",
+       "title": "What multiplication means (groups and arrays)"
+      },
+      {
+       "slug": "02-times-tables-1-to-5",
+       "title": "Times tables 1 to 5"
+      },
+      {
+       "slug": "03-times-tables-6-to-9",
+       "title": "Times tables 6 to 9"
+      },
+      {
+       "slug": "04-times-tables-10-to-12-and-patterns",
+       "title": "Times tables 10 to 12 and patterns"
+      },
+      {
+       "slug": "05-commutative-associative-and-distributive-properties",
+       "title": "Commutative, associative and distributive properties"
+      },
+      {
+       "slug": "06-multiplying-by-10-100-and-1000",
+       "title": "Multiplying by 10, 100 and 1000"
+      },
+      {
+       "slug": "07-multi-digit-x-1-digit",
+       "title": "Multi-digit × 1-digit"
+      },
+      {
+       "slug": "08-long-multiplication-2-digit-x-2-digit",
+       "title": "Long multiplication: 2-digit × 2-digit"
+      },
+      {
+       "slug": "09-long-multiplication-larger-numbers",
+       "title": "Long multiplication: larger numbers"
+      },
+      {
+       "slug": "10-multiplication-word-problems",
+       "title": "Multiplication word problems"
+      }
+     ]
+    },
+    {
+     "slug": "04-division",
+     "name": "Division",
+     "lessons": [
+      {
+       "slug": "01-what-division-means-remainders",
+       "title": "What division means; remainders"
+      },
+      {
+       "slug": "02-division-facts-from-the-times-tables",
+       "title": "Division facts from the times tables"
+      },
+      {
+       "slug": "03-short-division",
+       "title": "Short division"
+      },
+      {
+       "slug": "04-long-division-i",
+       "title": "Long division I"
+      },
+      {
+       "slug": "05-long-division-ii-2-digit-divisors",
+       "title": "Long division II (2-digit divisors)"
+      },
+      {
+       "slug": "06-interpreting-remainders",
+       "title": "Interpreting remainders"
+      },
+      {
+       "slug": "07-division-word-problems",
+       "title": "Division word problems"
+      }
+     ]
+    },
+    {
+     "slug": "05-order-of-operations",
+     "name": "Order of operations",
+     "lessons": [
+      {
+       "slug": "01-order-of-operations-bodmas",
+       "title": "Order of operations (BODMAS)"
+      },
+      {
+       "slug": "02-brackets-and-nested-brackets",
+       "title": "Brackets and nested brackets"
+      },
+      {
+       "slug": "03-mental-maths-shortcuts",
+       "title": "Mental maths shortcuts"
+      },
+      {
+       "slug": "04-divisibility-rules",
+       "title": "Divisibility rules"
+      }
+     ]
+    },
+    {
+     "slug": "06-factors-primes",
+     "name": "Factors & primes",
+     "lessons": [
+      {
+       "slug": "01-factors-and-multiples",
+       "title": "Factors and multiples"
+      },
+      {
+       "slug": "02-prime-and-composite-numbers",
+       "title": "Prime and composite numbers"
+      },
+      {
+       "slug": "03-prime-factorisation-with-factor-trees",
+       "title": "Prime factorisation with factor trees"
+      },
+      {
+       "slug": "04-highest-common-factor-hcf",
+       "title": "Highest common factor (HCF)"
+      },
+      {
+       "slug": "05-lowest-common-multiple-lcm",
+       "title": "Lowest common multiple (LCM)"
+      },
+      {
+       "slug": "06-hcf-and-lcm-word-problems",
+       "title": "HCF and LCM word problems"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "02-fractions-decimals-integers",
+   "name": "Fractions, decimals & integers",
+   "short": "Pre-algebra",
+   "watch": [
+    {
+     "label": "Khan Academy: Pre-algebra",
+     "url": "https://www.khanacademy.org/math/pre-algebra"
+    }
+   ],
+   "read": {
+    "label": "OpenStax Prealgebra 2e",
+    "url": "https://openstax.org/details/books/prealgebra-2e"
+   },
+   "units": [
+    {
+     "slug": "01-fractions",
+     "name": "Fractions",
+     "lessons": [
+      {
+       "slug": "01-what-a-fraction-is",
+       "title": "What a fraction is"
+      },
+      {
+       "slug": "02-fractions-on-a-number-line",
+       "title": "Fractions on a number line"
+      },
+      {
+       "slug": "03-equivalent-fractions",
+       "title": "Equivalent fractions"
+      },
+      {
+       "slug": "04-simplifying-fractions",
+       "title": "Simplifying fractions"
+      },
+      {
+       "slug": "05-comparing-fractions",
+       "title": "Comparing fractions"
+      },
+      {
+       "slug": "06-improper-fractions-and-mixed-numbers",
+       "title": "Improper fractions and mixed numbers"
+      },
+      {
+       "slug": "07-adding-fractions-with-the-same-denominator",
+       "title": "Adding fractions with the same denominator"
+      },
+      {
+       "slug": "08-adding-and-subtracting-unlike-fractions",
+       "title": "Adding and subtracting unlike fractions"
+      },
+      {
+       "slug": "09-adding-and-subtracting-mixed-numbers",
+       "title": "Adding and subtracting mixed numbers"
+      },
+      {
+       "slug": "10-multiplying-fractions",
+       "title": "Multiplying fractions"
+      },
+      {
+       "slug": "11-dividing-fractions",
+       "title": "Dividing fractions"
+      },
+      {
+       "slug": "12-fraction-of-a-quantity",
+       "title": "Fraction of a quantity"
+      },
+      {
+       "slug": "13-fraction-word-problems",
+       "title": "Fraction word problems"
+      }
+     ]
+    },
+    {
+     "slug": "02-decimals",
+     "name": "Decimals",
+     "lessons": [
+      {
+       "slug": "01-decimal-place-value",
+       "title": "Decimal place value"
+      },
+      {
+       "slug": "02-comparing-and-rounding-decimals",
+       "title": "Comparing and rounding decimals"
+      },
+      {
+       "slug": "03-adding-and-subtracting-decimals",
+       "title": "Adding and subtracting decimals"
+      },
+      {
+       "slug": "04-multiplying-decimals",
+       "title": "Multiplying decimals"
+      },
+      {
+       "slug": "05-dividing-decimals",
+       "title": "Dividing decimals"
+      },
+      {
+       "slug": "06-converting-fractions-and-decimals",
+       "title": "Converting fractions and decimals"
+      },
+      {
+       "slug": "07-recurring-decimals",
+       "title": "Recurring decimals"
+      },
+      {
+       "slug": "08-decimal-word-problems",
+       "title": "Decimal word problems"
+      }
+     ]
+    },
+    {
+     "slug": "03-percentages",
+     "name": "Percentages",
+     "lessons": [
+      {
+       "slug": "01-what-percent-means",
+       "title": "What percent means"
+      },
+      {
+       "slug": "02-percent-fraction-decimal-conversions",
+       "title": "Percent, fraction, decimal conversions"
+      },
+      {
+       "slug": "03-percent-of-a-quantity",
+       "title": "Percent of a quantity"
+      },
+      {
+       "slug": "04-percentage-increase-and-decrease",
+       "title": "Percentage increase and decrease"
+      },
+      {
+       "slug": "05-reverse-percentages",
+       "title": "Reverse percentages"
+      },
+      {
+       "slug": "06-simple-interest",
+       "title": "Simple interest"
+      },
+      {
+       "slug": "07-compound-interest",
+       "title": "Compound interest"
+      }
+     ]
+    },
+    {
+     "slug": "04-ratio-proportion",
+     "name": "Ratio & proportion",
+     "lessons": [
+      {
+       "slug": "01-ratios-and-simplifying-ratios",
+       "title": "Ratios and simplifying ratios"
+      },
+      {
+       "slug": "02-sharing-in-a-ratio",
+       "title": "Sharing in a ratio"
+      },
+      {
+       "slug": "03-rates-and-unit-rates",
+       "title": "Rates and unit rates"
+      },
+      {
+       "slug": "04-direct-proportion",
+       "title": "Direct proportion"
+      },
+      {
+       "slug": "05-inverse-proportion",
+       "title": "Inverse proportion"
+      },
+      {
+       "slug": "06-scale-drawings-and-maps",
+       "title": "Scale drawings and maps"
+      },
+      {
+       "slug": "07-speed-distance-time",
+       "title": "Speed, distance, time (Physics link)"
+      }
+     ]
+    },
+    {
+     "slug": "05-negative-numbers",
+     "name": "Negative numbers",
+     "lessons": [
+      {
+       "slug": "01-negative-numbers-on-the-number-line",
+       "title": "Negative numbers on the number line"
+      },
+      {
+       "slug": "02-adding-and-subtracting-integers",
+       "title": "Adding and subtracting integers"
+      },
+      {
+       "slug": "03-multiplying-and-dividing-integers",
+       "title": "Multiplying and dividing integers"
+      },
+      {
+       "slug": "04-order-of-operations-with-negatives",
+       "title": "Order of operations with negatives"
+      },
+      {
+       "slug": "05-absolute-value",
+       "title": "Absolute value"
+      }
+     ]
+    },
+    {
+     "slug": "06-powers-roots",
+     "name": "Powers & roots",
+     "lessons": [
+      {
+       "slug": "01-exponents-powers",
+       "title": "Exponents (powers)"
+      },
+      {
+       "slug": "02-squares-and-square-roots",
+       "title": "Squares and square roots"
+      },
+      {
+       "slug": "03-cubes-and-cube-roots",
+       "title": "Cubes and cube roots"
+      },
+      {
+       "slug": "04-laws-of-exponents-i-multiply-and-divide",
+       "title": "Laws of exponents I: multiply and divide"
+      },
+      {
+       "slug": "05-laws-of-exponents-ii-power-of-a-power-zero-negative",
+       "title": "Laws of exponents II: power of a power, zero, negative"
+      },
+      {
+       "slug": "06-scientific-standard-notation",
+       "title": "Scientific (standard) notation"
+      },
+      {
+       "slug": "07-calculating-in-scientific-notation",
+       "title": "Calculating in scientific notation (Physics link)"
+      },
+      {
+       "slug": "08-significant-figures",
+       "title": "Significant figures"
+      }
+     ]
+    },
+    {
+     "slug": "07-measurement-units",
+     "name": "Measurement & units",
+     "lessons": [
+      {
+       "slug": "01-metric-units-of-length-mass-and-volume",
+       "title": "Metric units of length, mass and volume"
+      },
+      {
+       "slug": "02-converting-units",
+       "title": "Converting units"
+      },
+      {
+       "slug": "03-si-units-and-prefixes",
+       "title": "SI units and prefixes (Physics link)"
+      },
+      {
+       "slug": "04-time-rates-and-compound-units",
+       "title": "Time, rates and compound units"
+      },
+      {
+       "slug": "05-perimeter",
+       "title": "Perimeter"
+      },
+      {
+       "slug": "06-area-of-rectangles-triangles-parallelograms",
+       "title": "Area of rectangles, triangles, parallelograms"
+      },
+      {
+       "slug": "07-circles-circumference-area-and-pi",
+       "title": "Circles: circumference, area and π"
+      },
+      {
+       "slug": "08-volume-of-cuboids-and-prisms",
+       "title": "Volume of cuboids and prisms"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "03-algebra-i",
+   "name": "Algebra I",
+   "short": "Algebra I",
+   "watch": [
+    {
+     "label": "Khan Academy: Algebra 1",
+     "url": "https://www.khanacademy.org/math/algebra"
+    }
+   ],
+   "read": {
+    "label": "OpenStax Elementary Algebra 2e",
+    "url": "https://openstax.org/details/books/elementary-algebra-2e"
+   },
+   "units": [
+    {
+     "slug": "01-expressions",
+     "name": "Expressions",
+     "lessons": [
+      {
+       "slug": "01-variables-and-expressions",
+       "title": "Variables and expressions"
+      },
+      {
+       "slug": "02-substitution",
+       "title": "Substitution"
+      },
+      {
+       "slug": "03-collecting-like-terms",
+       "title": "Collecting like terms"
+      },
+      {
+       "slug": "04-expanding-single-brackets",
+       "title": "Expanding single brackets"
+      },
+      {
+       "slug": "05-factorising-out-a-common-factor",
+       "title": "Factorising out a common factor"
+      },
+      {
+       "slug": "06-writing-expressions-from-words",
+       "title": "Writing expressions from words"
+      }
+     ]
+    },
+    {
+     "slug": "02-linear-equations",
+     "name": "Linear equations",
+     "lessons": [
+      {
+       "slug": "01-one-step-equations",
+       "title": "One-step equations"
+      },
+      {
+       "slug": "02-two-step-equations",
+       "title": "Two-step equations"
+      },
+      {
+       "slug": "03-unknowns-on-both-sides",
+       "title": "Unknowns on both sides"
+      },
+      {
+       "slug": "04-equations-with-brackets",
+       "title": "Equations with brackets"
+      },
+      {
+       "slug": "05-equations-with-fractions",
+       "title": "Equations with fractions"
+      },
+      {
+       "slug": "06-forming-equations-from-word-problems",
+       "title": "Forming equations from word problems"
+      },
+      {
+       "slug": "07-rearranging-formulas",
+       "title": "Rearranging formulas (Physics link: v = u + at)"
+      }
+     ]
+    },
+    {
+     "slug": "03-inequalities",
+     "name": "Inequalities",
+     "lessons": [
+      {
+       "slug": "01-inequality-symbols-and-number-lines",
+       "title": "Inequality symbols and number lines"
+      },
+      {
+       "slug": "02-solving-linear-inequalities",
+       "title": "Solving linear inequalities"
+      },
+      {
+       "slug": "03-compound-inequalities",
+       "title": "Compound inequalities"
+      },
+      {
+       "slug": "04-inequality-word-problems",
+       "title": "Inequality word problems"
+      }
+     ]
+    },
+    {
+     "slug": "04-coordinates-straight-lines",
+     "name": "Coordinates & straight lines",
+     "lessons": [
+      {
+       "slug": "01-the-coordinate-plane",
+       "title": "The coordinate plane"
+      },
+      {
+       "slug": "02-tables-of-values-and-plotting",
+       "title": "Tables of values and plotting"
+      },
+      {
+       "slug": "03-graphing-linear-equations",
+       "title": "Graphing linear equations"
+      },
+      {
+       "slug": "04-gradient-slope",
+       "title": "Gradient (slope)"
+      },
+      {
+       "slug": "05-y-mx-c",
+       "title": "y = mx + c"
+      },
+      {
+       "slug": "06-intercepts",
+       "title": "Intercepts"
+      },
+      {
+       "slug": "07-line-through-two-points",
+       "title": "Line through two points"
+      },
+      {
+       "slug": "08-parallel-and-perpendicular-lines",
+       "title": "Parallel and perpendicular lines"
+      },
+      {
+       "slug": "09-distance-time-graphs",
+       "title": "Distance–time graphs (Physics link)"
+      },
+      {
+       "slug": "10-velocity-time-graphs",
+       "title": "Velocity–time graphs (Physics link)"
+      }
+     ]
+    },
+    {
+     "slug": "05-simultaneous-equations",
+     "name": "Simultaneous equations",
+     "lessons": [
+      {
+       "slug": "01-solving-by-graphing",
+       "title": "Solving by graphing"
+      },
+      {
+       "slug": "02-substitution-method",
+       "title": "Substitution method"
+      },
+      {
+       "slug": "03-elimination-method",
+       "title": "Elimination method"
+      },
+      {
+       "slug": "04-simultaneous-equation-word-problems",
+       "title": "Simultaneous equation word problems"
+      }
+     ]
+    },
+    {
+     "slug": "06-polynomials-factorising",
+     "name": "Polynomials & factorising",
+     "lessons": [
+      {
+       "slug": "01-polynomial-vocabulary",
+       "title": "Polynomial vocabulary"
+      },
+      {
+       "slug": "02-adding-and-subtracting-polynomials",
+       "title": "Adding and subtracting polynomials"
+      },
+      {
+       "slug": "03-multiplying-binomials",
+       "title": "Multiplying binomials"
+      },
+      {
+       "slug": "04-special-products-a-b-2-and-difference-of-squares",
+       "title": "Special products: (a+b)² and difference of squares"
+      },
+      {
+       "slug": "05-multiplying-longer-polynomials",
+       "title": "Multiplying longer polynomials"
+      },
+      {
+       "slug": "06-factorising-x2-bx-c",
+       "title": "Factorising x² + bx + c"
+      },
+      {
+       "slug": "07-factorising-ax2-bx-c",
+       "title": "Factorising ax² + bx + c"
+      },
+      {
+       "slug": "08-factorising-a-difference-of-two-squares",
+       "title": "Factorising a difference of two squares"
+      },
+      {
+       "slug": "09-simplifying-algebraic-fractions",
+       "title": "Simplifying algebraic fractions"
+      }
+     ]
+    },
+    {
+     "slug": "07-quadratic-equations",
+     "name": "Quadratic equations",
+     "lessons": [
+      {
+       "slug": "01-solving-quadratics-by-factorising",
+       "title": "Solving quadratics by factorising"
+      },
+      {
+       "slug": "02-square-root-method",
+       "title": "Square-root method"
+      },
+      {
+       "slug": "03-completing-the-square",
+       "title": "Completing the square"
+      },
+      {
+       "slug": "04-the-quadratic-formula",
+       "title": "The quadratic formula"
+      },
+      {
+       "slug": "05-the-discriminant",
+       "title": "The discriminant"
+      },
+      {
+       "slug": "06-graphing-parabolas",
+       "title": "Graphing parabolas"
+      },
+      {
+       "slug": "07-vertex-form-and-turning-points",
+       "title": "Vertex form and turning points"
+      },
+      {
+       "slug": "08-quadratic-word-problems-projectiles",
+       "title": "Quadratic word problems: projectiles (Physics link)"
+      }
+     ]
+    },
+    {
+     "slug": "08-functions-first-look",
+     "name": "Functions: first look",
+     "lessons": [
+      {
+       "slug": "01-what-a-function-is",
+       "title": "What a function is"
+      },
+      {
+       "slug": "02-function-notation-f-x",
+       "title": "Function notation f(x)"
+      },
+      {
+       "slug": "03-domain-and-range",
+       "title": "Domain and range"
+      },
+      {
+       "slug": "04-evaluating-and-interpreting-functions",
+       "title": "Evaluating and interpreting functions"
+      },
+      {
+       "slug": "05-linear-vs-non-linear-functions",
+       "title": "Linear vs non-linear functions"
+      }
+     ]
+    },
+    {
+     "slug": "09-surds",
+     "name": "Surds",
+     "lessons": [
+      {
+       "slug": "01-simplifying-surds",
+       "title": "Simplifying surds"
+      },
+      {
+       "slug": "02-adding-and-multiplying-surds",
+       "title": "Adding and multiplying surds"
+      },
+      {
+       "slug": "03-rationalising-the-denominator",
+       "title": "Rationalising the denominator"
+      },
+      {
+       "slug": "04-equations-with-square-roots",
+       "title": "Equations with square roots"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "04-geometry",
+   "name": "Geometry",
+   "short": "Geometry",
+   "watch": [
+    {
+     "label": "Khan Academy: Geometry",
+     "url": "https://www.khanacademy.org/math/geometry"
+    }
+   ],
+   "read": null,
+   "units": [
+    {
+     "slug": "01-lines-angles",
+     "name": "Lines & angles",
+     "lessons": [
+      {
+       "slug": "01-points-lines-and-planes",
+       "title": "Points, lines and planes"
+      },
+      {
+       "slug": "02-types-of-angle-and-measuring-them",
+       "title": "Types of angle and measuring them"
+      },
+      {
+       "slug": "03-angles-on-a-line-and-around-a-point",
+       "title": "Angles on a line and around a point"
+      },
+      {
+       "slug": "04-parallel-lines-and-transversals",
+       "title": "Parallel lines and transversals"
+      },
+      {
+       "slug": "05-angles-in-triangles",
+       "title": "Angles in triangles"
+      },
+      {
+       "slug": "06-interior-and-exterior-angles-of-polygons",
+       "title": "Interior and exterior angles of polygons"
+      }
+     ]
+    },
+    {
+     "slug": "02-triangles",
+     "name": "Triangles",
+     "lessons": [
+      {
+       "slug": "01-classifying-triangles",
+       "title": "Classifying triangles"
+      },
+      {
+       "slug": "02-congruence-sss-sas-asa-rhs",
+       "title": "Congruence: SSS, SAS, ASA, RHS"
+      },
+      {
+       "slug": "03-similar-triangles",
+       "title": "Similar triangles"
+      },
+      {
+       "slug": "04-scale-factors-and-similarity",
+       "title": "Scale factors and similarity"
+      },
+      {
+       "slug": "05-pythagoras-theorem",
+       "title": "Pythagoras' theorem"
+      },
+      {
+       "slug": "06-pythagoras-applications",
+       "title": "Pythagoras applications"
+      },
+      {
+       "slug": "07-pythagoras-in-3d",
+       "title": "Pythagoras in 3D"
+      }
+     ]
+    },
+    {
+     "slug": "03-circles",
+     "name": "Circles",
+     "lessons": [
+      {
+       "slug": "01-parts-of-a-circle",
+       "title": "Parts of a circle"
+      },
+      {
+       "slug": "02-arc-length",
+       "title": "Arc length"
+      },
+      {
+       "slug": "03-sector-area",
+       "title": "Sector area"
+      },
+      {
+       "slug": "04-circle-theorems-i",
+       "title": "Circle theorems I"
+      },
+      {
+       "slug": "05-circle-theorems-ii",
+       "title": "Circle theorems II"
+      },
+      {
+       "slug": "06-equation-of-a-circle",
+       "title": "Equation of a circle"
+      }
+     ]
+    },
+    {
+     "slug": "04-area-volume",
+     "name": "Area & volume",
+     "lessons": [
+      {
+       "slug": "01-area-of-composite-shapes",
+       "title": "Area of composite shapes"
+      },
+      {
+       "slug": "02-surface-area-of-prisms-and-cylinders",
+       "title": "Surface area of prisms and cylinders"
+      },
+      {
+       "slug": "03-volume-of-cylinders-cones-and-spheres",
+       "title": "Volume of cylinders, cones and spheres"
+      },
+      {
+       "slug": "04-surface-area-of-cones-and-spheres",
+       "title": "Surface area of cones and spheres"
+      },
+      {
+       "slug": "05-density-mass-volume",
+       "title": "Density = mass ÷ volume (Physics link)"
+      },
+      {
+       "slug": "06-similar-shapes-area-and-volume-scale-factors",
+       "title": "Similar shapes: area and volume scale factors"
+      }
+     ]
+    },
+    {
+     "slug": "05-transformations",
+     "name": "Transformations",
+     "lessons": [
+      {
+       "slug": "01-translations",
+       "title": "Translations"
+      },
+      {
+       "slug": "02-reflections",
+       "title": "Reflections"
+      },
+      {
+       "slug": "03-rotations",
+       "title": "Rotations"
+      },
+      {
+       "slug": "04-enlargements",
+       "title": "Enlargements"
+      },
+      {
+       "slug": "05-symmetry",
+       "title": "Symmetry"
+      }
+     ]
+    },
+    {
+     "slug": "06-proof-reasoning",
+     "name": "Proof & reasoning",
+     "lessons": [
+      {
+       "slug": "01-logic-and-if-then-statements",
+       "title": "Logic and if–then statements"
+      },
+      {
+       "slug": "02-writing-geometric-proofs",
+       "title": "Writing geometric proofs"
+      },
+      {
+       "slug": "03-proof-by-contradiction",
+       "title": "Proof by contradiction"
+      }
+     ]
+    },
+    {
+     "slug": "07-vectors-in-2d",
+     "name": "Vectors in 2D",
+     "lessons": [
+      {
+       "slug": "01-vectors-vs-scalars",
+       "title": "Vectors vs scalars (Physics link)"
+      },
+      {
+       "slug": "02-vector-notation-and-components",
+       "title": "Vector notation and components"
+      },
+      {
+       "slug": "03-adding-and-subtracting-vectors",
+       "title": "Adding and subtracting vectors"
+      },
+      {
+       "slug": "04-multiplying-a-vector-by-a-scalar",
+       "title": "Multiplying a vector by a scalar"
+      },
+      {
+       "slug": "05-magnitude-and-direction",
+       "title": "Magnitude and direction"
+      },
+      {
+       "slug": "06-resultant-force-and-displacement-problems",
+       "title": "Resultant force and displacement problems (Physics link)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "05-algebra-ii-functions",
+   "name": "Algebra II & functions",
+   "short": "Algebra II",
+   "watch": [
+    {
+     "label": "Khan Academy: Algebra 2",
+     "url": "https://www.khanacademy.org/math/algebra2"
+    }
+   ],
+   "read": {
+    "label": "OpenStax Intermediate Algebra 2e",
+    "url": "https://openstax.org/details/books/intermediate-algebra-2e"
+   },
+   "units": [
+    {
+     "slug": "01-functions-in-depth",
+     "name": "Functions in depth",
+     "lessons": [
+      {
+       "slug": "01-composite-functions",
+       "title": "Composite functions"
+      },
+      {
+       "slug": "02-inverse-functions",
+       "title": "Inverse functions"
+      },
+      {
+       "slug": "03-graph-transformations-shifts",
+       "title": "Graph transformations: shifts"
+      },
+      {
+       "slug": "04-graph-transformations-stretches-and-reflections",
+       "title": "Graph transformations: stretches and reflections"
+      },
+      {
+       "slug": "05-piecewise-functions",
+       "title": "Piecewise functions"
+      },
+      {
+       "slug": "06-even-and-odd-functions",
+       "title": "Even and odd functions"
+      }
+     ]
+    },
+    {
+     "slug": "02-polynomials-ii",
+     "name": "Polynomials II",
+     "lessons": [
+      {
+       "slug": "01-polynomial-graphs-and-end-behaviour",
+       "title": "Polynomial graphs and end behaviour"
+      },
+      {
+       "slug": "02-polynomial-long-division",
+       "title": "Polynomial long division"
+      },
+      {
+       "slug": "03-remainder-and-factor-theorems",
+       "title": "Remainder and factor theorems"
+      },
+      {
+       "slug": "04-solving-cubic-equations",
+       "title": "Solving cubic equations"
+      },
+      {
+       "slug": "05-rational-functions-and-asymptotes",
+       "title": "Rational functions and asymptotes"
+      }
+     ]
+    },
+    {
+     "slug": "03-exponentials-logarithms",
+     "name": "Exponentials & logarithms",
+     "lessons": [
+      {
+       "slug": "01-exponential-growth",
+       "title": "Exponential growth"
+      },
+      {
+       "slug": "02-exponential-decay-radioactivity",
+       "title": "Exponential decay: radioactivity (Physics link)"
+      },
+      {
+       "slug": "03-the-number-e",
+       "title": "The number e"
+      },
+      {
+       "slug": "04-logarithms-as-the-inverse-of-exponentials",
+       "title": "Logarithms as the inverse of exponentials"
+      },
+      {
+       "slug": "05-laws-of-logarithms",
+       "title": "Laws of logarithms"
+      },
+      {
+       "slug": "06-natural-logarithm-ln",
+       "title": "Natural logarithm ln"
+      },
+      {
+       "slug": "07-solving-exponential-equations",
+       "title": "Solving exponential equations"
+      },
+      {
+       "slug": "08-log-scales-decibels",
+       "title": "Log scales: decibels (Physics link)"
+      }
+     ]
+    },
+    {
+     "slug": "04-sequences-series",
+     "name": "Sequences & series",
+     "lessons": [
+      {
+       "slug": "01-sequences-and-notation",
+       "title": "Sequences and notation"
+      },
+      {
+       "slug": "02-arithmetic-sequences",
+       "title": "Arithmetic sequences"
+      },
+      {
+       "slug": "03-arithmetic-series",
+       "title": "Arithmetic series"
+      },
+      {
+       "slug": "04-geometric-sequences",
+       "title": "Geometric sequences"
+      },
+      {
+       "slug": "05-geometric-series",
+       "title": "Geometric series"
+      },
+      {
+       "slug": "06-infinite-geometric-series",
+       "title": "Infinite geometric series"
+      },
+      {
+       "slug": "07-sigma-notation",
+       "title": "Sigma notation"
+      },
+      {
+       "slug": "08-binomial-expansion",
+       "title": "Binomial expansion"
+      },
+      {
+       "slug": "09-proof-by-induction",
+       "title": "Proof by induction"
+      }
+     ]
+    },
+    {
+     "slug": "05-complex-numbers",
+     "name": "Complex numbers",
+     "lessons": [
+      {
+       "slug": "01-the-imaginary-unit-i",
+       "title": "The imaginary unit i"
+      },
+      {
+       "slug": "02-adding-and-multiplying-complex-numbers",
+       "title": "Adding and multiplying complex numbers"
+      },
+      {
+       "slug": "03-conjugates-and-division",
+       "title": "Conjugates and division"
+      },
+      {
+       "slug": "04-the-argand-diagram",
+       "title": "The Argand diagram"
+      },
+      {
+       "slug": "05-modulus-and-argument",
+       "title": "Modulus and argument"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "06-trigonometry",
+   "name": "Trigonometry",
+   "short": "Trigonometry",
+   "watch": [
+    {
+     "label": "Khan Academy: Trigonometry",
+     "url": "https://www.khanacademy.org/math/trigonometry"
+    }
+   ],
+   "read": {
+    "label": "OpenStax Algebra and Trigonometry 2e",
+    "url": "https://openstax.org/details/books/algebra-and-trigonometry-2e"
+   },
+   "units": [
+    {
+     "slug": "01-right-angled-trigonometry",
+     "name": "Right-angled trigonometry",
+     "lessons": [
+      {
+       "slug": "01-soh-cah-toa",
+       "title": "SOH CAH TOA"
+      },
+      {
+       "slug": "02-finding-a-missing-side",
+       "title": "Finding a missing side"
+      },
+      {
+       "slug": "03-finding-a-missing-angle",
+       "title": "Finding a missing angle"
+      },
+      {
+       "slug": "04-angles-of-elevation-and-depression",
+       "title": "Angles of elevation and depression"
+      },
+      {
+       "slug": "05-resolving-forces-into-components",
+       "title": "Resolving forces into components (Physics link)"
+      }
+     ]
+    },
+    {
+     "slug": "02-trig-functions",
+     "name": "Trig functions",
+     "lessons": [
+      {
+       "slug": "01-radians",
+       "title": "Radians"
+      },
+      {
+       "slug": "02-the-unit-circle",
+       "title": "The unit circle"
+      },
+      {
+       "slug": "03-exact-trig-values",
+       "title": "Exact trig values"
+      },
+      {
+       "slug": "04-graphs-of-sine-and-cosine",
+       "title": "Graphs of sine and cosine"
+      },
+      {
+       "slug": "05-graph-of-tangent",
+       "title": "Graph of tangent"
+      },
+      {
+       "slug": "06-amplitude-period-and-phase-shift",
+       "title": "Amplitude, period and phase shift"
+      },
+      {
+       "slug": "07-modelling-waves-and-oscillations",
+       "title": "Modelling waves and oscillations (Physics link)"
+      },
+      {
+       "slug": "08-inverse-trig-functions",
+       "title": "Inverse trig functions"
+      }
+     ]
+    },
+    {
+     "slug": "03-trig-rules-identities",
+     "name": "Trig rules & identities",
+     "lessons": [
+      {
+       "slug": "01-the-sine-rule",
+       "title": "The sine rule"
+      },
+      {
+       "slug": "02-the-cosine-rule",
+       "title": "The cosine rule"
+      },
+      {
+       "slug": "03-area-halfab-sin-c",
+       "title": "Area = ½ab sin C"
+      },
+      {
+       "slug": "04-pythagorean-identity-sin2-cos2-1",
+       "title": "Pythagorean identity sin² + cos² = 1"
+      },
+      {
+       "slug": "05-compound-angle-formulas",
+       "title": "Compound angle formulas"
+      },
+      {
+       "slug": "06-double-angle-formulas",
+       "title": "Double angle formulas"
+      },
+      {
+       "slug": "07-solving-trig-equations",
+       "title": "Solving trig equations"
+      },
+      {
+       "slug": "08-proving-identities",
+       "title": "Proving identities"
+      },
+      {
+       "slug": "09-r-sin-x-form-combining-waves",
+       "title": "R sin(x + α) form: combining waves (Physics link)"
+      }
+     ]
+    },
+    {
+     "slug": "04-polar-form",
+     "name": "Polar form",
+     "lessons": [
+      {
+       "slug": "01-polar-coordinates",
+       "title": "Polar coordinates"
+      },
+      {
+       "slug": "02-complex-numbers-in-polar-form",
+       "title": "Complex numbers in polar form"
+      },
+      {
+       "slug": "03-eulers-formula-e-itheta",
+       "title": "Euler's formula e^(iθ)"
+      },
+      {
+       "slug": "04-de-moivres-theorem",
+       "title": "De Moivre's theorem"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "07-vectors-matrices-precalculus",
+   "name": "Vectors, matrices & precalculus",
+   "short": "Precalculus",
+   "watch": [
+    {
+     "label": "Khan Academy: Precalculus",
+     "url": "https://www.khanacademy.org/math/precalculus"
+    }
+   ],
+   "read": {
+    "label": "OpenStax Precalculus 2e",
+    "url": "https://openstax.org/details/books/precalculus-2e"
+   },
+   "units": [
+    {
+     "slug": "01-vectors-in-3d",
+     "name": "Vectors in 3D",
+     "lessons": [
+      {
+       "slug": "01-3d-coordinates",
+       "title": "3D coordinates"
+      },
+      {
+       "slug": "02-vectors-in-3d",
+       "title": "Vectors in 3D"
+      },
+      {
+       "slug": "03-unit-vectors-i-j-k",
+       "title": "Unit vectors i, j, k"
+      },
+      {
+       "slug": "04-the-dot-product",
+       "title": "The dot product"
+      },
+      {
+       "slug": "05-angle-between-two-vectors",
+       "title": "Angle between two vectors"
+      },
+      {
+       "slug": "06-work-f-d",
+       "title": "Work = F · d (Physics link)"
+      },
+      {
+       "slug": "07-the-cross-product",
+       "title": "The cross product"
+      },
+      {
+       "slug": "08-torque-tau-r-x-f",
+       "title": "Torque τ = r × F (Physics link)"
+      },
+      {
+       "slug": "09-vector-equation-of-a-line",
+       "title": "Vector equation of a line"
+      },
+      {
+       "slug": "10-equation-of-a-plane",
+       "title": "Equation of a plane"
+      }
+     ]
+    },
+    {
+     "slug": "02-matrices",
+     "name": "Matrices",
+     "lessons": [
+      {
+       "slug": "01-matrix-notation",
+       "title": "Matrix notation"
+      },
+      {
+       "slug": "02-matrix-addition-and-scalar-multiplication",
+       "title": "Matrix addition and scalar multiplication"
+      },
+      {
+       "slug": "03-matrix-multiplication",
+       "title": "Matrix multiplication"
+      },
+      {
+       "slug": "04-2x2-determinants",
+       "title": "2×2 determinants"
+      },
+      {
+       "slug": "05-inverse-of-a-2x2-matrix",
+       "title": "Inverse of a 2×2 matrix"
+      },
+      {
+       "slug": "06-solving-systems-with-matrices",
+       "title": "Solving systems with matrices"
+      },
+      {
+       "slug": "07-matrices-as-transformations",
+       "title": "Matrices as transformations"
+      },
+      {
+       "slug": "08-3x3-determinants",
+       "title": "3×3 determinants"
+      }
+     ]
+    },
+    {
+     "slug": "03-conic-sections",
+     "name": "Conic sections",
+     "lessons": [
+      {
+       "slug": "01-parabolas",
+       "title": "Parabolas"
+      },
+      {
+       "slug": "02-ellipses",
+       "title": "Ellipses"
+      },
+      {
+       "slug": "03-hyperbolas",
+       "title": "Hyperbolas"
+      },
+      {
+       "slug": "04-orbits-as-conic-sections",
+       "title": "Orbits as conic sections (Physics link)"
+      }
+     ]
+    },
+    {
+     "slug": "04-parametric-equations",
+     "name": "Parametric equations",
+     "lessons": [
+      {
+       "slug": "01-parametric-equations",
+       "title": "Parametric equations"
+      },
+      {
+       "slug": "02-projectile-motion-in-parametric-form",
+       "title": "Projectile motion in parametric form (Physics link)"
+      },
+      {
+       "slug": "03-eliminating-the-parameter",
+       "title": "Eliminating the parameter"
+      }
+     ]
+    },
+    {
+     "slug": "05-statistics-probability",
+     "name": "Statistics & probability",
+     "lessons": [
+      {
+       "slug": "01-mean-median-mode-and-range",
+       "title": "Mean, median, mode and range"
+      },
+      {
+       "slug": "02-standard-deviation",
+       "title": "Standard deviation"
+      },
+      {
+       "slug": "03-basic-probability",
+       "title": "Basic probability"
+      },
+      {
+       "slug": "04-combined-events-and-tree-diagrams",
+       "title": "Combined events and tree diagrams"
+      },
+      {
+       "slug": "05-permutations-and-combinations",
+       "title": "Permutations and combinations"
+      },
+      {
+       "slug": "06-measurement-uncertainty",
+       "title": "Measurement uncertainty (Physics link)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "08-calculus-i-limits-derivatives",
+   "name": "Calculus I: limits & derivatives",
+   "short": "Calculus I",
+   "watch": [
+    {
+     "label": "Khan Academy: Calculus 1",
+     "url": "https://www.khanacademy.org/math/calculus-1"
+    }
+   ],
+   "read": {
+    "label": "OpenStax Calculus Volume 1",
+    "url": "https://openstax.org/details/books/calculus-volume-1"
+   },
+   "units": [
+    {
+     "slug": "01-limits",
+     "name": "Limits",
+     "lessons": [
+      {
+       "slug": "01-the-idea-of-a-limit",
+       "title": "The idea of a limit"
+      },
+      {
+       "slug": "02-limits-from-graphs-and-tables",
+       "title": "Limits from graphs and tables"
+      },
+      {
+       "slug": "03-limit-laws",
+       "title": "Limit laws"
+      },
+      {
+       "slug": "04-limits-at-infinity",
+       "title": "Limits at infinity"
+      },
+      {
+       "slug": "05-one-sided-limits",
+       "title": "One-sided limits"
+      },
+      {
+       "slug": "06-continuity",
+       "title": "Continuity"
+      },
+      {
+       "slug": "07-squeeze-theorem-and-sin-x-x",
+       "title": "Squeeze theorem and sin(x)/x"
+      }
+     ]
+    },
+    {
+     "slug": "02-the-derivative",
+     "name": "The derivative",
+     "lessons": [
+      {
+       "slug": "01-average-rate-of-change",
+       "title": "Average rate of change"
+      },
+      {
+       "slug": "02-derivative-from-first-principles",
+       "title": "Derivative from first principles"
+      },
+      {
+       "slug": "03-derivative-as-slope-and-as-velocity",
+       "title": "Derivative as slope and as velocity (Physics link)"
+      },
+      {
+       "slug": "04-the-power-rule",
+       "title": "The power rule"
+      },
+      {
+       "slug": "05-sum-and-constant-multiple-rules",
+       "title": "Sum and constant-multiple rules"
+      },
+      {
+       "slug": "06-derivatives-of-sin-and-cos",
+       "title": "Derivatives of sin and cos"
+      },
+      {
+       "slug": "07-derivatives-of-e-x-and-ln-x",
+       "title": "Derivatives of e^x and ln x"
+      },
+      {
+       "slug": "08-second-derivatives-and-acceleration",
+       "title": "Second derivatives and acceleration (Physics link)"
+      }
+     ]
+    },
+    {
+     "slug": "03-differentiation-rules",
+     "name": "Differentiation rules",
+     "lessons": [
+      {
+       "slug": "01-product-rule",
+       "title": "Product rule"
+      },
+      {
+       "slug": "02-quotient-rule",
+       "title": "Quotient rule"
+      },
+      {
+       "slug": "03-chain-rule-i",
+       "title": "Chain rule I"
+      },
+      {
+       "slug": "04-chain-rule-ii",
+       "title": "Chain rule II"
+      },
+      {
+       "slug": "05-derivatives-of-tan-sec-cosec-cot",
+       "title": "Derivatives of tan, sec, cosec, cot"
+      },
+      {
+       "slug": "06-implicit-differentiation",
+       "title": "Implicit differentiation"
+      },
+      {
+       "slug": "07-derivatives-of-inverse-trig-functions",
+       "title": "Derivatives of inverse trig functions"
+      },
+      {
+       "slug": "08-logarithmic-differentiation",
+       "title": "Logarithmic differentiation"
+      }
+     ]
+    },
+    {
+     "slug": "04-using-derivatives",
+     "name": "Using derivatives",
+     "lessons": [
+      {
+       "slug": "01-tangents-and-normals",
+       "title": "Tangents and normals"
+      },
+      {
+       "slug": "02-increasing-decreasing-and-stationary-points",
+       "title": "Increasing, decreasing and stationary points"
+      },
+      {
+       "slug": "03-second-derivative-and-concavity",
+       "title": "Second derivative and concavity"
+      },
+      {
+       "slug": "04-curve-sketching",
+       "title": "Curve sketching"
+      },
+      {
+       "slug": "05-optimisation-i",
+       "title": "Optimisation I"
+      },
+      {
+       "slug": "06-optimisation-ii",
+       "title": "Optimisation II"
+      },
+      {
+       "slug": "07-related-rates-i",
+       "title": "Related rates I"
+      },
+      {
+       "slug": "08-related-rates-ii",
+       "title": "Related rates II"
+      },
+      {
+       "slug": "09-linear-approximation-and-differentials",
+       "title": "Linear approximation and differentials"
+      },
+      {
+       "slug": "10-kinematics-with-calculus",
+       "title": "Kinematics with calculus (Physics link)"
+      },
+      {
+       "slug": "11-lh-pitals-rule",
+       "title": "L'Hôpital's rule"
+      },
+      {
+       "slug": "12-newtons-method",
+       "title": "Newton's method"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "09-calculus-ii-integrals-series",
+   "name": "Calculus II: integrals & series",
+   "short": "Calculus II",
+   "watch": [
+    {
+     "label": "Khan Academy: Calculus 2",
+     "url": "https://www.khanacademy.org/math/calculus-2"
+    }
+   ],
+   "read": {
+    "label": "OpenStax Calculus Volume 2",
+    "url": "https://openstax.org/details/books/calculus-volume-2"
+   },
+   "units": [
+    {
+     "slug": "01-integration-basics",
+     "name": "Integration basics",
+     "lessons": [
+      {
+       "slug": "01-antiderivatives",
+       "title": "Antiderivatives"
+      },
+      {
+       "slug": "02-indefinite-integrals-of-standard-functions",
+       "title": "Indefinite integrals of standard functions"
+      },
+      {
+       "slug": "03-area-and-riemann-sums",
+       "title": "Area and Riemann sums"
+      },
+      {
+       "slug": "04-definite-integrals",
+       "title": "Definite integrals"
+      },
+      {
+       "slug": "05-fundamental-theorem-of-calculus",
+       "title": "Fundamental theorem of calculus"
+      },
+      {
+       "slug": "06-displacement-from-velocity",
+       "title": "Displacement from velocity (Physics link)"
+      }
+     ]
+    },
+    {
+     "slug": "02-integration-techniques",
+     "name": "Integration techniques",
+     "lessons": [
+      {
+       "slug": "01-substitution-i",
+       "title": "Substitution I"
+      },
+      {
+       "slug": "02-substitution-ii",
+       "title": "Substitution II"
+      },
+      {
+       "slug": "03-integration-by-parts",
+       "title": "Integration by parts"
+      },
+      {
+       "slug": "04-repeated-integration-by-parts",
+       "title": "Repeated integration by parts"
+      },
+      {
+       "slug": "05-trig-integrals",
+       "title": "Trig integrals"
+      },
+      {
+       "slug": "06-trig-substitution",
+       "title": "Trig substitution"
+      },
+      {
+       "slug": "07-partial-fractions-i",
+       "title": "Partial fractions I"
+      },
+      {
+       "slug": "08-partial-fractions-ii",
+       "title": "Partial fractions II"
+      },
+      {
+       "slug": "09-improper-integrals",
+       "title": "Improper integrals"
+      }
+     ]
+    },
+    {
+     "slug": "03-using-integrals",
+     "name": "Using integrals",
+     "lessons": [
+      {
+       "slug": "01-area-between-curves",
+       "title": "Area between curves"
+      },
+      {
+       "slug": "02-volumes-of-revolution-discs",
+       "title": "Volumes of revolution: discs"
+      },
+      {
+       "slug": "03-volumes-washers-and-shells",
+       "title": "Volumes: washers and shells"
+      },
+      {
+       "slug": "04-arc-length",
+       "title": "Arc length"
+      },
+      {
+       "slug": "05-work-done-by-a-variable-force",
+       "title": "Work done by a variable force (Physics link)"
+      },
+      {
+       "slug": "06-centre-of-mass",
+       "title": "Centre of mass (Physics link)"
+      },
+      {
+       "slug": "07-average-value-of-a-function",
+       "title": "Average value of a function"
+      }
+     ]
+    },
+    {
+     "slug": "04-differential-equations-first-look",
+     "name": "Differential equations: first look",
+     "lessons": [
+      {
+       "slug": "01-what-a-differential-equation-is",
+       "title": "What a differential equation is"
+      },
+      {
+       "slug": "02-separable-equations",
+       "title": "Separable equations"
+      },
+      {
+       "slug": "03-growth-and-decay-models",
+       "title": "Growth and decay models"
+      },
+      {
+       "slug": "04-newtons-law-of-cooling",
+       "title": "Newton's law of cooling (Physics link)"
+      },
+      {
+       "slug": "05-first-order-linear-equations",
+       "title": "First-order linear equations"
+      },
+      {
+       "slug": "06-slope-fields-and-eulers-method",
+       "title": "Slope fields and Euler's method"
+      }
+     ]
+    },
+    {
+     "slug": "05-infinite-series",
+     "name": "Infinite series",
+     "lessons": [
+      {
+       "slug": "01-convergence-of-sequences",
+       "title": "Convergence of sequences"
+      },
+      {
+       "slug": "02-series-and-convergence",
+       "title": "Series and convergence"
+      },
+      {
+       "slug": "03-divergence-and-integral-tests",
+       "title": "Divergence and integral tests"
+      },
+      {
+       "slug": "04-comparison-tests",
+       "title": "Comparison tests"
+      },
+      {
+       "slug": "05-ratio-test",
+       "title": "Ratio test"
+      },
+      {
+       "slug": "06-alternating-series",
+       "title": "Alternating series"
+      },
+      {
+       "slug": "07-power-series",
+       "title": "Power series"
+      },
+      {
+       "slug": "08-taylor-and-maclaurin-series",
+       "title": "Taylor and Maclaurin series"
+      },
+      {
+       "slug": "09-series-for-e-x-sin-x-cos-x",
+       "title": "Series for e^x, sin x, cos x"
+      },
+      {
+       "slug": "10-small-angle-approximations",
+       "title": "Small-angle approximations (Physics link)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "10-university-maths-for-physics",
+   "name": "University maths for physics",
+   "short": "Uni maths",
+   "watch": [
+    {
+     "label": "Khan Academy: Multivariable calculus",
+     "url": "https://www.khanacademy.org/math/multivariable-calculus"
+    },
+    {
+     "label": "Khan Academy: Linear algebra",
+     "url": "https://www.khanacademy.org/math/linear-algebra"
+    },
+    {
+     "label": "Khan Academy: Differential equations",
+     "url": "https://www.khanacademy.org/math/differential-equations"
+    }
+   ],
+   "read": {
+    "label": "OpenStax Calculus Volume 3",
+    "url": "https://openstax.org/details/books/calculus-volume-3"
+   },
+   "units": [
+    {
+     "slug": "01-multivariable-calculus",
+     "name": "Multivariable calculus",
+     "lessons": [
+      {
+       "slug": "01-functions-of-two-variables",
+       "title": "Functions of two variables"
+      },
+      {
+       "slug": "02-partial-derivatives",
+       "title": "Partial derivatives"
+      },
+      {
+       "slug": "03-the-gradient-vector",
+       "title": "The gradient vector"
+      },
+      {
+       "slug": "04-directional-derivatives",
+       "title": "Directional derivatives"
+      },
+      {
+       "slug": "05-multivariable-chain-rule",
+       "title": "Multivariable chain rule"
+      },
+      {
+       "slug": "06-optimisation-in-two-variables",
+       "title": "Optimisation in two variables"
+      },
+      {
+       "slug": "07-double-integrals",
+       "title": "Double integrals"
+      },
+      {
+       "slug": "08-double-integrals-in-polar-coordinates",
+       "title": "Double integrals in polar coordinates"
+      },
+      {
+       "slug": "09-triple-integrals",
+       "title": "Triple integrals"
+      },
+      {
+       "slug": "10-cylindrical-and-spherical-coordinates",
+       "title": "Cylindrical and spherical coordinates"
+      }
+     ]
+    },
+    {
+     "slug": "02-vector-calculus",
+     "name": "Vector calculus",
+     "lessons": [
+      {
+       "slug": "01-vector-fields-gravitational-and-electric-fields",
+       "title": "Vector fields: gravitational and electric fields (Physics link)"
+      },
+      {
+       "slug": "02-line-integrals",
+       "title": "Line integrals"
+      },
+      {
+       "slug": "03-work-along-a-path",
+       "title": "Work along a path (Physics link)"
+      },
+      {
+       "slug": "04-conservative-fields-and-potential",
+       "title": "Conservative fields and potential"
+      },
+      {
+       "slug": "05-divergence",
+       "title": "Divergence"
+      },
+      {
+       "slug": "06-curl",
+       "title": "Curl"
+      },
+      {
+       "slug": "07-greens-theorem",
+       "title": "Green's theorem"
+      },
+      {
+       "slug": "08-surface-integrals-and-flux",
+       "title": "Surface integrals and flux"
+      },
+      {
+       "slug": "09-divergence-theorem",
+       "title": "Divergence theorem"
+      },
+      {
+       "slug": "10-stokes-theorem",
+       "title": "Stokes' theorem"
+      },
+      {
+       "slug": "11-maxwells-equations-in-vector-calculus",
+       "title": "Maxwell's equations in vector calculus (Physics link)"
+      }
+     ]
+    },
+    {
+     "slug": "03-linear-algebra",
+     "name": "Linear algebra",
+     "lessons": [
+      {
+       "slug": "01-row-reduction",
+       "title": "Row reduction"
+      },
+      {
+       "slug": "02-vector-spaces",
+       "title": "Vector spaces"
+      },
+      {
+       "slug": "03-linear-independence-and-basis",
+       "title": "Linear independence and basis"
+      },
+      {
+       "slug": "04-linear-transformations",
+       "title": "Linear transformations"
+      },
+      {
+       "slug": "05-properties-of-determinants",
+       "title": "Properties of determinants"
+      },
+      {
+       "slug": "06-eigenvalues",
+       "title": "Eigenvalues"
+      },
+      {
+       "slug": "07-eigenvectors",
+       "title": "Eigenvectors"
+      },
+      {
+       "slug": "08-diagonalisation",
+       "title": "Diagonalisation"
+      },
+      {
+       "slug": "09-orthogonality-and-projections",
+       "title": "Orthogonality and projections"
+      }
+     ]
+    },
+    {
+     "slug": "04-second-order-odes",
+     "name": "Second-order ODEs",
+     "lessons": [
+      {
+       "slug": "01-second-order-linear-homogeneous-equations",
+       "title": "Second-order linear homogeneous equations"
+      },
+      {
+       "slug": "02-the-characteristic-equation",
+       "title": "The characteristic equation"
+      },
+      {
+       "slug": "03-simple-harmonic-motion",
+       "title": "Simple harmonic motion (Physics link)"
+      },
+      {
+       "slug": "04-damped-oscillations",
+       "title": "Damped oscillations (Physics link)"
+      },
+      {
+       "slug": "05-undetermined-coefficients",
+       "title": "Undetermined coefficients"
+      },
+      {
+       "slug": "06-forced-oscillations-and-resonance",
+       "title": "Forced oscillations and resonance (Physics link)"
+      },
+      {
+       "slug": "07-systems-of-odes",
+       "title": "Systems of ODEs"
+      }
+     ]
+    },
+    {
+     "slug": "05-probability-for-physics",
+     "name": "Probability for physics",
+     "lessons": [
+      {
+       "slug": "01-random-variables",
+       "title": "Random variables"
+      },
+      {
+       "slug": "02-binomial-distribution",
+       "title": "Binomial distribution"
+      },
+      {
+       "slug": "03-poisson-distribution-radioactive-decay",
+       "title": "Poisson distribution: radioactive decay (Physics link)"
+      },
+      {
+       "slug": "04-normal-distribution",
+       "title": "Normal distribution"
+      },
+      {
+       "slug": "05-error-propagation",
+       "title": "Error propagation (Physics link)"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
