@@ -27,7 +27,7 @@ export default async function PhasePage({ params }: Params) {
   const test = await readLesson(path.join(process.cwd(), "content", "phases", `${p.slug}.md`));
   return (
     <div className="wrap">
-      <div className="crumbs"><Link href="/learn/">Course</Link> / <span>Phase {pi + 1}</span></div>
+      <div className="crumbs"><Link href="/notes/">Notes</Link> / <span>Phase {pi + 1}</span></div>
       <div className="learn">
         <Sidebar phaseSlug={p.slug} />
         <article>

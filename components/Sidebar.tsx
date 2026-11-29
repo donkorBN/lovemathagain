@@ -28,7 +28,7 @@ export default function Sidebar({ phaseSlug, unitSlug, lessonSlug }: { phaseSlug
         </details>
       ))}
       <p className="muted small" style={{ margin: "10px 4px 0" }}>
-        <Link href="/learn/">All phases</Link>
+        <Link href="/notes/">All phases</Link>
       </p>
     </aside>
   );

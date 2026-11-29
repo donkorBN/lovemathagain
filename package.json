@@ -7,12 +7,16 @@
     "dev": "next dev",
     "build": "node scripts/export-plan.mjs && next build",
     "start": "npx serve out",
-    "check": "node scripts/check-answers.mjs",
-    "export-plan": "node scripts/export-plan.mjs"
+    "check": "node scripts/check-answers.mjs && tsx scripts/check-course.ts",
+    "export-plan": "node scripts/export-plan.mjs",
+    "check:course": "tsx scripts/check-course.ts"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.119.2",
+    "@tailwindcss/postcss": "^4.3.5",
     "katex": "^0.19.1",
     "next": "^16.4.6",
+    "postcss": "^8.5.34",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "rehype-katex": "^7.0.1",
@@ -21,11 +25,14 @@
     "remark-math": "^6.0.0",
     "remark-parse": "^11.0.0",
     "remark-rehype": "^11.1.2",
+    "tailwindcss": "^4.3.5",
     "unified": "^11.0.5"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "tsx": "^4.23.15",
     "typescript": "^5.9.3"
   },
   "type": "module"

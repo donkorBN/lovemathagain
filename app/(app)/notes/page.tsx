@@ -3,16 +3,16 @@ import type { Metadata } from "next";
 import { curriculum, allLessons, isWritten } from "@/lib/curriculum";
 import { lessonHref, phaseHref, unitHref } from "@/lib/plan";
 
-export const metadata: Metadata = { title: "The course" };
+export const metadata: Metadata = { title: "Lesson notes" };
 
 export default function CoursePage() {
   const written = allLessons.filter(isWritten).length;
   return (
     <div className="wrap">
-      <div className="crumbs"><Link href="/">Today</Link> / <span>Course</span></div>
-      <h1>The course</h1>
+      <div className="crumbs"><Link href="/">Home</Link> / <span>Notes</span></div>
+      <h1>Lesson notes</h1>
       <p className="muted" style={{ fontSize: 17, maxWidth: "62ch" }}>
-        Ten phases, {allLessons.length} lessons, in the order you meet them. Each lesson has an explanation, worked examples,
+        The long-form written notes behind the course: ten phases, {allLessons.length} topics, in the order of the 730-day plan. Each has an explanation, worked examples,
         practice problems and answers. {written} lessons are written so far; the rest show what to study until they are.
       </p>
       <div className="toc">

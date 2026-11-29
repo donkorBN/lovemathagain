@@ -1,96 +1,97 @@
 # Love Math Again
 
-A free, open course that takes you from counting to university maths for physics, one 30-minute lesson a day for 730 days.
-
-Every lesson has a plain-English explanation, worked examples, practice problems and hidden answers. The home page is a daily tracker: it shows today's lesson, your streak and a square for every day of the two years.
+A free, interactive way to learn mathematics from counting to calculus, one short lesson at a time. Think Duolingo's habit loop, Brilliant's interactivity and Khan Academy's structure, aimed at adults who want to learn maths for the joy of it.
 
 **Live site:** https://donkorbn.github.io/lovemathagain/
 
-## How it works
+## What's in it
 
-- **Monday to Saturday:** one lesson. 5 min warm-up, 15 min learning, 10 min practice.
-- **Sunday:** review and catch-up.
-- **End of each unit:** a mixed practice set. **End of each phase:** a timed checkpoint test.
-- **From Phase 7:** each topic gets two days, one to learn it and one to practise it.
-- Starting later? Set your own start date on the home page and the whole plan moves with you. Progress is saved in your browser.
+- **Lesson player.** One card at a time: Discover → Understand → Visualise → Worked example → Practise → Apply → Continue. Instant feedback that explains the specific mistake ("looks like a carry got dropped"), hints, and missed questions come back at the end of the lesson.
+- **Interactive widgets.** Draggable number line, place-value blocks, multiplication arrays, fraction bars, an equation balance scale and a prime sieve, all reusable from lesson data.
+- **Endless verified practice.** Practice questions are generated from random numbers and their answers are computed, so there's always fresh practice and no wrong answer keys.
+- **Mastery and spaced review.** Every skill has a mastery score. Finished skills come back for review on a widening schedule (1, 3, 7, 14, 30… days).
+- **A gentle daily habit.** Daily XP goal, streaks with streak freezes (a missed day uses one up instead of breaking the streak), no leaderboards and no punishment for breaks.
+- **Knowledge map.** All seven levels of mathematics, from foundations to research frontiers, with prerequisite links and six learning pathways.
+- **Discover.** Short visual stories: primes, the golden ratio, infinite sums, compound interest.
+- **Glossary.** Plain-English definitions linked to the lessons that teach them.
+- **Lesson notes and a 730-day plan.** The long-form written notes and a day-by-day study plan, at `/notes` and `/plan`.
 
-## The course
+### The first release: 5 modules, 23 lessons
 
-| # | Phase | Lessons written |
-|---|-------|-----------------|
-| 1 | Number foundations: place value, the four operations, order of operations, factors and primes | ✅ all 42, plus unit practice and checkpoint test |
-| 2 | Fractions, decimals & integers | outline |
-| 3 | Algebra I | outline |
-| 4 | Geometry | outline |
-| 5 | Algebra II & functions | outline |
-| 6 | Trigonometry | outline |
-| 7 | Vectors, matrices & precalculus | outline |
-| 8 | Calculus I: limits & derivatives | outline |
-| 9 | Calculus II: integrals & series | outline |
-| 10 | University maths for physics | outline |
+| Module | Lessons |
+|---|---|
+| Understanding Numbers | digits and counting, place value, millions and billions, comparing, rounding, even/odd and patterns |
+| Arithmetic | addition, subtraction, multiplication, division, order of operations |
+| Fractions, Decimals & Percentages | what a fraction is, equivalent fractions, comparing and fractions of amounts, decimals, percentages |
+| Mathematical Reasoning | factors and multiples, primes, HCF and LCM, your first proof |
+| Introduction to Algebra | variables, equations as balances, two-step equations |
 
-Lessons that aren't written yet still have a page. It tells you what to study and links a free course (Khan Academy) and a free textbook (OpenStax) for that phase.
-
-## Running it locally
+## Running it
 
 ```bash
 npm install
-npm run dev        # http://localhost:3000
-npm run check      # checks every arithmetic answer against its question
-npm run build      # static site in out/
+npm run dev          # http://localhost:3000
+npm run check        # verifies every answer in the notes and the course
+npm run build        # static site in out/
 ```
 
-Built with Next.js (static export), Markdown lessons and KaTeX for maths.
+Next.js (static export), React, Tailwind CSS v4, KaTeX.
 
-## Project layout
+## How the content works
 
-```
-content/
-  curriculum.json            the whole course: phases → units → lessons, start date
-  lessons/<phase>/<unit>/<lesson>.md
-  units/<phase>/<unit>.md    unit practice sets
-  phases/<phase>.md          checkpoint tests
-app/                         Next.js pages (tracker, course, lesson pages)
-components/                  Tracker, Sidebar, lesson rendering
-lib/plan.ts                  turns the curriculum into a dated 730-day plan
-scripts/check-answers.mjs    verifies arithmetic answers
-scripts/export-plan.mjs      writes public/plan.csv
-```
+Lessons are data, not components. A lesson is a list of cards in `content/course/*.ts`:
 
-## Writing a lesson
-
-Create the Markdown file at the path that matches the slugs in `content/curriculum.json`, and it appears on the site automatically. Use this shape:
-
-```markdown
-# Lesson title
-
-One or two sentences on why this matters.
-
-## The idea
-Explanation. Use $...$ for inline maths and $$...$$ for display maths.
-
-## Worked examples
-**Example 1.** …
-
-## Practice
-1. …
-(10 problems, easy to hard)
-
-## Answers
-1. …
+```ts
+{
+  id: "rounding", title: "Rounding", blurb: "Make numbers simpler without losing their size.",
+  concepts: ["rounding"], skills: ["round"],
+  cards: [
+    { type: "discover", title: "About how many?", body: "A stadium reports $39\\,520$ fans…" },
+    { type: "explore", title: "Find the halfway point", body: "…", widget: { kind: "numberline", min: 200, max: 300, step: 10, interactive: true } },
+    { type: "question", q: { kind: "numeric", prompt: "Round $2\\,961$ to the nearest 100.", answer: 3000,
+        mistakes: [{ value: 2900, why: "The decider is 6, so round up." }], explain: "…" } },
+    { type: "practice", skill: "round", count: 3, level: 2 },
+  ],
+}
 ```
 
-Everything after `## Answers` is hidden behind a "Show answers" button. Run `npm run check` before you open a pull request.
+- **Question kinds:** `mcq`, `numeric`, `fill`, `order`, `match`, `place` (number line), `build` (blocks), `shade` (fraction bar). Wrong options and common wrong numbers carry a `why` that names the misconception.
+- **Skills** (`lib/course/skills.ts`) generate practice and review questions with computed answers.
+- **`npm run check`** runs every generator thousands of times and validates every hand-written question: exactly one correct option, no "mistake" equal to the answer, balanced maths markup, known skills and concepts.
+
+```
+app/(app)/          dashboard, path, explore, discover, glossary, profile, notes, plan
+app/lesson/[id]/    full-screen lesson player
+app/review/         spaced-review session
+app/practice/       extra practice for one skill
+components/         LessonPlayer, widgets, navigation
+content/course/     modules and lessons, plus the knowledge map
+content/lessons/    long-form notes (Markdown)
+lib/progress.ts     XP, streaks, mastery, review schedule
+lib/sync.ts         optional Supabase sync
+```
+
+## Accounts (optional)
+
+Progress is saved in the browser. To let learners sign in and sync across devices:
+
+1. Create a Supabase project and run `supabase/schema.sql` in its SQL editor.
+2. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` for the build (as repository variables for GitHub Pages, or environment variables on Vercel).
+3. Add your site URL to Supabase's allowed redirect URLs.
+
+Sign-in uses email magic links. Each learner's row is protected by row-level security.
 
 ## Deploying
 
-Pushes to `main` build and deploy to GitHub Pages through `.github/workflows/deploy.yml`. To turn it on once, go to the repo's **Settings → Pages** and set **Source** to **GitHub Actions**.
+Pushes to `main` build and deploy to GitHub Pages via `.github/workflows/deploy.yml`. Turn it on once in **Settings → Pages → Source: GitHub Actions**. It also deploys to Vercel unchanged; leave `NEXT_PUBLIC_BASE_PATH` unset there.
 
-It also deploys to Vercel with no changes. Leave `NEXT_PUBLIC_BASE_PATH` unset there.
+## What's next
+
+An AI tutor grounded in the current lesson, a content studio for writing lessons without code, and the next modules: linear equations, functions and graphs, geometry.
 
 ## Contributing
 
-Corrections, clearer explanations, better practice problems and new lessons are all welcome. Open an issue or a pull request.
+New lessons, better explanations and corrections are all welcome. Run `npm run check` before opening a pull request.
 
 ## Licence
 
