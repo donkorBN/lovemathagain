@@ -31,7 +31,7 @@ export default async function LessonPage({ params }: Params) {
   return (
     <div className="wrap">
       <div className="crumbs">
-        <Link href="/learn/">Course</Link> / <Link href={phaseHref(ref.phase)}>Phase {ref.pi + 1}: {ref.phase.short}</Link> /{" "}
+        <Link href="/notes/">Notes</Link> / <Link href={phaseHref(ref.phase)}>Phase {ref.pi + 1}: {ref.phase.short}</Link> /{" "}
         <Link href={unitHref(ref.phase, ref.unit)}>{ref.unit.name}</Link>
       </div>
       <div className="learn">

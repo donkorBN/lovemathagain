@@ -33,9 +33,9 @@ export const TASKS: Record<Kind, string> = {
   capstone: "Find 5 problems on this topic in a first-year physics textbook. For each one, write down which maths you used before you solve it.",
 };
 
-export const lessonHref = (p: Phase, u: Unit, l: Lesson) => `/learn/${p.slug}/${u.slug}/${l.slug}/`;
-export const unitHref = (p: Phase, u: Unit) => `/learn/${p.slug}/${u.slug}/`;
-export const phaseHref = (p: Phase) => `/learn/${p.slug}/`;
+export const lessonHref = (p: Phase, u: Unit, l: Lesson) => `/notes/${p.slug}/${u.slug}/${l.slug}/`;
+export const unitHref = (p: Phase, u: Unit) => `/notes/${p.slug}/${u.slug}/`;
+export const phaseHref = (p: Phase) => `/notes/${p.slug}/`;
 
 /** Every non-Sunday session in order. */
 export function steps(c: Curriculum): Step[] {

@@ -1,0 +1,101 @@
+import type { Module } from "@/lib/course/types";
+
+const N = "/notes/01-number-foundations/01-counting-place-value";
+
+export const numbers: Module = {
+  id: "numbers",
+  title: "Understanding Numbers",
+  description: "Digits, place value, big numbers, comparing, rounding and the number line.",
+  colour: "#2f55e4",
+  lessons: [
+    {
+      id: "counting", title: "Ten symbols for every number", blurb: "How ten digits can write any number at all.",
+      concepts: ["counting"], skills: ["numberline", "even-odd"], notes: `${N}/01-numbers-digits-and-counting/`,
+      cards: [
+        { type: "discover", title: "How many is this?", body: "Count the dots. Easy enough for 12.\n\nNow imagine writing down the number of grains of sand on a beach. We'd need a symbol for every number, forever. Yet you can write any number with just **ten symbols**. How?", widget: { kind: "dots", count: 12 } },
+        { type: "explain", title: "Digits and numbers", body: "A **digit** is one of the ten symbols $0, 1, 2, 3, 4, 5, 6, 7, 8, 9$.\n\nA **number** is an amount. We write numbers using digits. Seven uses one digit: $7$. Forty-two uses two: $4$ and $2$.\n\nThe numbers we count with, $1, 2, 3, \\dots$, are the **counting numbers**. Add $0$ and you get the **whole numbers**. There is no biggest one: you can always add 1." },
+        { type: "explore", title: "Counting past nine", body: "When we reach $9$ we've used every digit. To count one more, we start a new column and write $10$: **one group of ten, and nothing left over**.\n\nDrag the point along the line. Watch what happens to the digits as you cross $9$, $19$ and $99$.", widget: { kind: "numberline", min: 0, max: 20, step: 1, labelEvery: 5, interactive: true, start: 7 }, caption: "Every time a column fills up, it rolls over to 0 and the next column goes up by one." },
+        { type: "question", q: { kind: "mcq", concept: "counting", prompt: "How many **digits** are in the number $4\\,070$?", options: [{ text: "$2$", why: "The zeros count as digits too. They hold places open." }, { text: "$4$", correct: true }, { text: "$3$", why: "Count every symbol, including both zeros." }, { text: "$4\\,070$", why: "That's the number itself. The question asks how many symbols are used to write it." }], explain: "The digits are $4, 0, 7, 0$. That's **4 digits**. Zeros count." } },
+        { type: "question", q: { kind: "numeric", concept: "counting", prompt: "What whole number comes straight after $199$?", answer: 200, mistakes: [{ value: 1100, why: "When the tens and ones are both full (99), they both roll over to 0 and the hundreds go up by one." }], explain: "$199 + 1$: the ones roll over, then the tens roll over, and the hundreds go from 1 to 2. **200**." } },
+        { type: "question", q: { kind: "mcq", concept: "counting", prompt: "Which is the **smallest** 3-digit whole number?", options: [{ text: "$001$", why: "Leading zeros don't count. $001$ is just $1$, a 1-digit number." }, { text: "$100$", correct: true }, { text: "$999$", why: "That's the largest 3-digit number." }, { text: "$111$", why: "$100$ is smaller and still has 3 digits." }], explain: "$100$ is the first number that needs a third column." } },
+        { type: "practice", skill: "numberline", count: 3, level: 1 },
+        { type: "apply", title: "Zero is a hero", body: "Without a symbol for nothing, $205$ and $25$ would look the same. Zero is a **placeholder**: it holds the tens place open.\n\nZero was a hard idea for people to accept. The Babylonians left a gap; mathematicians in India were among the first to treat $0$ as a number in its own right, around 1 500 years ago.", q: { kind: "mcq", concept: "counting", prompt: "In $3\\,05$**0**, what does the last $0$ tell you?", options: [{ text: "There are no ones", correct: true }, { text: "Nothing: you can remove it", why: "Remove it and the number becomes $305$, ten times smaller." }, { text: "There are no tens", why: "The tens digit is $5$." }], explain: "It holds the ones place open, so the $5$ stays in the tens place." } },
+        { type: "continue", body: "Next you'll see exactly **why** a digit's position changes what it's worth. That idea, place value, is the engine behind all of arithmetic." },
+      ],
+    },
+    {
+      id: "place-value", title: "Place value", blurb: "Why the 2 in 200 is worth a hundred times the 2 in 2.",
+      concepts: ["place-value"], skills: ["place-value"], notes: `${N}/02-place-value-to-thousands/`,
+      cards: [
+        { type: "discover", title: "Same digit, different worth", body: "Which would you rather have: $2$ cedis, $20$ cedis or $200$ cedis?\n\nIt's the same digit, $2$, each time. What changes is **where** it sits." },
+        { type: "explain", title: "Each place is worth ten of the one to its right", body: "Reading from the right, the places are **ones**, **tens**, **hundreds**, **thousands**.\n\nIn $4\\,372$:\n- the $4$ is worth $4\\,000$\n- the $3$ is worth $300$\n- the $7$ is worth $70$\n- the $2$ is worth $2$\n\nSo $4\\,372 = 4\\,000 + 300 + 70 + 2$. Writing a number this way is called **expanded form**.", widget: { kind: "placechart", value: 4372 } },
+        { type: "explore", title: "Build numbers with blocks", body: "A **hundred** is a flat of 100 little cubes. A **ten** is a rod of 10. A **one** is a single cube.\n\nUse the buttons to build $243$. Then try $307$. What happens to the tens when there are none?", widget: { kind: "blocks", interactive: true, value: 0 }, caption: "Ten ones make a ten. Ten tens make a hundred. That's the whole secret." },
+        { type: "example", problem: "Write $7\\,405$ in expanded form.", steps: ["The $7$ is in the thousands place: $7\\,000$.", "The $4$ is in the hundreds place: $400$.", "The $0$ means **no tens**. It's a placeholder, and we can leave it out of the sum.", "The $5$ is in the ones place: $5$.", "So $7\\,405 = 7\\,000 + 400 + 5$."] },
+        { type: "question", q: { kind: "build", concept: "place-value", prompt: "Build the number $352$ with blocks.", answer: 352, explain: "$352 = 3$ hundreds $+ 5$ tens $+ 2$ ones." } },
+        { type: "question", q: { kind: "fill", concept: "place-value", prompt: "Complete the expanded form.", template: "$6\\,274 =$ {6000} $+$ {200} $+$ {70} $+ 4$", explain: "Each digit times the value of its place: $6\\,000 + 200 + 70 + 4$." } },
+        { type: "question", q: { kind: "build", concept: "place-value", prompt: "Build $406$.", hint: "There are no tens. Leave that column empty.", answer: 406, explain: "$4$ hundreds, $0$ tens, $6$ ones. The zero in $406$ just means the tens column is empty." } },
+        { type: "practice", skill: "place-value", count: 4, level: 1 },
+        { type: "question", q: { kind: "mcq", concept: "place-value", prompt: "How many **tens** are there in $360$ altogether?", options: [{ text: "$6$", why: "6 is the tens *digit*. But the 3 hundreds are made of tens too: each hundred is 10 tens." }, { text: "$36$", correct: true }, { text: "$360$", why: "That's the number of ones." }], explain: "$360 = 36 \\times 10$, so there are **36 tens**. (The tens *digit* is 6, but 3 hundreds hold another 30 tens.)" } },
+        { type: "continue", body: "Next: what happens when numbers get really big — millions and billions — and how to read them without getting lost." },
+      ],
+    },
+    {
+      id: "big-numbers", title: "Millions and billions", blurb: "Read and write numbers of any size.",
+      concepts: ["place-value"], skills: ["place-value"], notes: `${N}/03-place-value-to-millions-and-billions/`,
+      cards: [
+        { type: "discover", title: "How big is a billion?", body: "If you counted one number every second, day and night, counting to a **million** would take about 11 and a half days.\n\nCounting to a **billion** would take about **32 years**." },
+        { type: "explain", title: "Groups of three", body: "Big numbers use the same rule: each place is ten times the one to its right. To keep them readable, we group the digits in **threes** from the right. Each group is a **period**.\n\n- $1$ thousand $= 1\\,000$ (3 zeros)\n- $1$ million $= 1\\,000\\,000$ (6 zeros)\n- $1$ billion $= 1\\,000\\,000\\,000$ (9 zeros)\n\nInside every period the pattern repeats: hundreds, tens, ones.", widget: { kind: "placechart", value: 45207018 } },
+        { type: "example", title: "Reading a big number", problem: "Read $45\\,207\\,018$ out loud.", steps: ["Split it into periods from the right: $45 \\;|\\; 207 \\;|\\; 018$.", "Read each period as a normal number, then say its name: **forty-five million**…", "…**two hundred and seven thousand**…", "…**and eighteen**. The last period (ones) has no name."] },
+        { type: "question", q: { kind: "mcq", concept: "place-value", prompt: "Which is **three million, forty thousand and six** in digits?", options: [{ text: "$3\\,040\\,006$", correct: true }, { text: "$3\\,406$", why: "Each period needs all three of its digits. Empty places are filled with zeros." }, { text: "$3\\,400\\,006$", why: "Forty thousand is $040$ in the thousands period, not $400$." }, { text: "$30\\,040\\,006$", why: "That's thirty million." }], explain: "Millions: $3$. Thousands: $040$. Ones: $006$. Together: $3\\,040\\,006$." } },
+        { type: "question", q: { kind: "numeric", concept: "place-value", prompt: "How many zeros are in one hundred million?", answer: 8, explain: "$100\\,000\\,000$: that's $100$ millions, so 2 zeros plus the 6 zeros of a million. **8**." } },
+        { type: "practice", skill: "place-value", count: 4, level: 2 },
+        { type: "practice", skill: "place-value", count: 2, level: 3 },
+        { type: "apply", title: "Numbers in the news", body: "Ghana's population is about $34$ million, and a light-year is about $9\\,461$ billion km. Writing these out in full is a good way to feel the size.", q: { kind: "numeric", concept: "place-value", prompt: "Write $34$ million in digits.", answer: 34000000, explain: "$34 \\times 1\\,000\\,000 = 34\\,000\\,000$." } },
+        { type: "continue", body: "Now that you can read any number, the next lesson is about deciding which of two numbers is bigger — in seconds." },
+      ],
+    },
+    {
+      id: "compare", title: "Comparing and ordering", blurb: "Spot the bigger number instantly.",
+      concepts: ["compare"], skills: ["compare"], notes: `${N}/05-comparing-and-ordering-numbers/`,
+      cards: [
+        { type: "discover", title: "Which is bigger?", body: "$48\\,920$ or $49\\,019$?\n\nThe first one has bigger digits at the end: 9, 2, 0 against 0, 1, 9. Does that make it bigger?" },
+        { type: "explain", title: "Look from the left", body: "We compare with three symbols: $<$ (is less than), $>$ (is greater than) and $=$.\n\nThe symbol's open side always faces the **bigger** number.\n\nTo compare two numbers:\n- **More digits** means bigger: $1\\,002 > 998$.\n- **Same number of digits?** Compare from the **left**. The first place where they differ decides it.\n\n$48\\,920$ vs $49\\,019$: the first digits match ($4$, $4$). The next ones are $8$ and $9$, so $48\\,920 < 49\\,019$. The later digits never get a say." },
+        { type: "explore", title: "Bigger is further right", body: "On a number line, bigger numbers are always further to the right. Drag the point and watch the value.", widget: { kind: "numberline", min: 0, max: 100, step: 5, labelEvery: 10, interactive: true, start: 45 } },
+        { type: "question", q: { kind: "mcq", concept: "compare", prompt: "Which symbol goes in the gap?\n\n$$7\\,305 \\;\\square\\; 7\\,350$$", options: [{ text: "$<$", correct: true }, { text: "$>$", why: "Compare from the left. Thousands and hundreds match; in the tens, $0 < 5$." }, { text: "$=$", why: "The digits are in different places." }], explain: "Thousands match, hundreds match, tens: $0 < 5$. So $7\\,305 < 7\\,350$." } },
+        { type: "question", q: { kind: "order", concept: "compare", prompt: "Put these in order, smallest first.", items: ["$509$", "$5\\,019$", "$5\\,091$", "$5\\,910$"], label: ["smallest", "largest"], explain: "$509$ has only 3 digits, so it's smallest. The others all have 5 thousands; compare the hundreds, then the tens." } },
+        { type: "practice", skill: "compare", count: 4, level: 2 },
+        { type: "question", q: { kind: "mcq", concept: "compare", prompt: "Kofi says $2\\,999 > 3\\,000$ because $9$ is bigger than $0$. What went wrong?", options: [{ text: "He compared the last digits instead of starting from the left", correct: true }, { text: "Nothing, he's right", why: "In the thousands place, $2 < 3$. That settles it." }, { text: "He should have added the digits", why: "Digit sums don't tell you which number is bigger." }], explain: "Start from the left: thousands place $2 < 3$, so $2\\,999 < 3\\,000$." } },
+        { type: "continue", body: "Next: rounding — swapping a number for a simpler one that's close. You'll use it to check every calculation you ever do." },
+      ],
+    },
+    {
+      id: "rounding", title: "Rounding", blurb: "Make numbers simpler without losing their size.",
+      concepts: ["rounding"], skills: ["round"], notes: `${N}/06-rounding-to-the-nearest-10-100-1000/`,
+      cards: [
+        { type: "discover", title: "About how many?", body: "A stadium reports $39\\,520$ fans. The news says \"about $40\\,000$\". That's rounding: a simpler number that's close enough for the job." },
+        { type: "explain", title: "Which round number is closer?", body: "$37$ sits between $30$ and $40$. It's closer to $40$, so **$37$ rounded to the nearest 10 is $40$**.\n\nThe quick rule:\n- Find the digit in the place you're rounding to.\n- Look at the digit just to its **right** (the decider).\n- **5 or more:** round up. **4 or less:** round down.\n- Every digit after it becomes $0$.\n\nExactly halfway ($35$) rounds **up**, to $40$.", widget: { kind: "numberline", min: 30, max: 40, step: 1, labelEvery: 5, points: [37] } },
+        { type: "explore", title: "Find the halfway point", body: "Drag the point between $200$ and $300$. Everything from $250$ up rounds to $300$; below $250$ rounds to $200$.", widget: { kind: "numberline", min: 200, max: 300, step: 10, labelEvery: 50, interactive: true, start: 230 } },
+        { type: "example", problem: "Round $4\\,728$ to the nearest 10, 100 and 1 000.", steps: ["**Nearest 10:** the tens digit is $2$; the decider is $8$ → round up → $4\\,730$.", "**Nearest 100:** the hundreds digit is $7$; the decider is $2$ → round down → $4\\,700$.", "**Nearest 1 000:** the thousands digit is $4$; the decider is $7$ → round up → $5\\,000$."] },
+        { type: "question", q: { kind: "numeric", concept: "rounding", prompt: "Round $2\\,961$ to the nearest 100.", hint: "The hundreds digit is 9. Rounding up makes it 10, which carries into the thousands.", answer: 3000, mistakes: [{ value: 2900, why: "The decider is 6, so round up." }, { value: 21000, why: "When the 9 becomes 10, write 0 and carry 1 into the thousands: 3 000." }], explain: "Decider $6$ → round up. $9 + 1 = 10$, so write $0$ and carry: $3\\,000$." } },
+        { type: "practice", skill: "round", count: 3, level: 1 },
+        { type: "practice", skill: "round", count: 3, level: 2 },
+        { type: "apply", title: "Shopping in your head", body: "When you shop, round prices **up**. That way you never get to the till without enough money.", q: { kind: "numeric", concept: "rounding", prompt: "You buy items costing GH₵ 18.50, GH₵ 26.90 and GH₵ 9.75. Round each **up** to the next whole cedi and add.", answer: 56, unit: "cedis", explain: "$19 + 27 + 10 = 56$. The real total ($55.15$) is a bit less, so GH₵ 56 is enough." } },
+        { type: "continue", body: "To finish this module: even and odd numbers, and the patterns hiding in counting." },
+      ],
+    },
+    {
+      id: "patterns", title: "Even, odd and patterns", blurb: "The first patterns in the number system.",
+      concepts: ["even-odd", "sequences"], skills: ["even-odd", "sequence"], notes: `${N}/08-even-odd-and-skip-counting/`,
+      cards: [
+        { type: "discover", title: "Can you share it fairly?", body: "Split 12 sweets between two people: 6 each. Split 13: someone gets an extra one.\n\nThat's the whole difference between **even** and **odd**.", widget: { kind: "dots", count: 12, groupSize: 2 } },
+        { type: "explain", title: "Only the last digit matters", body: "A whole number is **even** if it splits into two equal groups. Otherwise it's **odd**.\n\nYou only need the last digit:\n- ends in $0, 2, 4, 6, 8$ → even\n- ends in $1, 3, 5, 7, 9$ → odd\n\nSo $3\\,718$ is even and $50\\,005$ is odd. Why? Every ten is an even number, so only the ones can leave a leftover." },
+        { type: "question", q: { kind: "mcq", concept: "even-odd", prompt: "Without adding: is $347 + 289$ even or odd?", options: [{ text: "Even", correct: true }, { text: "Odd", why: "Odd + odd: the two leftover ones pair up, so the total is even." }], explain: "Both are odd. Each has one leftover; the two leftovers make a pair. Odd + odd = **even**. (Check: $636$.)" } },
+        { type: "explain", title: "Skip counting and sequences", body: "Counting up by the same amount each time makes a **sequence**: $6, 13, 20, 27, \\dots$ (add 7 each time).\n\nTo find the rule, look at the **difference** between neighbours. Same difference every time? Then you can predict any term." },
+        { type: "practice", skill: "sequence", count: 3, level: 1 },
+        { type: "practice", skill: "even-odd", count: 2, level: 2 },
+        { type: "question", q: { kind: "mcq", concept: "sequences", prompt: "Ama counts in 5s from 0. Will she ever say $72$?", options: [{ text: "No", correct: true }, { text: "Yes", why: "Counting in 5s from 0 only ever lands on numbers ending in 0 or 5." }], explain: "Multiples of 5 end in $0$ or $5$. $72$ ends in $2$, so she never says it." } },
+        { type: "continue", body: "Module complete! Next module: **Arithmetic** — adding, subtracting, multiplying and dividing, and understanding why the methods work." },
+      ],
+    },
+  ],
+};

@@ -1,0 +1,260 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import type { Widget } from "@/lib/course/types";
+import { RichInline } from "./Rich";
+
+const fmt = (x: number) => (Math.abs(x) >= 10000 ? x.toLocaleString("en-GB").replace(/,/g, " ") : String(x));
+
+/* ---------------- Number line ---------------- */
+
+export function NumberLine({ min, max, step = 1, labelEvery, points = [], jumps = [], value, onChange, start }: {
+  min: number; max: number; step?: number; labelEvery?: number; points?: number[]; jumps?: { from: number; by: number }[];
+  value?: number | null; onChange?: (v: number) => void; start?: number;
+}) {
+  const W = 640, H = jumps.length ? 130 : 96, pad = 28, y = H - 44;
+  const x = (v: number) => pad + ((v - min) / (max - min)) * (W - 2 * pad);
+  const svg = useRef<SVGSVGElement>(null);
+  const [drag, setDrag] = useState(false);
+  const every = labelEvery ?? (max - min <= 20 ? step : (max - min) / 10);
+  const ticks: number[] = []; for (let v = min; v <= max + 1e-9; v += step) ticks.push(+v.toFixed(6));
+  const cur = value ?? start ?? null;
+  const toVal = (clientX: number) => {
+    const r = svg.current!.getBoundingClientRect(); const px = ((clientX - r.left) / r.width) * W;
+    const raw = min + ((px - pad) / (W - 2 * pad)) * (max - min);
+    return Math.max(min, Math.min(max, Math.round(raw / step) * step));
+  };
+  return (
+    <svg ref={svg} viewBox={`0 0 ${W} ${H}`} className={"w-full select-none touch-none " + (onChange ? "cursor-pointer" : "")}
+      role={onChange ? "slider" : "img"} aria-valuemin={min} aria-valuemax={max} aria-valuenow={cur ?? undefined} tabIndex={onChange ? 0 : -1}
+      aria-label={onChange ? "Number line: drag or use arrow keys" : "Number line"}
+      onPointerDown={(e) => { if (!onChange) return; onChange(toVal(e.clientX)); setDrag(true); try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* not supported */ } }}
+      onPointerMove={(e) => { if (drag && onChange) onChange(toVal(e.clientX)); }}
+      onPointerUp={() => setDrag(false)}
+      onKeyDown={(e) => { if (!onChange) return; const c = cur ?? min; if (e.key === "ArrowRight") onChange(Math.min(max, c + step)); if (e.key === "ArrowLeft") onChange(Math.max(min, c - step)); }}>
+      <line x1={pad - 10} x2={W - pad + 10} y1={y} y2={y} className="stroke-ink" strokeWidth={2.5} strokeLinecap="round" />
+      {ticks.map((t) => {
+        const big = Math.abs(t / every - Math.round(t / every)) < 1e-6;
+        return (
+          <g key={t}>
+            <line x1={x(t)} x2={x(t)} y1={y - (big ? 9 : 5)} y2={y + (big ? 9 : 5)} className="stroke-ink" strokeWidth={big ? 2 : 1.2} />
+            {big && <text x={x(t)} y={y + 30} textAnchor="middle" className="fill-ink text-[15px] font-medium">{fmt(t)}</text>}
+          </g>
+        );
+      })}
+      {jumps.map((j, i) => {
+        const a = x(j.from), b = x(j.from + j.by), mid = (a + b) / 2, hgt = 26 + Math.min(40, Math.abs(b - a) / 5);
+        return (
+          <g key={i} className="animate-[fadein_.4s_ease-out_both]" style={{ animationDelay: `${i * 0.35}s` }}>
+            <path d={`M${a},${y - 6} Q${mid},${y - 6 - hgt * 2} ${b},${y - 6}`} fill="none" className={j.by >= 0 ? "stroke-brand" : "stroke-bad"} strokeWidth={2.5} markerEnd="url(#arrow)" />
+            <text x={mid} y={y - 12 - hgt} textAnchor="middle" className={"text-[14px] font-semibold " + (j.by >= 0 ? "fill-brand" : "fill-bad")}>{j.by >= 0 ? "+" : "−"}{fmt(Math.abs(j.by))}</text>
+          </g>
+        );
+      })}
+      <defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" className="fill-brand" /></marker></defs>
+      {points.map((p) => <circle key={p} cx={x(p)} cy={y} r={8} className="fill-brand" />)}
+      {cur !== null && onChange && (
+        <g style={{ transform: `translateX(${x(cur)}px)`, transition: drag ? "none" : "transform .15s" }}>
+          <circle cx={0} cy={y} r={13} className="fill-brand stroke-white" strokeWidth={3} />
+          <rect x={-26} y={y - 46} width={52} height={26} rx={7} className="fill-ink" />
+          <text x={0} y={y - 28} textAnchor="middle" className="fill-white text-[14px] font-semibold">{fmt(cur)}</text>
+        </g>
+      )}
+    </svg>
+  );
+}
+
+/* ---------------- Place value blocks ---------------- */
+
+export function Blocks({ value = 0, onChange }: { value?: number; onChange?: (v: number) => void }) {
+  const h = Math.floor(value / 100), t = Math.floor((value % 100) / 10), o = value % 10;
+  const set = (nh: number, nt: number, no: number) => onChange?.(Math.max(0, Math.min(9, nh)) * 100 + Math.max(0, Math.min(9, nt)) * 10 + Math.max(0, Math.min(9, no)));
+  const col = (label: string, count: number, kind: "h" | "t" | "o", inc: () => void, dec: () => void) => (
+    <div className="flex flex-col items-center gap-2 min-w-0 flex-1">
+      <div className="text-xs uppercase tracking-wide text-muted">{label}</div>
+      <div className="flex flex-wrap gap-1 justify-center items-end min-h-[96px] content-end">
+        {Array.from({ length: count }, (_, i) => kind === "h"
+          ? <div key={i} className="w-12 h-12 sm:w-14 sm:h-14 rounded-sm bg-brand/85 grid grid-cols-10 grid-rows-10 gap-px p-px animate-[pop_.2s_ease-out]">{Array.from({ length: 100 }, (_, j) => <span key={j} className="bg-white/25" />)}</div>
+          : kind === "t" ? <div key={i} className="w-2.5 h-14 rounded-sm bg-ok/85 grid grid-rows-10 gap-px p-px animate-[pop_.2s_ease-out]">{Array.from({ length: 10 }, (_, j) => <span key={j} className="bg-white/30" />)}</div>
+          : <div key={i} className="w-3 h-3 rounded-[3px] bg-gold animate-[pop_.2s_ease-out]" />)}
+      </div>
+      <div className="text-3xl font-semibold tabular-nums">{count}</div>
+      {onChange && (
+        <div className="flex gap-2">
+          <button type="button" onClick={dec} disabled={count === 0} aria-label={`Remove a ${label.slice(0, -1)}`} className="size-10 rounded-full border border-line text-xl disabled:opacity-30 hover:bg-soft">−</button>
+          <button type="button" onClick={inc} disabled={count === 9} aria-label={`Add a ${label.slice(0, -1)}`} className="size-10 rounded-full border border-line text-xl disabled:opacity-30 hover:bg-soft">+</button>
+        </div>
+      )}
+    </div>
+  );
+  return (
+    <div className="space-y-3">
+      <div className="flex gap-3">
+        {col("Hundreds", h, "h", () => set(h + 1, t, o), () => set(h - 1, t, o))}
+        {col("Tens", t, "t", () => set(h, t + 1, o), () => set(h, t - 1, o))}
+        {col("Ones", o, "o", () => set(h, t, o + 1), () => set(h, t, o - 1))}
+      </div>
+      <p className="text-center text-muted text-sm">{h} × 100 + {t} × 10 + {o} × 1 = <span className="text-ink font-semibold text-base">{value}</span></p>
+    </div>
+  );
+}
+
+/* ---------------- Multiplication array ---------------- */
+
+export function ArrayWidget({ rows, cols, interactive }: { rows: number; cols: number; interactive?: boolean }) {
+  const [r, setR] = useState(rows), [c, setC] = useState(cols);
+  return (
+    <div className="space-y-4">
+      <div className="mx-auto grid gap-1.5 w-fit" style={{ gridTemplateColumns: `repeat(${c}, minmax(0, 1fr))` }}>
+        {Array.from({ length: r * c }, (_, i) => <span key={`${r}-${c}-${i}`} className="size-4 sm:size-5 rounded-full bg-brand animate-[pop_.25s_ease-out_both]" style={{ animationDelay: `${(Math.floor(i / c) * 0.04)}s` }} />)}
+      </div>
+      <p className="text-center text-lg"><span className="font-semibold">{r}</span> rows of <span className="font-semibold">{c}</span> = <span className="font-semibold text-brand">{r * c}</span></p>
+      {interactive && (
+        <div className="grid sm:grid-cols-2 gap-3 max-w-md mx-auto">
+          <label className="text-sm text-muted">Rows: {r}<input type="range" min={1} max={10} value={r} onChange={(e) => setR(+e.target.value)} className="w-full accent-[var(--color-brand)]" /></label>
+          <label className="text-sm text-muted">Columns: {c}<input type="range" min={1} max={12} value={c} onChange={(e) => setC(+e.target.value)} className="w-full accent-[var(--color-brand)]" /></label>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------------- Fraction bar ---------------- */
+
+export function FractionBar({ parts, shaded, onToggle, interactiveParts, label = true }: { parts: number; shaded: number | boolean[]; onToggle?: (i: number) => void; interactiveParts?: boolean; label?: boolean }) {
+  const [p, setP] = useState(parts);
+  const [s, setS] = useState(typeof shaded === "number" ? shaded : 0);
+  const P = interactiveParts ? p : parts;
+  const isOn = (i: number) => Array.isArray(shaded) ? !!shaded[i] : i < (interactiveParts ? Math.min(s, P) : shaded);
+  const count = Array.isArray(shaded) ? shaded.filter(Boolean).length : interactiveParts ? Math.min(s, P) : shaded;
+  return (
+    <div className="space-y-3">
+      <div className="flex h-16 rounded-xl overflow-hidden border-2 border-ink">
+        {Array.from({ length: P }, (_, i) => (
+          <button type="button" key={i} disabled={!onToggle && !interactiveParts}
+            onClick={() => onToggle ? onToggle(i) : setS(i + 1 === s ? i : i + 1)}
+            className={"flex-1 border-ink transition-colors " + (i ? "border-l-2 " : "") + (isOn(i) ? "bg-brand" : "bg-white hover:bg-soft")}
+            aria-label={`Part ${i + 1} of ${P}${isOn(i) ? ", shaded" : ""}`} />
+        ))}
+      </div>
+      {label && <p className="text-center text-lg"><RichInline text={`$\\dfrac{${count}}{${P}}$ shaded`} /></p>}
+      {interactiveParts && (
+        <label className="block max-w-xs mx-auto text-sm text-muted">Equal parts: {P}
+          <input type="range" min={2} max={12} value={P} onChange={(e) => setP(+e.target.value)} className="w-full accent-[var(--color-brand)]" />
+        </label>
+      )}
+    </div>
+  );
+}
+
+/* ---------------- Balance scale ---------------- */
+
+export function Balance({ left, right, steps = [] }: { left: string; right: string; steps?: { op: string; left: string; right: string }[] }) {
+  const [i, setI] = useState(0);
+  const cur = i === 0 ? { left, right } : steps[i - 1];
+  const [tilt, setTilt] = useState(false);
+  useEffect(() => { if (!i) return; setTilt(true); const t = setTimeout(() => setTilt(false), 350); return () => clearTimeout(t); }, [i]);
+  return (
+    <div className="space-y-4">
+      <svg viewBox="0 0 420 190" className="w-full max-w-lg mx-auto">
+        <polygon points="200,180 220,180 210,60" className="fill-ink" />
+        <g style={{ transformOrigin: "210px 60px", transform: `rotate(${tilt ? -4 : 0}deg)`, transition: "transform .35s" }}>
+          <rect x={40} y={56} width={340} height={8} rx={4} className="fill-ink" />
+          <line x1={90} y1={64} x2={90} y2={96} className="stroke-ink" strokeWidth={2} /><line x1={330} y1={64} x2={330} y2={96} className="stroke-ink" strokeWidth={2} />
+          <rect x={20} y={96} width={140} height={56} rx={12} className="fill-brand/10 stroke-brand" strokeWidth={2} />
+          <rect x={260} y={96} width={140} height={56} rx={12} className="fill-brand/10 stroke-brand" strokeWidth={2} />
+          <foreignObject x={20} y={96} width={140} height={56}><div className="h-full grid place-items-center text-xl font-semibold"><RichInline text={`$${cur.left}$`} /></div></foreignObject>
+          <foreignObject x={260} y={96} width={140} height={56}><div className="h-full grid place-items-center text-xl font-semibold"><RichInline text={`$${cur.right}$`} /></div></foreignObject>
+        </g>
+      </svg>
+      {steps.length > 0 && (
+        <div className="text-center space-y-2">
+          {i > 0 && <p className="text-muted"><RichInline text={steps[i - 1].op} /></p>}
+          <div className="flex justify-center gap-2">
+            <button type="button" onClick={() => setI(0)} disabled={i === 0} className="px-4 h-10 rounded-xl border border-line disabled:opacity-30">Reset</button>
+            {i === steps.length
+              ? <span className="px-4 h-10 rounded-xl bg-ok-soft text-ok-dark font-semibold inline-flex items-center">Solved ✓</span>
+              : <button type="button" onClick={() => setI(i + 1)} className="px-4 h-10 rounded-xl bg-ink text-white font-semibold">Next step</button>}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------------- Dots, place chart, sieve ---------------- */
+
+export function Dots({ count, groupSize }: { count: number; groupSize?: number }) {
+  const g = groupSize ?? count; const groups = Math.ceil(count / g);
+  return (
+    <div className="flex flex-wrap gap-4 justify-center">
+      {Array.from({ length: groups }, (_, gi) => (
+        <div key={gi} className={"flex flex-wrap gap-1.5 justify-center " + (groupSize ? "p-2 rounded-xl border-2 border-dashed border-line max-w-[120px]" : "max-w-md")}>
+          {Array.from({ length: Math.min(g, count - gi * g) }, (_, i) => <span key={i} className="size-5 rounded-full bg-brand animate-[pop_.2s_ease-out_both]" style={{ animationDelay: `${(gi * g + i) * 0.02}s` }} />)}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function PlaceChart({ value }: { value: number }) {
+  const names = ["Ones", "Tens", "Hundreds", "Thousands", "Ten thousands", "Hundred thousands", "Millions", "Ten millions", "Hundred millions"];
+  const digits = String(value).split("");
+  return (
+    <div className="overflow-x-auto">
+      <table className="mx-auto border-collapse">
+        <thead><tr>{digits.map((_, i) => <th key={i} className="px-2 pb-2 text-[11px] font-medium uppercase tracking-wide text-muted align-bottom max-w-16 leading-tight">{names[digits.length - 1 - i]}</th>)}</tr></thead>
+        <tbody><tr>{digits.map((d, i) => <td key={i} className={"text-center text-3xl font-semibold tabular-nums px-3 py-2 border-2 border-line " + ((digits.length - 1 - i) % 3 === 2 ? "border-l-ink/40" : "")}>{d}</td>)}</tr></tbody>
+      </table>
+    </div>
+  );
+}
+
+export function Sieve({ max = 100 }: { max?: number }) {
+  const [crossed, setCrossed] = useState<Set<number>>(new Set([1]));
+  const [primes, setPrimes] = useState<number[]>([]);
+  const strike = (p: number) => {
+    if (crossed.has(p)) return;
+    const next = new Set(crossed); for (let k = p * 2; k <= max; k += p) next.add(k);
+    setCrossed(next); setPrimes([...primes, p]);
+  };
+  const nextPrime = Array.from({ length: max }, (_, i) => i + 1).find((k) => k > 1 && !crossed.has(k) && !primes.includes(k));
+  const done = !nextPrime || nextPrime * nextPrime > max;
+  return (
+    <div className="space-y-3">
+      <div className="grid grid-cols-10 gap-1 max-w-md mx-auto">
+        {Array.from({ length: max }, (_, i) => i + 1).map((k) => {
+          const isP = primes.includes(k) || (done && k > 1 && !crossed.has(k));
+          return (
+            <button type="button" key={k} onClick={() => strike(k)} disabled={crossed.has(k) || done}
+              className={"aspect-square rounded-md text-xs sm:text-sm font-medium tabular-nums transition-colors " +
+                (isP ? "bg-brand text-white" : crossed.has(k) ? "bg-soft text-muted/50 line-through" : k === nextPrime ? "bg-gold/30 ring-2 ring-gold" : "bg-white border border-line hover:bg-soft")}>{k}</button>
+          );
+        })}
+      </div>
+      <p className="text-center text-sm text-muted">
+        {done ? `Done! Every number left is prime. There are ${max > 1 ? Array.from({ length: max }, (_, i) => i + 1).filter((k) => k > 1 && !crossed.has(k)).length : 0} primes up to ${max}.`
+          : `Tap ${nextPrime} to keep it and cross out its multiples.`}
+      </p>
+    </div>
+  );
+}
+
+/** Renders any widget from content data. */
+export function WidgetView({ w }: { w: Widget }) {
+  const [val, setVal] = useState<number>(w.kind === "numberline" ? (w.start ?? w.min) : w.kind === "blocks" ? (w.value ?? 0) : 0);
+  switch (w.kind) {
+    case "numberline": return <NumberLine {...w} value={w.interactive ? val : undefined} onChange={w.interactive ? setVal : undefined} />;
+    case "blocks": return <Blocks value={w.interactive ? val : (w.value ?? 0)} onChange={w.interactive ? setVal : undefined} />;
+    case "array": return <ArrayWidget rows={w.rows} cols={w.cols} interactive={w.interactive} />;
+    case "fraction": return (
+      <div className="space-y-4">
+        <FractionBar parts={w.parts} shaded={w.shaded} interactiveParts={w.interactive} />
+        {w.compare && <FractionBar parts={w.compare.parts} shaded={w.compare.shaded} />}
+      </div>
+    );
+    case "balance": return <Balance left={w.left} right={w.right} steps={w.steps} />;
+    case "dots": return <Dots count={w.count} groupSize={w.groupSize} />;
+    case "placechart": return <PlaceChart value={w.value} />;
+    case "sieve": return <Sieve max={w.max} />;
+  }
+}

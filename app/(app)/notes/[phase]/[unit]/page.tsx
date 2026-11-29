@@ -29,7 +29,7 @@ export default async function UnitPage({ params }: Params) {
   const practice = await readLesson(path.join(process.cwd(), "content", "units", p.slug, `${u.slug}.md`));
   return (
     <div className="wrap">
-      <div className="crumbs"><Link href="/learn/">Course</Link> / <Link href={phaseHref(p)}>Phase {pi + 1}</Link> / <span>{u.name}</span></div>
+      <div className="crumbs"><Link href="/notes/">Notes</Link> / <Link href={phaseHref(p)}>Phase {pi + 1}</Link> / <span>{u.name}</span></div>
       <div className="learn">
         <Sidebar phaseSlug={p.slug} unitSlug={u.slug} />
         <article>
