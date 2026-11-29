@@ -71,6 +71,15 @@ lib/progress.ts     XP, streaks, mastery, review schedule
 lib/sync.ts         optional Supabase sync
 ```
 
+## SEO
+
+Every public page is static HTML with its own title, description, canonical URL and Open Graph image.
+
+- **Module pages** (`/learn/numbers/`) and **lesson articles** (`/learn/numbers/place-value/`) carry the full lesson text, worked examples and practice questions with hidden answers, plus `Course`, `LearningResource` and `BreadcrumbList` structured data. The interactive player (`/lesson/…`) is `noindex` and points its canonical at the article.
+- **Glossary terms** each have a page (`/glossary/denominator/`) with `DefinedTerm` data. **Discover** stories are `Article`s.
+- `sitemap.xml` and `robots.txt` are generated at build. Personal pages (review, practice, profile) and notes not written yet are `noindex`, so only real content gets indexed.
+- Set `NEXT_PUBLIC_SITE_URL` if you deploy to a custom domain.
+
 ## Accounts (optional)
 
 Progress is saved in the browser. To let learners sign in and sync across devices:

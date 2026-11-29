@@ -6,7 +6,9 @@ export const arithmetic: Module = {
   id: "arithmetic",
   title: "Arithmetic",
   description: "The four operations, why the methods work, and the order to do them in.",
-  colour: "#17a34a",
+  colour: "#1E7F52",
+  soft: "#E3F6EC",
+  glyph: "+ −",
   lessons: [
     {
       id: "addition", title: "Adding with carrying", blurb: "Put amounts together, column by column.",

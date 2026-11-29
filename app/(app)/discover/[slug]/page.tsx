@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { DISCOVERIES } from "@/content/discover";
+import { SITE_NAME, abs, plain } from "@/lib/site";
+import JsonLd from "@/components/JsonLd";
 import Rich from "@/components/Rich";
 import { WidgetView } from "@/components/widgets";
 import { Compound, Fibonacci, Halves } from "@/components/DiscoverWidgets";
@@ -9,7 +11,9 @@ import { Compound, Fibonacci, Halves } from "@/components/DiscoverWidgets";
 export const dynamicParams = false;
 export function generateStaticParams() { return DISCOVERIES.map((d) => ({ slug: d.slug })); }
 type Params = { params: Promise<{ slug: string }> };
-export async function generateMetadata({ params }: Params): Promise<Metadata> { const { slug } = await params; const d = DISCOVERIES.find((x) => x.slug === slug); return { title: d?.title }; }
+export async function generateMetadata({ params }: Params): Promise<Metadata> { const { slug } = await params; const d = DISCOVERIES.find((x) => x.slug === slug); if (!d) return {};
+  const description = plain(`${d.teaser} ${d.sections[0].body}`);
+  return { title: d.title, description, alternates: { canonical: abs(`/discover/${d.slug}/`) }, openGraph: { type: "article", title: d.title, description, url: abs(`/discover/${d.slug}/`) } }; }
 
 export default async function DiscoveryPage({ params }: Params) {
   const { slug } = await params;
@@ -44,6 +48,7 @@ export default async function DiscoveryPage({ params }: Params) {
       <div className="grid sm:grid-cols-2 gap-3 mt-4">
         {others.map((o) => <Link key={o.slug} href={`/discover/${o.slug}/`} className="card p-4 hover:border-ink/20"><p className="text-xs text-muted">Next discovery</p><p className="font-semibold">{o.title}</p></Link>)}
       </div>
+      <JsonLd data={{ "@context": "https://schema.org", "@type": "Article", headline: d.title, description: plain(d.teaser + " " + d.sections[0].body, 300), url: abs(`/discover/${d.slug}/`), author: { "@type": "Organization", name: SITE_NAME }, publisher: { "@type": "Organization", name: SITE_NAME } }} />
     </article>
   );
 }

@@ -2,6 +2,7 @@ import Link from "next/link";
 import path from "node:path";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { abs } from "@/lib/site";
 import { curriculum, findPhase } from "@/lib/curriculum";
 import { readLesson } from "@/lib/markdown";
 import { unitHref, lessonHref } from "@/lib/plan";
@@ -16,7 +17,7 @@ type Params = { params: Promise<{ phase: string }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const p = findPhase((await params).phase);
-  return { title: p ? p.name : "Phase" };
+  return p ? { title: `${p.name}: lesson notes`, description: `Written notes for ${p.name.toLowerCase()}: ${p.units.map((u) => u.name.toLowerCase()).join(", ")}.`, alternates: { canonical: abs(`/notes/${p.slug}/`) } } : {};
 }
 
 export default async function PhasePage({ params }: Params) {

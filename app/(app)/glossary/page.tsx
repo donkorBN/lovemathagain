@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { GLOSSARY } from "@/content/glossary";
 import { lessonForConcept } from "@/content/course";
 import { RichInline } from "@/components/Rich";
+import { slugify } from "@/lib/site";
 
 export default function GlossaryPage() {
   const [q, setQ] = useState("");
@@ -26,10 +27,10 @@ export default function GlossaryPage() {
               const lesson = t.concept ? lessonForConcept(t.concept) : null;
               return (
                 <div key={t.term} id={t.term.toLowerCase().replace(/[^a-z]+/g, "-")} className="p-4 sm:p-5">
-                  <h3 className="font-sans font-semibold text-lg">{t.term}{t.also && <span className="text-sm font-normal text-muted"> · also {t.also.join(", ")}</span>}</h3>
+                  <h3 className="font-sans font-semibold text-lg"><Link href={`/glossary/${slugify(t.term)}/`} className="hover:underline underline-offset-4">{t.term}</Link>{t.also && <span className="text-sm font-normal text-muted"> · also {t.also.join(", ")}</span>}</h3>
                   <p className="mt-1 text-[15px] text-ink/90"><RichInline text={t.def} /></p>
                   {t.example && <p className="mt-1 text-[15px] text-muted">Example: <RichInline text={t.example} /></p>}
-                  {lesson && <Link href={`/lesson/${lesson.lesson.id}/`} className="inline-block mt-2 text-sm font-semibold text-brand hover:underline">Learn it: {lesson.lesson.title} →</Link>}
+                  {lesson && <Link href={`/learn/${lesson.module.id}/${lesson.lesson.id}/`} className="inline-block mt-2 text-sm font-semibold text-brand hover:underline">Learn it: {lesson.lesson.title} →</Link>}
                 </div>
               );
             })}

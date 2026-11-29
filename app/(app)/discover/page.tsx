@@ -1,8 +1,9 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { DISCOVERIES } from "@/content/discover";
+import { abs } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Discover" };
+export const metadata: Metadata = { title: "Discover: short stories about why maths is beautiful", description: "Primes, the golden ratio, infinite sums and the maths of money, explained visually in a few minutes each.", alternates: { canonical: abs("/discover/") } };
 
 export default function DiscoverPage() {
   return (

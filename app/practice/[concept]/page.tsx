@@ -3,6 +3,7 @@ import type { Card } from "@/lib/course/types";
 import { CONCEPT_NAMES, conceptName, skillsForConcept } from "@/content/course";
 import LessonPlayer from "@/components/LessonPlayer";
 
+export const metadata = { title: "Practice", robots: { index: false, follow: true } };
 export const dynamicParams = false;
 export function generateStaticParams() { return Object.keys(CONCEPT_NAMES).filter((c) => skillsForConcept(c).length).map((concept) => ({ concept })); }
 

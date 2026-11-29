@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { allLessons, findLesson, lessonFile } from "@/lib/curriculum";
+import fs from "node:fs";
+import { abs, plain } from "@/lib/site";
+import { allLessons, findLesson, isWritten, lessonFile } from "@/lib/curriculum";
 import { readLesson } from "@/lib/markdown";
 import { phaseHref, unitHref } from "@/lib/plan";
 import Sidebar from "@/components/Sidebar";
@@ -17,8 +19,19 @@ type Params = { params: Promise<{ phase: string; unit: string; lesson: string }>
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { phase, unit, lesson } = await params;
-  const f = findLesson(phase, unit, lesson);
-  return { title: f ? f.ref.lesson.title.replace(/\s*\(Physics link[^)]*\)/, "") : "Lesson" };
+  const f = findLesson(phase, unit, lesson); if (!f) return {};
+  const title = f.ref.lesson.title.replace(/\s*\(Physics link[^)]*\)/, "");
+  const dup = allLessons.filter((r) => r.lesson.title === f.ref.lesson.title).length > 1;
+  const written = isWritten(f.ref);
+  let description = `${title}: explained simply, with worked examples, practice problems and answers.`;
+  try {
+    const raw = fs.readFileSync(lessonFile(phase, unit, lesson), "utf8");
+    const para = raw.split(/\n\s*\n/).map((x) => x.trim()).find((x) => x && !x.startsWith("#") && !x.startsWith("|") && !x.startsWith("```"));
+    if (para) description = plain(para);
+  } catch { /* not written yet */ }
+  return { title: dup ? `${title} (${f.ref.unit.name}): notes` : `${title}: notes`, description, alternates: { canonical: abs(f.ref.href) },
+    // Pages for lessons not written yet stay out of search until they have real content.
+    ...(written ? {} : { robots: { index: false, follow: true } }) };
 }
 
 export default async function LessonPage({ params }: Params) {

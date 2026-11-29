@@ -6,7 +6,9 @@ export const reasoning: Module = {
   id: "reasoning",
   title: "Mathematical Reasoning",
   description: "Patterns, factors, primes, and how to be sure something is always true.",
-  colour: "#9b51e0",
+  colour: "#7048E8",
+  soft: "#F0EAFF",
+  glyph: "∴",
   lessons: [
     {
       id: "factors-multiples", title: "Factors and multiples", blurb: "What divides into what.",
