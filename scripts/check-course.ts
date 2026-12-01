@@ -56,7 +56,7 @@ let generated = 0;
 for (const s of Object.values(SKILLS)) for (const lv of [1, 2, 3] as const) for (let i = 0; i < 400; i++) {
   const q = s.gen(lv); generated++;
   checkQuestion(q, `skill ${s.id} L${lv}`);
-  if (q.kind === "numeric" && Math.abs(Math.round(q.answer * 100) - q.answer * 100) > 1e-6) bad(`skill ${s.id}`, `awkward answer ${q.answer}`);
+  if (q.kind === "numeric" && Math.abs(Math.round(q.answer * 1e4) - q.answer * 1e4) > 1e-6) bad(`skill ${s.id}`, `awkward answer ${q.answer}`);
   if (problems > 40) { console.log("…stopping early"); process.exit(1); }
 }
 for (const c of Object.keys(CONCEPT_NAMES)) if (!skillsForConcept(c).length && c !== "counting") console.log(`· note: concept "${c}" has no review generator`);

@@ -12,6 +12,10 @@ export const n = (x: number) => {
   const g = i.length > 4 ? i.replace(/\B(?=(\d{3})+(?!\d))/g, "\\,") : i;
   return (x < 0 ? "-" : "") + g + (d ? "." + d : "");
 };
+/** Number for plain text (outside maths): 10 000 with a thin non-breaking space. */
+const nt = (x: number) => n(x).replace(/\\,/g, "\u202f");
+/** Money for plain text: whole cedis as 1 250, otherwise 2 decimal places. */
+const ghs = (x: number) => (Number.isInteger(x) ? nt(x) : nt(Math.floor(x)) + "." + x.toFixed(2).split(".")[1]);
 const shuffle = <T,>(xs: T[]) => xs.map((x) => [Math.random(), x] as const).sort((a, b) => a[0] - b[0]).map((p) => p[1]);
 const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
 const isPrime = (x: number) => { if (x < 2) return false; for (let d = 2; d * d <= x; d++) if (x % d === 0) return false; return true; };
@@ -1149,7 +1153,7 @@ def({ id: "div-facts", name: "Division facts", concept: "division", gen: (lv) =>
 
 def({ id: "short-division", name: "Short division", concept: "division", gen: (lv) => {
   const b = rnd(3, 9), q = rnd(lv === 1 ? 21 : 101, lv === 1 ? 99 : 999), r = lv === 3 ? rnd(1, b - 1) : 0, a = b * q + r;
-  if (r) return { kind: "fill", concept: "division", difficulty: lv, prompt: `Work out $${n(a)} \\div ${b}$ with a remainder.`, template: `${n(a)} ÷ ${b} = {${q}} remainder {${r}}`,
+  if (r) return { kind: "fill", concept: "division", difficulty: lv, prompt: `Work out $${n(a)} \\div ${b}$ with a remainder.`, template: `${nt(a)} ÷ ${b} = {${q}} remainder {${r}}`,
     explain: `$${b} \\times ${n(q)} = ${n(b * q)}$, and $${n(a)} - ${n(b * q)} = ${r}$ left over.` };
   return { kind: "numeric", concept: "division", difficulty: lv, answer: q, prompt: `$$${n(a)} \\div ${b}$$`, hint: "Divide each digit from the left, carrying any remainder to the next digit.",
     explain: `$${n(a)} \\div ${b} = ${n(q)}$. Check: $${n(q)} \\times ${b} = ${n(a)}$.` };
@@ -1157,7 +1161,7 @@ def({ id: "short-division", name: "Short division", concept: "division", gen: (l
 
 def({ id: "long-division", name: "Long division", concept: "division", gen: (lv) => {
   const b = rnd(lv === 1 ? 11 : 13, lv === 1 ? 19 : 48), q = rnd(lv === 1 ? 12 : 21, lv === 3 ? 399 : 99), r = lv === 3 ? rnd(1, b - 1) : 0, a = b * q + r;
-  if (r) return { kind: "fill", concept: "division", difficulty: lv, prompt: `Work out $${n(a)} \\div ${b}$ with a remainder.`, template: `${n(a)} ÷ ${b} = {${q}} remainder {${r}}`,
+  if (r) return { kind: "fill", concept: "division", difficulty: lv, prompt: `Work out $${n(a)} \\div ${b}$ with a remainder.`, template: `${nt(a)} ÷ ${b} = {${q}} remainder {${r}}`,
     explain: `$${b} \\times ${q} = ${n(b * q)}$; $${n(a)} - ${n(b * q)} = ${r}$.` };
   return { kind: "numeric", concept: "division", difficulty: lv, answer: q, prompt: `$$${n(a)} \\div ${b}$$`, hint: `Write out the ${b} times table first: ${b}, ${2 * b}, ${3 * b}, …`,
     explain: `$${n(a)} \\div ${b} = ${q}$. Check: $${q} \\times ${b} = ${n(a)}$.` };
@@ -1179,7 +1183,7 @@ def({ id: "remainders", name: "Interpret remainders", concept: "division", gen: 
 def({ id: "word-divide", name: "Division word problems", concept: "division", gen: (lv) => {
   const t = pick(["share", "rate", "groups"]);
   if (t === "share") { const k = rnd(3, 12), each = rnd(25, 400), tot = k * each; return { kind: "numeric", concept: "division", difficulty: lv, answer: each, unit: "GH₵", prompt: `GH₵ $${n(tot)}$ is shared equally among ${k} people. How much each?`, explain: `$${n(tot)} \\div ${k} = ${each}$.` }; }
-  if (t === "rate") { const per = rnd(12, 45), h = rnd(4, 15); return { kind: "numeric", concept: "division", difficulty: lv, answer: per, prompt: `A machine makes ${n(per * h)} bottles in ${h} hours. How many per hour?`, explain: `$${n(per * h)} \\div ${h} = ${per}$.` }; }
+  if (t === "rate") { const per = rnd(12, 45), h = rnd(4, 15); return { kind: "numeric", concept: "division", difficulty: lv, answer: per, prompt: `A machine makes ${nt(per * h)} bottles in ${h} hours. How many per hour?`, explain: `$${n(per * h)} \\div ${h} = ${per}$.` }; }
   const sz = rnd(4, 12), g = rnd(8, 40); return { kind: "numeric", concept: "division", difficulty: lv, answer: g, prompt: `${sz * g} students are split into teams of ${sz}. How many teams?`, explain: `$${sz * g} \\div ${sz} = ${g}$.` };
 }});
 
@@ -1236,6 +1240,296 @@ def({ id: "hcf-lcm-word", name: "HCF and LCM problems", concept: "hcf-lcm", gen:
   return { kind: "numeric", concept: "hcf-lcm", difficulty: lv, answer: h, unit: "cm", prompt: `Two ribbons, ${a} cm and ${b} cm long, are cut into pieces all the same length with nothing left over. What is the longest each piece can be?`,
     mistakes: [{ value: (a * b) / h, why: "That's the LCM. The piece has to fit **into** both lengths: find the highest common factor." }],
     explain: `The longest length that divides both is the HCF of ${a} and ${b}: ${h} cm.` };
+}});
+
+/* ---------------- Phase 2 extras: fractions, decimals, percentages, ratio, powers, measures ---------------- */
+
+/** Reduce p/q (sign on top). */
+const fr = (p: number, q: number): [number, number] => { if (q < 0) { p = -p; q = -q; } const g = gcd(Math.abs(p), q) || 1; return [p / g, q / g]; };
+/** A fraction in simplest form for maths mode, as a mixed number when it's top-heavy. */
+export const fx = (p: number, q: number, mixed = true) => {
+  const [a, b] = fr(p, q); if (b === 1) return `${a}`;
+  if (mixed && Math.abs(a) > b) { const w = Math.trunc(a / b), r = Math.abs(a % b); return `${w}\\frac{${r}}{${b}}`; }
+  return `${a < 0 ? "-" : ""}\\frac{${Math.abs(a)}}{${b}}`;
+};
+/** Multiple choice where every option is a fraction; options with equal values are merged. */
+function fracMcq(concept: string, lv: 1 | 2 | 3, prompt: string, right: [number, number], wrong: { v: [number, number]; why: string }[], explain: string, mixed = true): Question {
+  const key = (v: [number, number]) => fr(v[0], v[1]).join("/");
+  const seen = new Set([key(right)]); const opts: McqOption[] = [{ text: `$${fx(right[0], right[1], mixed)}$`, correct: true }];
+  for (const w of wrong) { if (w.v[1] === 0 || seen.has(key(w.v)) || opts.length >= 4) continue; seen.add(key(w.v)); opts.push({ text: `$${fx(w.v[0], w.v[1], mixed)}$`, why: w.why }); }
+  return { kind: "mcq", concept, difficulty: lv, prompt, options: shuffle(opts), explain };
+}
+const F = (p: number, q: number) => `\\frac{${p}}{${q}}`;
+
+def({ id: "frac-numberline", name: "Fractions on a number line", concept: "fractions", gen: (lv) => {
+  const d = pick(lv === 1 ? [2, 4, 5] : [3, 4, 5, 6, 8, 10]), max = lv === 1 ? 1 : 2, k = rnd(1, d * max - 1);
+  return { kind: "place", concept: "fractions", difficulty: lv, prompt: `Put $${F(k, d)}$ on the number line.`, min: 0, max, step: 1 / d, labelEvery: 1, answer: k / d, tolerance: 0.5 / d,
+    explain: `Each whole is split into ${d} equal gaps. Count ${k} gap${k > 1 ? "s" : ""} from 0.${k > d ? ` That's past 1, because $${F(k, d)} = ${fx(k, d)}$.` : ""}` };
+}});
+
+def({ id: "frac-simplify", name: "Simplify fractions", concept: "equivalent-fractions", gen: (lv) => {
+  let a = rnd(1, 9), b = rnd(a + 1, 12); while (gcd(a, b) !== 1) b = rnd(a + 1, 12);
+  const g = rnd(2, lv === 1 ? 5 : 12), p = a * g, q = b * g, f = [2, 3, 5].find((d) => g % d === 0 && d < g);
+  return fracMcq("equivalent-fractions", lv, `Simplify $${F(p, q)}$ fully.`, [a, b], [
+    ...(f ? [{ v: [p / f, q / f] as [number, number], why: `Equivalent, but both still divide by ${g / f}.` }] : []),
+    { v: [p - 1 > 0 ? p - 1 : p + 1, q - 1], why: "Divide top and bottom by the same number; subtracting changes the value." },
+    { v: [b, a], why: "That's upside down." }], `The HCF of ${p} and ${q} is ${g}. Divide both: $${F(a, b)}$.`, false);
+}});
+
+def({ id: "frac-improper", name: "Improper fractions and mixed numbers", concept: "fractions", gen: (lv) => {
+  const d = rnd(2, 9), w = rnd(1, lv === 1 ? 4 : 9), r = rnd(1, d - 1), top = w * d + r;
+  if (Math.random() < 0.5) return { kind: "fill", concept: "fractions", difficulty: lv, prompt: `Write $${F(top, d)}$ as a mixed number.`, template: `${top}/${d} = {${w}} and {${r}}/${d}`,
+    explain: `$${top} \\div ${d} = ${w}$ remainder ${r}: $${w}${F(r, d)}$.` };
+  return { kind: "numeric", concept: "fractions", difficulty: lv, answer: top, prompt: `Write $${w}${F(r, d)}$ as an improper fraction. What is the top number? (The bottom stays ${d}.)`,
+    mistakes: [{ value: w + r, why: `Each whole is ${d} ${d === 2 ? "halves" : "parts"}: multiply ${w} by ${d}, then add ${r}.` }, { value: w * r + d, why: `Multiply the whole number by the **denominator**: $${w} \\times ${d} + ${r}$.` }],
+    explain: `$${w} \\times ${d} + ${r} = ${top}$, so $${F(top, d)}$.` };
+}});
+
+def({ id: "frac-add", name: "Add and subtract fractions", concept: "fractions", gen: (lv) => {
+  const sub = Math.random() < 0.4;
+  let a: number, b: number, c: number, d: number;
+  if (lv === 1) { b = d = rnd(3, 12); a = rnd(1, b - 1); c = rnd(1, b - 1); if (sub && c > a) [a, c] = [c, a]; if (sub && a === c) a = Math.min(b - 1, a + 1); }
+  else { b = rnd(2, 9); do { d = rnd(2, 10); } while (d === b); a = rnd(1, b - 1); c = rnd(1, d - 1); while (gcd(a, b) !== 1) a = rnd(1, b - 1); while (gcd(c, d) !== 1) c = rnd(1, d - 1); if (sub && a * d < c * b) [a, b, c, d] = [c, d, a, b]; }
+  const num = sub ? a * d - c * b : a * d + c * b, den = b * d; if (num === 0) return SKILLS["frac-add"].gen(lv);
+  const op = sub ? "-" : "+", l = (b * d) / gcd(b, d);
+  return fracMcq("fractions", lv, `Work out $${F(a, b)} ${op} ${F(c, d)}$`, [num, den], [
+    { v: [sub ? a - c : a + c, b + d], why: "Don't add the bottoms. Make the denominators the same, then add the tops only." },
+    { v: [sub ? a - c : a + c, Math.max(b, d)], why: b === d ? "The denominators were already the same, good, but check the top." : "Change both fractions to the same denominator first." },
+    { v: [sub ? a * d + c * b : Math.abs(a * d - c * b), den], why: "Check the operation." }],
+    b === d ? `Same denominator: $${F(a, b)} ${op} ${F(c, d)} = ${F(sub ? a - c : a + c, b)}${fr(num, den)[1] !== b || num > den ? ` = ${fx(num, den)}` : ""}$.`
+      : `Common denominator ${l}: $${F(a * l / b, l)} ${op} ${F(c * l / d, l)} = ${F(num * l / den, l)}${fx(num, den) !== F(num * l / den, l) ? ` = ${fx(num, den)}` : ""}$.`);
+}});
+
+def({ id: "frac-mixed", name: "Add and subtract mixed numbers", concept: "fractions", gen: (lv) => {
+  const b = rnd(2, 6), d = rnd(2, 6), w1 = rnd(2, 6), w2 = rnd(1, w1 - 1), sub = Math.random() < 0.5; let a = rnd(1, b - 1), c = rnd(1, d - 1); while (gcd(a, b) !== 1) a = rnd(1, b - 1); while (gcd(c, d) !== 1) c = rnd(1, d - 1);
+  const P = w1 * b + a, Q = w2 * d + c, num = sub ? P * d - Q * b : P * d + Q * b, den = b * d;
+  return fracMcq("fractions", lv, `Work out $${w1}${F(a, b)} ${sub ? "-" : "+"} ${w2}${F(c, d)}$`, [num, den], [
+    { v: [sub ? (w1 - w2) * (b + d) + (a - c) : (w1 + w2) * (b + d) + a + c, b + d], why: "Make the fraction parts' denominators match before combining them." },
+    { v: [num + den, den], why: "Check the whole-number part: did a borrow or carry go missing?" },
+    { v: [num - den, den], why: "Check the whole-number part: did a borrow or carry go missing?" }],
+    `Convert to improper fractions: $${F(P, b)} ${sub ? "-" : "+"} ${F(Q, d)} = ${F(num, den)} = ${fx(num, den)}$.`);
+}});
+
+def({ id: "frac-multiply", name: "Multiply fractions", concept: "fractions", gen: (lv) => {
+  const b = rnd(2, 9), d = rnd(2, 9); let a = rnd(1, b - 1), c = rnd(1, d - 1); while (gcd(a, b) !== 1) a = rnd(1, b - 1); while (gcd(c, d) !== 1) c = rnd(1, d - 1); const whole = lv > 1 && Math.random() < 0.4;
+  if (whole) { const k = rnd(2, 12); return fracMcq("fractions", lv, `Work out $${k} \\times ${F(a, b)}$`, [k * a, b], [{ v: [k * a, k * b], why: "Multiply the top only: the whole number is $\\frac{" + k + "}{1}$." }, { v: [a, k * b], why: "That divides by " + k + " instead." }],
+    `$${k} \\times ${F(a, b)} = ${F(k * a, b)} = ${fx(k * a, b)}$.`); }
+  return fracMcq("fractions", lv, `Work out $${F(a, b)} \\times ${F(c, d)}$`, [a * c, b * d], [
+    { v: [a * c, b + d], why: "Multiply the bottoms too." }, { v: [a * d + c * b, b * d], why: "That's adding. To multiply, multiply tops and multiply bottoms." }, { v: [a * d, b * c], why: "That's dividing (flip and multiply). Here just multiply straight across." }],
+    `Tops: $${a} \\times ${c} = ${a * c}$. Bottoms: $${b} \\times ${d} = ${b * d}$. $${F(a * c, b * d)}${fx(a * c, b * d) !== F(a * c, b * d) ? ` = ${fx(a * c, b * d)}` : ""}$.`);
+}});
+
+def({ id: "frac-divide", name: "Divide fractions", concept: "fractions", gen: (lv) => {
+  const b = rnd(2, 9), d = rnd(2, 9); let a = rnd(1, b - 1), c = rnd(1, d - 1); while (gcd(a, b) !== 1) a = rnd(1, b - 1); while (gcd(c, d) !== 1) c = rnd(1, d - 1);
+  return fracMcq("fractions", lv, `Work out $${F(a, b)} \\div ${F(c, d)}$`, [a * d, b * c], [
+    { v: [a * c, b * d], why: "That multiplies. To divide, flip the **second** fraction first." }, { v: [b * c, a * d], why: "Flip only the second fraction, not the first." }, { v: [a * d + 1, b * c], why: "Keep, change, flip: $" + F(a, b) + " \\times " + F(d, c) + "$." }],
+    `Keep, change, flip: $${F(a, b)} \\times ${F(d, c)} = ${F(a * d, b * c)}${fx(a * d, b * c) !== F(a * d, b * c) ? ` = ${fx(a * d, b * c)}` : ""}$.`);
+}});
+
+def({ id: "frac-word", name: "Fraction word problems", concept: "fraction-of-amount", gen: (lv) => {
+  const t = pick(["left", "of-rest", "whole"]), d = pick([3, 4, 5, 6, 8]); let n1 = rnd(1, d - 1); while (gcd(n1, d) !== 1) n1 = rnd(1, d - 1); const unit = rnd(4, 30), total = d * unit;
+  if (t === "left") return { kind: "numeric", concept: "fraction-of-amount", difficulty: lv, answer: total - n1 * unit, prompt: `A class has ${total} students. $${F(n1, d)}$ of them walk to school. How many don't?`,
+    mistakes: [{ value: n1 * unit, why: "That's the number who walk. The question asks about the rest." }], explain: `$${F(n1, d)}$ of ${total} is ${n1 * unit}. The rest: $${total} - ${n1 * unit} = ${total - n1 * unit}$.` };
+  if (t === "whole") return { kind: "numeric", concept: "fraction-of-amount", difficulty: lv, answer: total, prompt: `$${F(n1, d)}$ of a number is ${n1 * unit}. What is the number?`,
+    mistakes: [{ value: Math.round(n1 * unit * n1 / d * 100) / 100, why: "Work backwards: divide by the top to find one part, then multiply by the bottom." }], explain: `One part is $${n1 * unit} \\div ${n1} = ${unit}$. Whole: $${unit} \\times ${d} = ${total}$.` };
+  const money = d * 4 * rnd(20, 60), first = money / d, rest = money - first, second = rest / 4;
+  return { kind: "numeric", concept: "fraction-of-amount", difficulty: lv, answer: rest - second, unit: "GH₵", prompt: `Abena earns GH₵ ${nt(money)}. She spends $${F(1, d)}$ on rent, then $\\frac{1}{4}$ **of what's left** on food. How much is left after that?`,
+    mistakes: [{ value: money - first - money / 4, why: "The quarter is of what's **left** after rent, not of the whole amount." }], explain: `Rent: ${first}, leaving ${rest}. Food: $\\frac{1}{4}$ of ${rest} = ${second}. Left: ${rest - second}.` };
+}});
+
+/* decimals */
+const d2 = (x: number) => Math.round(x * 1000) / 1000;
+def({ id: "dec-compare", name: "Compare decimals", concept: "decimals", gen: (lv) => {
+  const a = rnd(1, 9) / 10, b = d2(a - rnd(1, 9) / 100 + (Math.random() < 0.5 ? 0 : rnd(1, 9) / 1000));
+  const [x, y] = Math.random() < 0.5 ? [a, b] : [b, a], big = Math.max(x, y);
+  return { kind: "mcq", concept: "decimals", difficulty: lv, prompt: `Which is bigger?`, options: [{ text: `$${x}$`, correct: x === big, why: x === big ? undefined : "More digits doesn't mean bigger. Compare tenths first." }, { text: `$${y}$`, correct: y === big, why: y === big ? undefined : "More digits doesn't mean bigger. Compare tenths first." }],
+    explain: `Line them up: $${a.toFixed(3)}$ and $${b.toFixed(3)}$. The tenths decide: $${big}$ is bigger.` };
+}});
+def({ id: "dec-round", name: "Round decimals", concept: "decimals", gen: (lv) => {
+  const dp = lv === 1 ? 1 : pick([1, 2]), x = d2(rnd(1, 99) + rnd(1, 999) / 1000), ans = Math.round(x * 10 ** dp) / 10 ** dp;
+  return { kind: "numeric", concept: "decimals", difficulty: lv, answer: ans, prompt: `Round $${x}$ to ${dp} decimal place${dp > 1 ? "s" : ""}.`,
+    mistakes: [{ value: Math.trunc(x * 10 ** dp) / 10 ** dp === ans ? -1 : Math.trunc(x * 10 ** dp) / 10 ** dp, why: "Look at the next digit: 5 or more rounds up." }].filter((m) => m.value >= 0),
+    explain: `Keep ${dp} digit${dp > 1 ? "s" : ""} after the point and look at the next one. $${x} \\approx ${ans.toFixed(dp)}$.` };
+}});
+def({ id: "dec-add-sub", name: "Add and subtract decimals", concept: "decimals", gen: (lv) => {
+  const a = d2(rnd(1, lv === 1 ? 20 : 99) + rnd(1, 99) / 100), b = d2(rnd(0, 15) + rnd(1, 9) / (Math.random() < 0.5 ? 10 : 100)), sub = Math.random() < 0.5 && a > b;
+  const ans = d2(sub ? a - b : a + b);
+  return { kind: "numeric", concept: "decimals", difficulty: lv, answer: ans, prompt: `$$${a} ${sub ? "-" : "+"} ${b}$$`, explain: `Line up the decimal points (pad with zeros), then work as usual: $${ans}$.` };
+}});
+def({ id: "dec-multiply", name: "Multiply decimals", concept: "decimals", gen: (lv) => {
+  const a = rnd(2, 99), b = rnd(2, 9), pa = rnd(1, 2), pb = lv === 1 ? 0 : 1, x = a / 10 ** pa, y = b / 10 ** pb, ans = d2((a * b) / 10 ** (pa + pb));
+  return { kind: "numeric", concept: "decimals", difficulty: lv, answer: ans, prompt: `$$${x} \\times ${y}$$`,
+    mistakes: [{ value: d2(ans * 10), why: "Count the decimal places in both numbers and put that many in the answer." }, { value: d2(ans / 10), why: "Count the decimal places again." }],
+    explain: `$${a} \\times ${b} = ${a * b}$, then ${pa + pb} decimal place${pa + pb > 1 ? "s" : ""}: $${ans}$.` };
+}});
+def({ id: "dec-divide", name: "Divide decimals", concept: "decimals", gen: (lv) => {
+  const q = d2(rnd(2, 40) / (lv === 1 ? 1 : 10)), dv = lv === 1 ? rnd(2, 9) : pick([0.2, 0.4, 0.5, 0.3, 0.05, 0.25]), a = d2(q * dv);
+  return { kind: "numeric", concept: "decimals", difficulty: lv, answer: q, prompt: `$$${a} \\div ${dv}$$`,
+    mistakes: [{ value: d2(a * dv), why: "That multiplies. Dividing by a number less than 1 makes the answer bigger." }],
+    explain: lv === 1 ? `$${a} \\div ${dv} = ${q}$. Check: $${q} \\times ${dv} = ${a}$.` : `Multiply both by the same power of 10 so you divide by a whole number: $${a} \\div ${dv} = ${q}$. Check: $${q} \\times ${dv} = ${a}$.` };
+}});
+def({ id: "frac-to-dec", name: "Fractions to decimals", concept: "decimals", gen: (lv) => {
+  const [a, b] = pick(lv === 1 ? [[1, 2], [1, 4], [3, 4], [1, 5], [2, 5], [3, 10], [7, 10], [1, 10]] : [[3, 8], [5, 8], [7, 20], [9, 25], [11, 20], [3, 40], [17, 50], [1, 8], [7, 8]]);
+  return { kind: "numeric", concept: "decimals", difficulty: lv, answer: a / b, prompt: `Write $${F(a, b)}$ as a decimal.`,
+    mistakes: [{ value: +(`${a}.${b}`), why: "A fraction isn't the digits with a point between. Divide the top by the bottom." }], explain: `$${a} \\div ${b} = ${a / b}$.` };
+}});
+def({ id: "recurring", name: "Recurring decimals", concept: "decimals", gen: (lv) => {
+  const items: [string, string, string, string][] = [["\\frac{1}{3}", "0.\\dot{3}", "0.3", "0.\\dot{1}"], ["\\frac{2}{3}", "0.\\dot{6}", "0.6", "0.\\dot{2}"], ["\\frac{1}{9}", "0.\\dot{1}", "0.9", "0.\\dot{9}"], ["\\frac{5}{6}", "0.8\\dot{3}", "0.\\dot{8}\\dot{3}", "0.\\dot{5}"], ["\\frac{1}{6}", "0.1\\dot{6}", "0.\\dot{1}\\dot{6}", "0.\\dot{6}"], ["\\frac{4}{11}", "0.\\dot{3}\\dot{6}", "0.\\dot{3}", "0.\\dot{4}"], ["\\frac{7}{9}", "0.\\dot{7}", "0.79", "0.\\dot{9}"]];
+  const [f, right, w1, w2] = pick(items);
+  return { kind: "mcq", concept: "decimals", difficulty: lv, prompt: `Write $${f}$ as a recurring decimal.`,
+    options: shuffle([{ text: `$${right}$`, correct: true }, { text: `$${w1}$`, why: "Divide it out and watch which digits repeat." }, { text: `$${w2}$`, why: "Divide the top by the bottom: which digits repeat?" }]),
+    explain: `Divide it out: $${f} = ${right}$. The dot marks the digit (or the first and last digits of the block) that repeats forever.` };
+}});
+def({ id: "dec-word", name: "Decimal word problems", concept: "decimals", gen: (lv) => {
+  const t = pick(["buy", "change", "share"]);
+  if (t === "buy") { const p = d2(rnd(1, 25) + pick([0.25, 0.5, 0.75, 0.2, 0.4])), k = rnd(2, 9); return { kind: "numeric", concept: "decimals", difficulty: lv, answer: d2(p * k), unit: "GH₵", prompt: `One item costs GH₵ ${p.toFixed(2)}. How much do ${k} cost?`, explain: `$${p.toFixed(2)} \\times ${k} = ${d2(p * k).toFixed(2)}$.` }; }
+  if (t === "change") { const p = d2(rnd(5, 45) + rnd(1, 99) / 100), note = p < 20 ? 20 : 50; return { kind: "numeric", concept: "decimals", difficulty: lv, answer: d2(note - p), unit: "GH₵", prompt: `Kojo pays for a GH₵ ${p.toFixed(2)} meal with a GH₵ ${note} note. Change?`, explain: `$${note} - ${p.toFixed(2)} = ${d2(note - p).toFixed(2)}$.` }; }
+  const k = rnd(2, 8), each = d2(rnd(2, 40) + pick([0.5, 0.25, 0.1, 0.2])), tot = d2(each * k);
+  return { kind: "numeric", concept: "decimals", difficulty: lv, answer: each, unit: "GH₵", prompt: `GH₵ ${tot.toFixed(2)} is shared equally by ${k} friends. How much each?`, explain: `$${tot.toFixed(2)} \\div ${k} = ${each.toFixed(2)}$.` };
+}});
+
+/* percentages */
+def({ id: "pct-convert", name: "Percent, fraction, decimal", concept: "percentages", gen: (lv) => {
+  const p = pick(lv === 1 ? [10, 20, 25, 50, 75, 30, 40, 60] : [5, 12.5, 35, 45, 4, 2.5, 65, 120]);
+  const form = pick(["toDec", "toFrac", "fromDec"]);
+  if (form === "toDec") return { kind: "numeric", concept: "percentages", difficulty: lv, answer: p / 100, prompt: `Write $${p}\\%$ as a decimal.`, mistakes: [{ value: p / 10, why: "Percent means out of 100: divide by 100, not 10." }], explain: `$${p} \\div 100 = ${p / 100}$.` };
+  if (form === "fromDec") return { kind: "numeric", concept: "percentages", difficulty: lv, answer: p, unit: "%", prompt: `Write $${p / 100}$ as a percentage.`, mistakes: [{ value: p / 10, why: "Multiply by 100 to get a percentage." }], explain: `$${p / 100} \\times 100 = ${p}\\%$.` };
+  const num = p * 10, den = 1000;
+  return fracMcq("percentages", lv, `Write $${p}\\%$ as a fraction in simplest form.`, [num, den], [{ v: [Math.round(p), 10], why: "Percent is out of **100**." }, { v: [num + 10, den], why: "Simplify $\\frac{" + p + "}{100}$ carefully." }, { v: [100, Math.max(1, Math.round(p))], why: "That's upside down." }],
+    `$${p}\\% = \\frac{${p}}{100} = ${fx(num, den, false)}$.`, false);
+}});
+def({ id: "pct-of-amount", name: "Percentage of an amount", concept: "percentages", gen: (lv) => {
+  const p = pick(lv === 1 ? [10, 20, 25, 50, 5, 30] : [15, 35, 12, 17.5, 2.5, 120, 65]), base = pick([40, 80, 120, 160, 240, 360, 400, 640, 800, 1200]);
+  const ans = d2((p * base) / 100);
+  return { kind: "numeric", concept: "percentages", difficulty: lv, answer: ans, prompt: `Find $${p}\\%$ of $${n(base)}$.`, mistakes: [{ value: d2(base / p), why: "Divide by 100, then multiply by the percentage." }],
+    explain: `$${p / 100} \\times ${n(base)} = ${ans}$.${p === 15 ? ` (Or: 10% is ${base / 10}, 5% is ${base / 20}, total ${ans}.)` : ""}` };
+}});
+def({ id: "reverse-percent", name: "Reverse percentages", concept: "percent-change", gen: (lv) => {
+  const orig = pick([40, 60, 80, 120, 150, 200, 250, 400, 500, 800, 1200]), p = pick([10, 20, 25, 15, 30, 40, 5]), up = Math.random() < 0.5;
+  const now = d2(orig * (1 + (up ? p : -p) / 100));
+  return { kind: "numeric", concept: "percent-change", difficulty: lv, answer: orig, unit: "GH₵", prompt: `After a ${p}% ${up ? "increase" : "discount"}, a price is GH₵ ${ghs(now)}. What was the original price?`,
+    mistakes: [{ value: d2(now * (1 + (up ? -p : p) / 100)), why: `The ${p}% was of the **original**, not the new price. Divide by ${d2(1 + (up ? p : -p) / 100)} instead.` }],
+    explain: `The new price is ${100 + (up ? p : -p)}% of the original: $${n(now)} \\div ${d2(1 + (up ? p : -p) / 100)} = ${n(orig)}$.` };
+}});
+def({ id: "simple-interest", name: "Simple interest", concept: "percentages", gen: (lv) => {
+  const P = pick([500, 1000, 1500, 2000, 2500, 4000, 5000, 10000]), R = pick([2, 3, 4, 5, 6, 8, 10, 12, 15]), T = rnd(2, 6), I = (P * R * T) / 100, askA = lv > 1 && Math.random() < 0.5;
+  return { kind: "numeric", concept: "percentages", difficulty: lv, answer: askA ? P + I : I, unit: "GH₵", prompt: `GH₵ ${nt(P)} is invested at ${R}% simple interest per year for ${T} years. ${askA ? "What is the total amount at the end?" : "How much interest is earned?"}`,
+    mistakes: [askA ? { value: I, why: "That's just the interest. Add the original amount." } : { value: (P * R) / 100, why: `That's one year. Multiply by ${T}.` }],
+    explain: `$I = \\frac{${n(P)} \\times ${R} \\times ${T}}{100} = ${n(I)}$.${askA ? ` Amount $= ${n(P)} + ${n(I)} = ${n(P + I)}$.` : ""}` };
+}});
+def({ id: "compound-interest", name: "Compound interest", concept: "percentages", gen: (lv) => {
+  const P = pick([1000, 2000, 5000, 500]), R = pick([10, 20, 5, 4]), T = rnd(2, lv === 1 ? 2 : 4), A = Math.round(P * (1 + R / 100) ** T * 100) / 100;
+  return { kind: "numeric", concept: "percentages", difficulty: lv, answer: A, tolerance: 0.011, unit: "GH₵", prompt: `GH₵ ${nt(P)} is saved at ${R}% compound interest per year. What is it worth after ${T} years? (Nearest pesewa.)`,
+    mistakes: [{ value: P + (P * R * T) / 100, why: "That's simple interest. With compound interest, each year's interest also earns interest." }],
+    explain: `Multiply by $${1 + R / 100}$ each year: $${n(P)} \\times ${1 + R / 100}^{${T}} = ${A}$.` };
+}});
+
+/* ratio extras */
+def({ id: "unit-rate", name: "Rates and best buys", concept: "proportion", gen: (lv) => {
+  const u1 = rnd(3, 12), q1 = rnd(2, 6), u2 = u1 + pick([-1, 1]) * rnd(1, 2), q2 = q1 + rnd(1, 4);
+  const p1 = u1 * q1, p2 = u2 * q2, better = u1 < u2 ? 1 : 2; if (u1 === u2) return SKILLS["unit-rate"].gen(lv);
+  return { kind: "mcq", concept: "proportion", difficulty: lv, prompt: `Which is better value: ${q1} kg for GH₵ ${p1}, or ${q2} kg for GH₵ ${p2}?`,
+    options: [{ text: `${q1} kg for GH₵ ${p1}`, correct: better === 1, why: better === 1 ? undefined : `Price per kg: ${u1} vs ${u2}.` }, { text: `${q2} kg for GH₵ ${p2}`, correct: better === 2, why: better === 2 ? undefined : `Price per kg: ${u1} vs ${u2}. Bigger isn't always cheaper.` }],
+    explain: `Per kg: $${p1} \\div ${q1} = ${u1}$ and $${p2} \\div ${q2} = ${u2}$. The cheaper per kg is better value.` };
+}});
+def({ id: "inverse-proportion", name: "Inverse proportion", concept: "proportion", gen: (lv) => {
+  const total = pick([24, 36, 48, 60, 72, 120]), divs = [2, 3, 4, 6, 8, 10, 12].filter((x) => total % x === 0 && total / x > 1);
+  const a = pick(divs); let b = pick(divs); while (b === a) b = pick(divs);
+  const ctx = pick([["workers", "days to build a wall"], ["pumps", "hours to empty a tank"], ["people", "days the food lasts"]]);
+  return { kind: "numeric", concept: "proportion", difficulty: lv, answer: total / b, prompt: `${a} ${ctx[0]} take ${total / a} ${ctx[1].split(" ")[0]}. How many ${ctx[1].split(" ")[0]} would ${b} ${ctx[0]} take?`,
+    mistakes: [{ value: (total / a) * b / a, why: "More of them means **less** time: this is inverse proportion." }],
+    explain: `Total work: $${a} \\times ${total / a} = ${total}$. With ${b}: $${total} \\div ${b} = ${total / b}$.` };
+}});
+def({ id: "scale", name: "Scale drawings and maps", concept: "ratio", gen: (lv) => {
+  const sc = pick([10000, 25000, 50000, 100000, 200000]), cm = d2(rnd(2, 15) + (lv > 1 ? pick([0, 0.5]) : 0)), km = d2((cm * sc) / 100000), back = lv > 1 && Math.random() < 0.5;
+  if (back) return { kind: "numeric", concept: "ratio", difficulty: lv, answer: cm, unit: "cm", prompt: `On a map with scale $1 : ${n(sc)}$, two towns are ${km} km apart. How far apart are they on the map?`,
+    explain: `${km} km $= ${n(d2(km * 100000))}$ cm. Divide by ${n(sc)}: ${cm} cm.` };
+  return { kind: "numeric", concept: "ratio", difficulty: lv, answer: km, unit: "km", prompt: `On a map with scale $1 : ${n(sc)}$, a road is ${cm} cm long. How long is it in real life, in km?`,
+    mistakes: [{ value: cm * sc, why: "That's in centimetres. 100 000 cm = 1 km." }], explain: `$${cm} \\times ${n(sc)} = ${n(d2(cm * sc))}$ cm $= ${km}$ km.` };
+}});
+
+/* negatives extras */
+def({ id: "neg-order-ops", name: "Order of operations with negatives", concept: "integer-multiply", gen: (lv) => {
+  const a = nz(-9, 9), b = nz(-6, 6), c = nz(-6, 6), form = pick(["mul", "sq", "div"]);
+  if (form === "sq") { const x = rnd(2, 6); return { kind: "numeric", concept: "integer-multiply", difficulty: lv, answer: -(x * x) + a, prompt: `$$-${x}^2 ${a < 0 ? "-" : "+"} ${Math.abs(a)}$$`,
+    mistakes: [{ value: x * x + a, why: `Without brackets, $-${x}^2$ means $-(${x}^2) = -${x * x}$.` }], explain: `$-${x}^2 = -${x * x}$, then $${a < 0 ? "-" : "+"} ${Math.abs(a)}$: $${z(-(x * x) + a)}$.` }; }
+  if (form === "div") { const q = nz(-6, 6), bb = nz(-5, 5); return { kind: "numeric", concept: "integer-multiply", difficulty: lv, answer: q + a, prompt: `$$${z(q * bb)} \\div ${zb(bb)} ${a < 0 ? "-" : "+"} ${Math.abs(a)}$$`,
+    mistakes: [{ value: -q + a, why: "Check the sign of the division." }], explain: `Divide first: $${z(q * bb)} \\div ${zb(bb)} = ${z(q)}$. Then $${z(q + a)}$.` }; }
+  return { kind: "numeric", concept: "integer-multiply", difficulty: lv, answer: a + b * c, prompt: `$$${z(a)} + ${zb(b)} \\times ${zb(c)}$$`,
+    mistakes: [{ value: (a + b) * c, why: "Multiply before adding." }], explain: `Multiply first: $${zb(b)} \\times ${zb(c)} = ${z(b * c)}$. Then $${z(a)} + ${zb(b * c)} = ${z(a + b * c)}$.` };
+}});
+def({ id: "abs-value", name: "Absolute value", concept: "integers", gen: (lv) => {
+  const a = nz(-20, 20), b = nz(-20, 20), form = pick(lv === 1 ? ["one", "dist"] : ["one", "dist", "expr"]);
+  if (form === "one") return { kind: "numeric", concept: "integers", difficulty: lv, answer: Math.abs(a), prompt: `$$|${z(a)}|$$`, mistakes: [{ value: -Math.abs(a), why: "Absolute value is a distance, so it's never negative." }], explain: `$${z(a)}$ is ${Math.abs(a)} steps from zero: $${Math.abs(a)}$.` };
+  if (form === "dist") return { kind: "numeric", concept: "integers", difficulty: lv, answer: Math.abs(a - b), prompt: `How far apart are $${z(a)}$ and $${z(b)}$ on the number line?`, mistakes: [{ value: Math.abs(Math.abs(a) - Math.abs(b)), why: "If they're on opposite sides of zero, add the distances." }].filter((m) => m.value !== Math.abs(a - b)),
+    explain: `$|${z(a)} - ${zb(b)}| = |${z(a - b)}| = ${Math.abs(a - b)}$.` };
+  return { kind: "numeric", concept: "integers", difficulty: lv, answer: Math.abs(a + b), prompt: `$$|${z(a)} + ${zb(b)}|$$`, mistakes: [{ value: Math.abs(a) + Math.abs(b), why: "Work out the inside first, then take the absolute value." }].filter((m) => m.value !== Math.abs(a + b)),
+    explain: `Inside first: $${z(a + b)}$. Then $|${z(a + b)}| = ${Math.abs(a + b)}$.` };
+}});
+
+/* powers extras */
+def({ id: "cubes", name: "Cubes and cube roots", concept: "roots", gen: (lv) => {
+  const r = lv === 3 ? nz(-6, 10) : rnd(1, lv === 1 ? 5 : 10), c = r ** 3, root = Math.random() < 0.5;
+  if (root) return { kind: "numeric", concept: "roots", difficulty: lv, answer: r, prompt: `$$\\sqrt[3]{${z(c)}}$$`, mistakes: [{ value: Math.round(c / 3), why: "Cube root isn't dividing by 3. What number cubed makes " + c + "?" }], explain: `$${zb(r)}^3 = ${z(c)}$, so $\\sqrt[3]{${z(c)}} = ${z(r)}$.` };
+  return { kind: "numeric", concept: "powers", difficulty: lv, answer: c, prompt: `$$${zb(r)}^3$$`, mistakes: [{ value: 3 * r, why: "Cubing is multiplying the number by itself three times, not by 3." }], explain: `$${zb(r)} \\times ${zb(r)} \\times ${zb(r)} = ${z(c)}$.` };
+}});
+def({ id: "zero-negative-powers", name: "Zero and negative powers", concept: "index-laws", gen: (lv) => {
+  const b = pick([2, 3, 4, 5, 10]), k = rnd(1, b === 10 ? 3 : 3), zero = Math.random() < 0.25;
+  if (zero) return { kind: "numeric", concept: "index-laws", difficulty: lv, answer: 1, prompt: `$$${b * rnd(1, 7)}^0$$`, mistakes: [{ value: 0, why: "Anything (except 0) to the power 0 is **1**." }], explain: "$a^0 = 1$, because $\\frac{a^n}{a^n} = a^{n-n} = a^0$ and anything divided by itself is 1." };
+  return fracMcq("index-laws", lv, `What is $${b}^{-${k}}$?`, [1, b ** k], [{ v: [-(b ** k), 1], why: "A negative power doesn't make it negative: it means one over." }, { v: [1, b * k], why: `$${b}^{${k}}$ is ${b ** k}, not ${b * k}.` }, { v: [-b * k, 1], why: "A negative power means one over the positive power." }],
+    `$${b}^{-${k}} = \\frac{1}{${b}^{${k}}} = \\frac{1}{${b ** k}}$.`, false);
+}});
+def({ id: "sf-calc", name: "Calculate in standard form", concept: "standard-form", gen: (lv) => {
+  const a = rnd(2, 9), b = rnd(2, 9), m = rnd(2, 8), k = lv === 3 ? nz(-6, 6) : rnd(2, 6), div = Math.random() < 0.4 && a % b === 0 && a !== b;
+  const sf = (c: number, e: number) => { let p = e, v = c; while (v >= 10) { v /= 10; p++; } while (v < 1) { v *= 10; p--; } return `${+v.toFixed(3)} \\times 10^{${p}}`; };
+  if (div) return { kind: "mcq", concept: "standard-form", difficulty: lv, prompt: `Work out $\\frac{${a} \\times 10^{${m + 3}}}{${b} \\times 10^{${k}}}$ in standard form.`,
+    options: shuffle([{ text: `$${sf(a / b, m + 3 - k)}$`, correct: true }, { text: `$${sf(a / b, m + 3 + k)}$`, why: "Dividing powers of 10 **subtracts** the indices." }, { text: `$${sf(a / b, (m + 3) * k)}$`, why: "Subtract the indices, don't multiply them." }].filter((o, i, arr) => arr.findIndex((p) => p.text === o.text) === i)),
+    explain: `$${a} \\div ${b} = ${a / b}$ and $10^{${m + 3}} \\div 10^{${k}} = 10^{${m + 3 - k}}$.` };
+  return { kind: "mcq", concept: "standard-form", difficulty: lv, prompt: `Work out $(${a} \\times 10^{${m}}) \\times (${b} \\times 10^{${k}})$ in standard form.`,
+    options: shuffle([{ text: `$${sf(a * b, m + k)}$`, correct: true }, { text: `$${a * b} \\times 10^{${m + k}}$`, why: a * b >= 10 ? `${a * b} isn't between 1 and 10: adjust the power.` : "Check the power." }, { text: `$${sf(a * b, m * k)}$`, why: "Multiplying powers of 10 **adds** the indices." }, { text: `$${sf(a + b, m + k)}$`, why: "Multiply the front numbers, don't add them." }, { text: `$${sf(a * b, m + k + 1)}$`, why: "Check the power: add the indices, then adjust only if the front number is 10 or more." }].filter((o, i, arr) => arr.findIndex((p) => p.text === o.text) === i).slice(0, 4)),
+    explain: `$${a} \\times ${b} = ${a * b}$ and $10^{${m}} \\times 10^{${k}} = 10^{${m + k}}$. ${a * b >= 10 ? `Adjust: $${a * b} \\times 10^{${m + k}} = ${sf(a * b, m + k)}$.` : ""}` };
+}});
+def({ id: "sig-figs", name: "Significant figures", concept: "standard-form", gen: (lv) => {
+  const sfn = pick([1, 2, 3]), big = Math.random() < 0.5;
+  const val = big ? rnd(1000, 999999) : +(rnd(1000, 9999) / 10 ** rnd(4, 5)).toPrecision(4); // e.g. 0.4718 or 0.04718
+  const ans = +val.toPrecision(sfn);
+  if (!Number.isFinite(ans) || ans === 0) return SKILLS["sig-figs"].gen(lv);
+  return { kind: "numeric", concept: "standard-form", difficulty: lv, answer: ans, prompt: `Round $${big ? n(val) : val}$ to ${sfn} significant figure${sfn > 1 ? "s" : ""}.`,
+    mistakes: [{ value: +val.toFixed(Math.max(0, sfn)), why: "Significant figures count from the first **non-zero** digit, not from the decimal point." }].filter((m) => m.value !== ans),
+    explain: `Count ${sfn} digit${sfn > 1 ? "s" : ""} from the first non-zero digit, look at the next one, and round: $${big ? n(ans) : ans}$.${big ? " Zeros hold the size of the number." : ""}` };
+}});
+
+/* measures extras */
+def({ id: "metric-units", name: "Metric units", concept: "units", gen: (lv) => {
+  const items: [string, string, string[]][] = [["the length of a pencil", "cm", ["km", "mm", "m"]], ["the distance from Accra to Cape Coast", "km", ["m", "cm", "mm"]], ["the mass of a bag of cement", "kg", ["g", "mg", "t"]], ["the mass of a paracetamol dose", "mg", ["kg", "g", "t"]], ["the water in a bucket", "litres", ["ml", "kg", "cm"]], ["a spoonful of medicine", "ml", ["litres", "g", "m"]], ["the mass of a loaded lorry", "t", ["g", "mg", "kg"]], ["the width of a phone screen", "cm", ["km", "m", "mg"]]];
+  const [thing, unit, others] = pick(items);
+  return { kind: "mcq", concept: "units", difficulty: lv, prompt: `Which unit would you use for ${thing}?`, options: shuffle([{ text: unit, correct: true }, ...others.map((o) => ({ text: o, why: "Pick the unit that gives a sensible, not huge or tiny, number." }))]),
+    explain: `${unit}: it gives a sensible-sized number for ${thing}.` };
+}});
+def({ id: "si-prefix", name: "SI prefixes", concept: "units", gen: (lv) => {
+  const P: [string, string, number][] = [["k", "kilo", 3], ["M", "mega", 6], ["G", "giga", 9], ["m", "milli", -3], ["μ", "micro", -6], ["n", "nano", -9], ["c", "centi", -2]];
+  const [sym, name, e] = pick(lv === 1 ? P.slice(0, 4).concat([P[6]]) : P), unit = pick(["m", "g", "W", "J", "s", "A"]);
+  return { kind: "mcq", concept: "units", difficulty: lv, prompt: `What does the prefix in **${sym}${unit}** mean?`,
+    options: shuffle([{ text: `$\\times 10^{${e}}$ (${name})`, correct: true }, ...shuffle(P.filter((p) => p[2] !== e)).slice(0, 3).map((p) => ({ text: `$\\times 10^{${p[2]}}$ (${p[1]})`, why: `That's ${p[0]}${unit}.` }))]),
+    explain: `${sym} is ${name}, meaning $10^{${e}}$. So 1 ${sym}${unit} $= 10^{${e}}$ ${unit}.` };
+}});
+def({ id: "time-convert", name: "Time and compound units", concept: "units", gen: (lv) => {
+  const form = pick(lv === 1 ? ["hm", "sec"] : ["hm", "sec", "density", "rate"]);
+  if (form === "hm") { const h = rnd(1, 5), q = pick([0.25, 0.5, 0.75, 0.2, 0.4]); return { kind: "numeric", concept: "units", difficulty: lv, answer: q * 60, unit: "minutes", prompt: `${h + q} hours is ${h} hours and how many minutes?`,
+    mistakes: [{ value: q * 100, why: "There are 60 minutes in an hour, not 100." }], explain: `$${q} \\times 60 = ${q * 60}$ minutes.` }; }
+  if (form === "sec") { const m = rnd(2, 15); return { kind: "numeric", concept: "units", difficulty: lv, answer: m * 60, unit: "s", prompt: `How many seconds in ${m} minutes?`, explain: `$${m} \\times 60 = ${m * 60}$.` }; }
+  if (form === "density") { const dn = pick([2, 2.5, 7.8, 8, 11.3, 0.8]), v = rnd(2, 20) * 5; return { kind: "numeric", concept: "units", difficulty: lv, answer: d2(dn * v), unit: "g", prompt: `A metal has density ${dn} g/cm³. What is the mass of ${v} cm³ of it?`,
+    mistakes: [{ value: d2(v / dn), why: "Density is mass per volume, so mass = density × volume." }], explain: `$m = \\rho V = ${dn} \\times ${v} = ${d2(dn * v)}$ g.` }; }
+  const r = rnd(3, 20), t = rnd(2, 12); return { kind: "numeric", concept: "units", difficulty: lv, answer: r * t, unit: "litres", prompt: `A tap runs at ${r} litres per minute. How much water in ${t} minutes?`, explain: `$${r} \\times ${t} = ${r * t}$ litres.` };
+}});
+def({ id: "perimeter", name: "Perimeter", concept: "area", gen: (lv) => {
+  const form = pick(lv === 1 ? ["rect", "square"] : ["rect", "back", "poly", "lshape"]), a = rnd(3, 25), b = rnd(2, 18);
+  if (form === "square") return { kind: "numeric", concept: "area", difficulty: lv, answer: 4 * a, unit: "cm", prompt: `A square has sides of ${a} cm. What is its perimeter?`, mistakes: [{ value: a * a, why: "That's the area. Perimeter is the distance around." }], explain: `$4 \\times ${a} = ${4 * a}$ cm.` };
+  if (form === "back") { const P = 2 * (a + b); return { kind: "numeric", concept: "area", difficulty: lv, answer: b, unit: "m", prompt: `A rectangle has perimeter ${P} m and length ${a} m. How wide is it?`, mistakes: [{ value: P - a, why: "The perimeter includes two lengths and two widths." }], explain: `Half the perimeter is ${a + b}, so width $= ${a + b} - ${a} = ${b}$ m.` }; }
+  if (form === "poly") { const k = pick([5, 6, 8]); return { kind: "numeric", concept: "area", difficulty: lv, answer: k * b, unit: "cm", prompt: `A regular ${POLY[k]} has sides of ${b} cm. What is its perimeter?`, explain: `${k} sides × ${b} = ${k * b} cm.` }; }
+  if (form === "lshape") { const W = rnd(8, 16), H = rnd(6, 12), cw = rnd(2, W - 3), ch = rnd(2, H - 3); return { kind: "numeric", concept: "area", difficulty: lv, answer: 2 * (W + H), unit: "m", prompt: `A ${W} m by ${H} m rectangle has a ${cw} m by ${ch} m rectangle cut out of one corner. What is the perimeter of the L-shape left?`,
+    mistakes: [{ value: 2 * (W + H) - 2 * (cw + ch), why: "Cutting a corner removes two edges but adds two new ones of the same lengths." }], explain: `The cut-out's two new edges replace the two removed ones exactly, so the perimeter is still $2(${W} + ${H}) = ${2 * (W + H)}$ m.` }; }
+  return { kind: "numeric", concept: "area", difficulty: lv, answer: 2 * (a + b), unit: "cm", prompt: `A rectangle is ${a} cm by ${b} cm. What is its perimeter?`, mistakes: [{ value: a * b, why: "That's the area. Add all four sides." }, { value: a + b, why: "That's only two sides." }], explain: `$2(${a} + ${b}) = ${2 * (a + b)}$ cm.` };
 }});
 
 export function generate(skill: string, count: number, level: 1 | 2 | 3 = 1): Question[] {
