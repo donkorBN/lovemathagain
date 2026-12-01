@@ -14,9 +14,12 @@ import { simultaneous } from "./12-simultaneous";
 import { quadratics } from "./13-quadratics";
 import { angles } from "./14-angles";
 import { pythagoras } from "./15-pythagoras";
+import { trigonometry } from "./16-trigonometry";
+import { functions } from "./17-functions";
+import { exponentials } from "./18-exponentials";
 import { SKILLS } from "@/lib/course/skills";
 
-export const MODULES: Module[] = [numbers, arithmetic, fractions, reasoning, algebra, negatives, powers, ratio, expressions, graphs, shape, simultaneous, quadratics, angles, pythagoras];
+export const MODULES: Module[] = [numbers, arithmetic, fractions, reasoning, algebra, negatives, powers, ratio, expressions, graphs, shape, simultaneous, quadratics, angles, pythagoras, trigonometry, functions, exponentials];
 
 export interface LessonRef { lesson: Lesson; module: Module; index: number; global: number }
 export const LESSONS: LessonRef[] = MODULES.flatMap((m) => m.lessons.map((lesson, index) => ({ lesson, module: m, index, global: 0 })))
@@ -43,6 +46,9 @@ export const CONCEPT_NAMES: Record<string, string> = {
   simultaneous: "Simultaneous equations", factorising: "Factorising", quadratics: "Quadratics",
   angles: "Angle facts", "parallel-lines": "Angles in parallel lines", triangles: "Angles in triangles", polygons: "Angles in polygons",
   pythagoras: "Pythagoras' theorem",
+  "trig-ratios": "Sin, cos and tan", "trig-sides": "Finding sides with trigonometry", "trig-angles": "Finding angles with trigonometry", "exact-trig": "Exact trig values",
+  functions: "Function notation", "inverse-functions": "Inverse functions", "composite-functions": "Composite functions", "function-graphs": "Shapes of graphs",
+  exponentials: "Exponential growth and decay", logarithms: "Logarithms", "log-laws": "Laws of logarithms",
 };
 export const conceptName = (id: string) => CONCEPT_NAMES[id] ?? id.replace(/-/g, " ");
 

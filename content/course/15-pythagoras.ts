@@ -54,9 +54,8 @@ export const pythagoras: Module = {
         { type: "question", q: { kind: "mcq", concept: "pythagoras", prompt: "Is a triangle with sides 7, 24 and 25 right-angled?", options: [{ text: "Yes", correct: true }, { text: "No", why: "$49 + 576 = 625 = 25^2$. It fits." }], explain: "$7^2 + 24^2 = 49 + 576 = 625 = 25^2$ ✓" } },
         { type: "practice", skill: "pythagoras-check", count: 4, level: 2 },
         { type: "practice", skill: "pythagoras", count: 3, level: 3 },
-        { type: "continue", body: "You've reached the end of the path for now. Coming next: trigonometry (sin, cos and tan), functions, and exponentials." },
+        { type: "continue", body: "Next module: trigonometry, which links the sides of a triangle with its angles." },
       ],
     },
   ],
-  upcoming: ["Trigonometry: sin, cos, tan", "Functions", "Exponentials and logarithms"],
 };

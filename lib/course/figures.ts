@@ -18,3 +18,21 @@ export function rightTriangle(a: number, b: number, la: string, lb: string, lc: 
   return { kind: "figure" as const, polygons: [T], right: [{ at: T[0], a: T[1], b: T[2] }],
     labels: [{ at: [A / 2, -0.55] as Pt, text: la }, { at: [-0.7, B / 2] as Pt, text: lb }, { at: [A / 2 + 0.6, B / 2 + 0.6] as Pt, text: lc }] };
 }
+
+/**
+ * Right-angled triangle drawn to scale for angle θ, with θ marked at the bottom-right ("base") or top ("top") corner.
+ * Labels are for the side opposite θ, the side adjacent to θ, and the hypotenuse.
+ */
+export function trigTriangle(theta: number, where: "base" | "top", opp: string, adj: string, hyp: string) {
+  const s = Math.sin(rad(theta)), c = Math.cos(rad(theta));
+  // Base corner: horizontal leg is adjacent. Top corner: vertical leg is adjacent.
+  const [h, v] = where === "base" ? [c, s] : [s, c];
+  const k = 6 / Math.max(h, v), A = h * k, B = v * k;
+  const T: Pt[] = [[0, 0], [A, 0], [0, B]];
+  const [lh, lv] = where === "base" ? [adj, opp] : [opp, adj];
+  return {
+    kind: "figure" as const, polygons: [T], right: [{ at: T[0], a: T[1], b: T[2] }],
+    arcs: [where === "base" ? { at: T[1], a: T[2], b: T[0], label: "θ" } : { at: T[2], a: T[0], b: T[1], label: "θ" }],
+    labels: [{ at: [A / 2, -0.6] as Pt, text: lh }, { at: [-0.8, B / 2] as Pt, text: lv }, { at: [A / 2 + 0.6, B / 2 + 0.6] as Pt, text: hyp }].filter((l) => l.text),
+  };
+}

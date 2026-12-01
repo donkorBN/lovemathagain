@@ -1,7 +1,7 @@
 // Practice generators. Every question here is built from random numbers and its answer is
 // computed, never typed in, so generated practice can't contain a wrong answer.
 import type { Question, McqOption, Pt } from "./types";
-import { at, rad, triangle, rightTriangle } from "./figures";
+import { at, rad, triangle, rightTriangle, trigTriangle } from "./figures";
 
 const rnd = (a: number, b: number) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)];
@@ -836,6 +836,173 @@ def({ id: "pythagoras-check", name: "Is it right-angled?", concept: "pythagoras"
   return { kind: "mcq", concept: "pythagoras", difficulty: lv, prompt: `A triangle has sides ${a} cm, ${b} cm and ${c} cm. Is it right-angled?`,
     options: [{ text: "Yes", correct: yes, why: yes ? undefined : `$${a}^2 + ${b}^2 = ${a * a + b * b}$ but $${c}^2 = ${c * c}$. They don't match.` }, { text: "No", correct: !yes, why: !yes ? undefined : `$${a}^2 + ${b}^2 = ${a * a + b * b} = ${c}^2$. It fits Pythagoras exactly.` }],
     explain: `Check: $${a}^2 + ${b}^2 = ${a * a + b * b}$ and $${c}^2 = ${c * c}$. ${yes ? "Equal, so it is right-angled." : "Not equal, so it isn't right-angled."}` };
+}});
+
+/* ---------------- Trigonometry ---------------- */
+
+const r1 = (x: number) => Math.round(x * 10) / 10;
+const deg = (x: number) => (x * 180) / Math.PI;
+
+def({ id: "trig-ratio", name: "Sin, cos and tan as ratios", concept: "trig-ratios", gen: (lv) => {
+  const [p, q, r] = pick(TRIPLES.slice(0, lv === 1 ? 2 : 4)), where = pick(["base", "top"] as const);
+  const theta = deg(Math.atan2(p, q)); // opposite p, adjacent q
+  const fn = pick(["sin", "cos", "tan"]), ans = fn === "sin" ? [p, r] : fn === "cos" ? [q, r] : [p, q];
+  const F = (a: number, b: number) => `$\\dfrac{${a}}{${b}}$`;
+  const cands: [number, number, string][] = [[p, r, "That's opposite over hypotenuse: $\\sin\\theta$."], [q, r, "That's adjacent over hypotenuse: $\\cos\\theta$."], [p, q, "That's opposite over adjacent: $\\tan\\theta$."], [q, p, "That's upside down: adjacent over opposite."]];
+  return { kind: "mcq", concept: "trig-ratios", difficulty: lv, prompt: `What is $\\${fn}\\theta$?`, widget: trigTriangle(theta, where, `${p}`, `${q}`, `${r}`),
+    options: shuffle(cands.map(([a, b, why]) => ({ text: F(a, b), correct: a === ans[0] && b === ans[1], why: a === ans[0] && b === ans[1] ? undefined : why }))),
+    explain: `SOH CAH TOA: $\\${fn}\\theta = \\dfrac{\\text{${fn === "sin" ? "opposite" : fn === "cos" ? "adjacent" : "opposite"}}}{\\text{${fn === "tan" ? "adjacent" : "hypotenuse"}}} = \\dfrac{${ans[0]}}{${ans[1]}}$.` };
+}});
+
+def({ id: "trig-side", name: "Find a side with trigonometry", concept: "trig-sides", gen: (lv) => {
+  const theta = rnd(4, 14) * 5, where = pick(["base", "top"] as const), given = rnd(4, 20), s = Math.sin(rad(theta)), c = Math.cos(rad(theta)), t = Math.tan(rad(theta));
+  const cases = lv === 1 ? ["hyp→opp", "hyp→adj", "adj→opp"] : ["hyp→opp", "hyp→adj", "adj→opp", "opp→hyp", "adj→hyp", "opp→adj"];
+  const cs = pick(cases);
+  const V: Record<string, [number, string, string, number]> = { // answer, method, ratio used, a common wrong answer
+    "hyp→opp": [given * s, `\\sin ${theta}° = \\frac{x}{${given}}`, `x = ${given} \\sin ${theta}°`, given * c],
+    "hyp→adj": [given * c, `\\cos ${theta}° = \\frac{x}{${given}}`, `x = ${given} \\cos ${theta}°`, given * s],
+    "adj→opp": [given * t, `\\tan ${theta}° = \\frac{x}{${given}}`, `x = ${given} \\tan ${theta}°`, given / t],
+    "opp→hyp": [given / s, `\\sin ${theta}° = \\frac{${given}}{x}`, `x = \\frac{${given}}{\\sin ${theta}°}`, given * s],
+    "adj→hyp": [given / c, `\\cos ${theta}° = \\frac{${given}}{x}`, `x = \\frac{${given}}{\\cos ${theta}°}`, given * c],
+    "opp→adj": [given / t, `\\tan ${theta}° = \\frac{${given}}{x}`, `x = \\frac{${given}}{\\tan ${theta}°}`, given * t],
+  };
+  const [ans, eq, step, wrong] = V[cs]; const [from, to] = cs.split("→");
+  const lab = (side: string) => (side === from ? `${given}` : side === to ? "x" : "");
+  return { kind: "numeric", concept: "trig-sides", difficulty: lv, answer: r1(ans), tolerance: 0.051, unit: "cm",
+    prompt: `Find $x$, to 1 decimal place. (Calculator in degree mode.)`, widget: trigTriangle(theta, where, lab("opp"), lab("adj"), lab("hyp")),
+    mistakes: [{ value: r1(wrong), why: "Check which ratio links the side you know and the side you want: SOH CAH TOA." }],
+    explain: `You know the ${from === "opp" ? "opposite" : from === "adj" ? "adjacent" : "hypotenuse"} and want the ${to === "opp" ? "opposite" : to === "adj" ? "adjacent" : "hypotenuse"}. $${eq}$, so $${step} \\approx ${r1(ans)}$ cm.` };
+}});
+
+def({ id: "trig-angle", name: "Find an angle with trigonometry", concept: "trig-angles", gen: (lv) => {
+  const kind = pick(lv === 1 ? ["tan"] : ["sin", "cos", "tan"]);
+  let o = rnd(3, 15), a = rnd(3, 15); while (o === a) a = rnd(3, 15);
+  const h = kind === "tan" ? 0 : rnd(Math.max(o, a) + 1, Math.max(o, a) + 8);
+  const ratio = kind === "tan" ? o / a : kind === "sin" ? o / h : a / h;
+  const theta = deg(kind === "tan" ? Math.atan(ratio) : kind === "sin" ? Math.asin(ratio) : Math.acos(ratio));
+  const where = pick(["base", "top"] as const);
+  const shown = kind === "tan" ? [`${o}`, `${a}`, ""] : kind === "sin" ? [`${o}`, "", `${h}`] : ["", `${a}`, `${h}`];
+  const frac = kind === "tan" ? `\\frac{${o}}{${a}}` : kind === "sin" ? `\\frac{${o}}{${h}}` : `\\frac{${a}}{${h}}`;
+  const wrongDeg = kind === "tan" ? deg(Math.atan(1 / ratio)) : kind === "sin" ? deg(Math.acos(ratio)) : deg(Math.asin(ratio));
+  return { kind: "numeric", concept: "trig-angles", difficulty: lv, answer: r1(theta), tolerance: 0.051, unit: "°",
+    prompt: "Find the angle $\\theta$, to 1 decimal place.", widget: trigTriangle(theta, where, shown[0], shown[1], shown[2]),
+    mistakes: [{ value: r1(wrongDeg), why: "Check which sides you've been given relative to $\\theta$: opposite, adjacent or hypotenuse." }],
+    explain: `$\\${kind}\\theta = ${frac}$, so $\\theta = \\${kind}^{-1}\\left(${frac}\\right) \\approx ${r1(theta)}°$.` };
+}});
+
+const EXACT: Record<string, [string, number]> = { sin30: ["\\frac{1}{2}", 0.5], sin45: ["\\frac{\\sqrt{2}}{2}", Math.SQRT1_2], sin60: ["\\frac{\\sqrt{3}}{2}", Math.sqrt(3) / 2], cos30: ["\\frac{\\sqrt{3}}{2}", Math.sqrt(3) / 2], cos45: ["\\frac{\\sqrt{2}}{2}", Math.SQRT1_2], cos60: ["\\frac{1}{2}", 0.5], tan30: ["\\frac{1}{\\sqrt{3}}", 1 / Math.sqrt(3)], tan45: ["1", 1], tan60: ["\\sqrt{3}", Math.sqrt(3)], sin0: ["0", 0], cos0: ["1", 1], sin90: ["1", 1], cos90: ["0", 0] };
+def({ id: "trig-exact", name: "Exact trig values", concept: "exact-trig", gen: (lv) => {
+  const keys = Object.keys(EXACT).filter((k) => lv === 3 || !/0$/.test(k) || /[36]0$/.test(k));
+  const key = pick(keys), [txt, val] = EXACT[key], fn = key.slice(0, 3), a = key.slice(3);
+  const pool = ["\\frac{1}{2}", "\\frac{\\sqrt{2}}{2}", "\\frac{\\sqrt{3}}{2}", "1", "\\sqrt{3}", "\\frac{1}{\\sqrt{3}}", "0"];
+  const others = shuffle(pool.filter((t) => t !== txt)).slice(0, 3);
+  return { kind: "mcq", concept: "exact-trig", difficulty: lv, prompt: `What is the exact value of $\\${fn} ${a}°$?`,
+    options: shuffle([{ text: `$${txt}$`, correct: true }, ...others.map((t) => ({ text: `$${t}$`, why: "Picture the special triangles: half an equilateral triangle (sides 1, √3, 2) for 30° and 60°, and half a square (sides 1, 1, √2) for 45°." }))]),
+    explain: `$\\${fn} ${a}° = ${txt}$${Number.isInteger(val) ? "" : ` $\\approx ${val.toFixed(3)}$`}.` };
+}});
+
+/* ---------------- Functions ---------------- */
+
+def({ id: "func-eval", name: "Evaluate a function", concept: "functions", gen: (lv) => {
+  const a = nz(-5, 6), b = rnd(-9, 9), k = lv === 1 ? rnd(1, 6) : nz(-5, 6), form = pick(lv === 1 ? ["lin"] : ["lin", "sq", "brk"]);
+  if (form === "sq") { const v = a * k * k + b;
+    return { kind: "numeric", concept: "functions", difficulty: lv, answer: v, prompt: `$f(x) = ${expr([[a, "x^2"], [b, ""]])}$. Find $f(${z(k)})$.`,
+      mistakes: [{ value: a * 2 * k + b, why: "$x^2$ means $x \\times x$, not $2x$." }, ...(k < 0 ? [{ value: -a * k * k + b, why: `$(${z(k)})^2 = ${k * k}$: squaring a negative gives a positive.` }] : [])],
+      explain: `Replace every $x$ with $${zb(k)}$: $${z(a)} \\times ${zb(k)}^2 ${b < 0 ? "-" : "+"} ${Math.abs(b)} = ${z(a)} \\times ${k * k} ${b < 0 ? "-" : "+"} ${Math.abs(b)} = ${z(v)}$.` }; }
+  if (form === "brk") { const v = a * (k + b);
+    return { kind: "numeric", concept: "functions", difficulty: lv, answer: v, prompt: `$f(x) = ${z(a)}(${expr([[1, "x"], [b, ""]])})$. Find $f(${z(k)})$.`,
+      mistakes: [{ value: a * k + b, why: "Work out the bracket first, then multiply." }], explain: `$f(${z(k)}) = ${z(a)}(${z(k)} ${b < 0 ? "-" : "+"} ${Math.abs(b)}) = ${z(a)} \\times ${zb(k + b)} = ${z(v)}$.` }; }
+  const v = a * k + b;
+  return { kind: "numeric", concept: "functions", difficulty: lv, answer: v, prompt: `$f(x) = ${expr([[a, "x"], [b, ""]])}$. Find $f(${z(k)})$.`,
+    mistakes: [{ value: a + k + b, why: `$${a}x$ means $${a} \\times x$.` }], explain: `$f(${z(k)}) = ${z(a)} \\times ${zb(k)} ${b < 0 ? "-" : "+"} ${Math.abs(b)} = ${z(v)}$.` };
+}});
+
+def({ id: "func-inverse", name: "Inverse functions", concept: "inverse-functions", gen: (lv) => {
+  const a = rnd(2, 7), b = nz(-9, 9);
+  if (lv === 1 || Math.random() < 0.5) {
+    const m = rnd(-4, 8), k = a * m + b;
+    return { kind: "numeric", concept: "inverse-functions", difficulty: lv, answer: m, prompt: `$f(x) = ${expr([[a, "x"], [b, ""]])}$. Find $f^{-1}(${z(k)})$.`,
+      mistakes: [{ value: a * k + b, why: "That's $f(" + k + ")$. The inverse undoes $f$: which input gives an output of " + k + "?" }],
+      explain: `Undo $f$ in reverse order: ${b > 0 ? `subtract ${b}` : `add ${-b}`}, then divide by ${a}. $(${z(k)} ${b > 0 ? "-" : "+"} ${Math.abs(b)}) \\div ${a} = ${z(m)}$. Check: $f(${z(m)}) = ${z(k)}$ ✓` };
+  }
+  const right = `\\dfrac{x ${b > 0 ? "-" : "+"} ${Math.abs(b)}}{${a}}`;
+  return { kind: "mcq", concept: "inverse-functions", difficulty: lv, prompt: `$f(x) = ${expr([[a, "x"], [b, ""]])}$. What is $f^{-1}(x)$?`,
+    options: shuffle([{ text: `$${right}$`, correct: true }, { text: `$\\dfrac{x ${b > 0 ? "+" : "-"} ${Math.abs(b)}}{${a}}$`, why: `To undo ${b > 0 ? "adding" : "subtracting"} ${Math.abs(b)}, ${b > 0 ? "subtract" : "add"} it.` },
+      { text: `$\\dfrac{x}{${a}} ${b > 0 ? "-" : "+"} ${Math.abs(b)}$`, why: "Undo in reverse order: deal with the number added last first, then divide." }, { text: `$\\dfrac{1}{${expr([[a, "x"], [b, ""]])}}$`, why: "$f^{-1}$ is the inverse function (undo $f$), not one over $f$." }]),
+    explain: `Write $y = ${expr([[a, "x"], [b, ""]])}$ and make $x$ the subject: $x = ${right}$. So $f^{-1}(x) = ${right}$.` };
+}});
+
+def({ id: "func-composite", name: "Composite functions", concept: "composite-functions", gen: (lv) => {
+  const a = nz(-4, 5), b = rnd(-6, 6), c = rnd(-5, 5), k = lv === 1 ? rnd(1, 4) : nz(-3, 4);
+  const f = (x: number) => a * x + b, g = (x: number) => x * x + c, fg = pick([true, false]);
+  const ans = fg ? f(g(k)) : g(f(k)), other = fg ? g(f(k)) : f(g(k));
+  return { kind: "numeric", concept: "composite-functions", difficulty: lv, answer: ans,
+    prompt: `$f(x) = ${expr([[a, "x"], [b, ""]])}$ and $g(x) = ${expr([[1, "x^2"], [c, ""]])}$. Find $${fg ? "fg" : "gf"}(${z(k)})$.`,
+    mistakes: ans !== other ? [{ value: other, why: `$${fg ? "fg" : "gf"}(x)$ means $${fg ? "f(g(x))" : "g(f(x))"}$: do the **inner** function (${fg ? "g" : "f"}) first.` }] : [],
+    explain: fg ? `Inner first: $g(${z(k)}) = ${z(g(k))}$. Then $f(${z(g(k))}) = ${z(ans)}$.` : `Inner first: $f(${z(k)}) = ${z(f(k))}$. Then $g(${z(f(k))}) = ${z(ans)}$.` };
+}});
+
+def({ id: "func-shape", name: "Recognise graph shapes", concept: "function-graphs", gen: (lv) => {
+  const shapes = lv === 1 ? ["linear", "quadratic", "cubic", "reciprocal"] : ["linear", "quadratic", "cubic", "reciprocal", "exponential"];
+  const sh = pick(shapes), s = pick([1, -1]);
+  const curve = sh === "linear" ? { b: s * rnd(1, 2), c: rnd(-2, 2) } : sh === "quadratic" ? { a: s * pick([0.5, 1]), c: -s * rnd(1, 3) } : sh === "cubic" ? { cubic: s * 0.15, b: -s * 1.2 } : sh === "reciprocal" ? { recip: s * rnd(2, 4) } : { expBase: 2, c: -1 };
+  const names: Record<string, string> = { linear: "Linear, like $y = 2x + 1$", quadratic: "Quadratic, like $y = x^2 - 3$", cubic: "Cubic, like $y = x^3 - 4x$", reciprocal: "Reciprocal, like $y = \\frac{4}{x}$", exponential: "Exponential, like $y = 2^x$" };
+  const why: Record<string, string> = { linear: "Linear graphs are straight lines.", quadratic: "Quadratics make a U shape (or an upside-down U).", cubic: "Cubics have an S shape with two bends.", reciprocal: "Reciprocal graphs come in two separate pieces that never touch the axes.", exponential: "Exponential graphs stay above the axis and climb faster and faster." };
+  return { kind: "mcq", concept: "function-graphs", difficulty: lv, prompt: "What kind of function is this graph?", widget: { kind: "grid", range: 6, curves: [curve] },
+    options: shuffle([sh, ...shuffle(shapes.filter((x) => x !== sh)).slice(0, 3)].map((x) => ({ text: names[x], correct: x === sh, why: x === sh ? undefined : why[sh] }))),
+    explain: why[sh] };
+}});
+
+/* ---------------- Exponentials & logarithms ---------------- */
+
+def({ id: "exp-growth", name: "Exponential growth and decay", concept: "exponentials", gen: (lv) => {
+  const hrs = rnd(2, lv === 1 ? 4 : 6), decay = lv > 1 && Math.random() < 0.5;
+  if (decay) { const end = rnd(2, 15) * 5, start = end * 2 ** hrs;
+    return { kind: "numeric", concept: "exponentials", difficulty: lv, answer: end, unit: "g", prompt: `A radioactive sample of $${n(start)}$ g halves every hour. How much is left after ${hrs} hours?`,
+      mistakes: [{ value: start - hrs * (start / 2), why: "It halves each time: half of what's **left**, not half of the original every hour." }],
+      explain: `$${n(start)} \\times \\left(\\frac{1}{2}\\right)^{${hrs}} = ${n(start)} \\div ${2 ** hrs} = ${end}$ g.` }; }
+  const b = lv === 1 ? 2 : pick([2, 3]), a = pick([5, 10, 20, 50, 100]), v = a * b ** hrs;
+  return { kind: "numeric", concept: "exponentials", difficulty: lv, answer: v, prompt: `A colony of $${a}$ bacteria ${b === 2 ? "doubles" : "triples"} every hour. How many are there after ${hrs} hours?`,
+    mistakes: [{ value: a * b * hrs, why: `Growth like this multiplies by ${b} **each** hour: $${a} \\times ${b}^{${hrs}}$, not $${a} \\times ${b} \\times ${hrs}$.` }, { value: a + a * (b - 1) * hrs, why: "That adds the same amount each hour (linear growth). Exponential growth multiplies." }],
+    explain: `Multiply by ${b} each hour: $${a} \\times ${b}^{${hrs}} = ${a} \\times ${b ** hrs} = ${n(v)}$.` };
+}});
+
+def({ id: "log-eval", name: "Evaluate logarithms", concept: "logarithms", gen: (lv) => {
+  const b = pick([2, 3, 5, 10]), max = b === 2 ? 6 : b === 10 ? 6 : b === 3 ? 4 : 3;
+  const k = lv === 3 && Math.random() < 0.5 ? -rnd(1, Math.min(3, max)) : rnd(lv === 1 ? 1 : 0, max);
+  const arg = k >= 0 ? n(b ** k) : `\\frac{1}{${b ** -k}}`;
+  return { kind: "numeric", concept: "logarithms", difficulty: lv, answer: k, prompt: `Work out $\\log_{${b}} ${arg}$`,
+    mistakes: [...(k > 0 && b ** k / b !== k ? [{ value: b ** k / b, why: `A logarithm asks "what power?", not "divide by ${b}".` }] : []), ...(k < 0 ? [{ value: -k, why: "One over a power means a **negative** power." }] : [])],
+    explain: `$\\log_{${b}} ${arg}$ asks: ${b} to what power gives $${arg}$? $${b}^{${k}} = ${arg}$, so the answer is $${k}$.` };
+}});
+
+def({ id: "log-law", name: "Laws of logarithms", concept: "log-laws", gen: (lv) => {
+  const form = pick(["add", "sub", "pow"]); let x = rnd(2, 9), y = rnd(2, 9); while (y === x) y = rnd(2, 9);
+  const L = (v: string | number) => `\\log ${v}`;
+  if (form === "add") return { kind: "mcq", concept: "log-laws", difficulty: lv, prompt: `Write as a single logarithm: $${L(x)} + ${L(y)}$`,
+    options: shuffle([{ text: `$${L(x * y)}$`, correct: true }, { text: `$${L(x + y)}$`, why: "Adding logs **multiplies** the numbers inside." }, { text: `$${L(x)} \\times ${L(y)}$`, why: "That's a different thing. $\\log a + \\log b = \\log ab$." }]),
+    explain: `$\\log a + \\log b = \\log ab$: $${L(x)} + ${L(y)} = ${L(x * y)}$.` };
+  if (form === "sub") { const big = x * y;
+    return { kind: "mcq", concept: "log-laws", difficulty: lv, prompt: `Write as a single logarithm: $${L(big)} - ${L(x)}$`,
+      options: shuffle([{ text: `$${L(y)}$`, correct: true }, { text: `$${L(big - x)}$`, why: "Subtracting logs **divides** the numbers inside." }, { text: `$\\frac{${L(big)}}{${L(x)}}$`, why: "$\\log a - \\log b = \\log \\frac{a}{b}$, not a fraction of two logs." }]),
+      explain: `$\\log a - \\log b = \\log \\frac{a}{b}$: $${L(big)} - ${L(x)} = \\log \\frac{${big}}{${x}} = ${L(y)}$.` }; }
+  const p = rnd(2, 3); x = Math.max(3, x); // with x = p = 2, x^p, px and x + p would all be 4
+  return { kind: "mcq", concept: "log-laws", difficulty: lv, prompt: `Write as a single logarithm: $${p}${L(x)}$`,
+    options: shuffle([{ text: `$${L(x ** p)}$`, correct: true }, { text: `$${L(p * x)}$`, why: `A number in front becomes a **power**: $${p}\\log ${x} = \\log ${x}^{${p}}$.` }, { text: `$${L(x + p)}$`, why: "A number in front becomes a power inside the log." }]),
+    explain: `$n \\log a = \\log a^n$: $${p}${L(x)} = \\log ${x}^{${p}} = ${L(x ** p)}$.` };
+}});
+
+def({ id: "exp-solve", name: "Solve exponential equations", concept: "logarithms", gen: (lv) => {
+  const b = pick([2, 3, 5]);
+  if (lv === 3) { let N = rnd(3, 200); const isPow = (v: number) => { let t = 1; while (t < v) t *= b; return t === v; }; while (isPow(N)) N++;
+    const x = Math.round((Math.log(N) / Math.log(b)) * 100) / 100;
+    return { kind: "numeric", concept: "logarithms", difficulty: lv, answer: x, tolerance: 0.006, prompt: `Solve $${b}^x = ${N}$, to 2 decimal places.`,
+      mistakes: [{ value: Math.round((N / b) * 100) / 100, why: "Use logs: $x = \\frac{\\log " + N + "}{\\log " + b + "}$." }],
+      explain: `Take logs of both sides: $x \\log ${b} = \\log ${N}$, so $x = \\frac{\\log ${N}}{\\log ${b}} \\approx ${x}$.` }; }
+  const k = rnd(2, b === 2 ? 7 : 4), c = lv === 2 ? nz(-2, 3) : 0, x = k - c;
+  return { kind: "numeric", concept: "logarithms", difficulty: lv, answer: x, prompt: `Solve $${b}^{${c ? expr([[1, "x"], [c, ""]]) : "x"}} = ${n(b ** k)}$`,
+    mistakes: c ? [{ value: k, why: `That's the whole power, $${expr([[1, "x"], [c, ""]])}$. Now solve for $x$.` }] : [{ value: b ** k / b, why: "Write the right-hand side as a power of " + b + "." }],
+    explain: `$${n(b ** k)} = ${b}^{${k}}$, so ${c ? `$${expr([[1, "x"], [c, ""]])} = ${k}$ and ` : ""}$x = ${z(x)}$.` };
 }});
 
 export function generate(skill: string, count: number, level: 1 | 2 | 3 = 1): Question[] {

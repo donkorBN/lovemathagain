@@ -241,6 +241,9 @@ export function Sieve({ max = 100 }: { max?: number }) {
 
 /* ---------------- Coordinate grid ---------------- */
 
+// Lines first, then curves, share one colour sequence so the legend always matches.
+const STROKES = ["stroke-accent", "stroke-gold", "stroke-ok"], TEXTS = ["text-accent", "text-gold", "text-ok"];
+
 const fmtNum = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1)).replace("-", "−");
 function lineLabel(m: number, c: number) {
   const mm = m === 0 ? "" : m === 1 ? "x" : m === -1 ? "−x" : `${fmtNum(m)}x`;
@@ -248,7 +251,7 @@ function lineLabel(m: number, c: number) {
   return `y = ${mm}${cc}` || "y = 0";
 }
 
-export function Grid({ range = 6, points = [], lines = [], curves = [], explore }: { range?: number; points?: { x: number; y: number; label?: string }[]; lines?: { m: number; c: number; label?: string }[]; curves?: { a: number; b: number; c: number; label?: string }[]; explore?: boolean }) {
+export function Grid({ range = 6, points = [], lines = [], curves = [], explore }: { range?: number; points?: { x: number; y: number; label?: string }[]; lines?: { m: number; c: number; label?: string }[]; curves?: { a?: number; b?: number; c?: number; cubic?: number; recip?: number; expBase?: number; expCoef?: number; logBase?: number; label?: string }[]; explore?: boolean }) {
   const [m, setM] = useState(1), [c, setC] = useState(0);
   const S = 360, pad = 18, u = (S - 2 * pad) / (2 * range);
   const X = (x: number) => pad + (x + range) * u, Y = (y: number) => pad + (range - y) * u;
@@ -282,12 +285,20 @@ export function Grid({ range = 6, points = [], lines = [], curves = [], explore 
         {all.map((l, i) => {
           const s = seg(l.m, l.c); if (!s) return null;
           const live = explore && i === all.length - 1;
-          return <line key={i} x1={X(s[0][0])} y1={Y(s[0][1])} x2={X(s[1][0])} y2={Y(s[1][1])} strokeWidth={2.6} strokeLinecap="round" className={live || all.length === 1 ? "stroke-accent" : i % 2 ? "stroke-gold" : "stroke-accent"} />;
+          return <line key={i} x1={X(s[0][0])} y1={Y(s[0][1])} x2={X(s[1][0])} y2={Y(s[1][1])} strokeWidth={2.6} strokeLinecap="round" className={live ? "stroke-accent" : STROKES[i % 3]} />;
         })}
         <clipPath id="gridclip"><rect x={X(-range)} y={Y(range)} width={X(range) - X(-range)} height={Y(-range) - Y(range)} /></clipPath>
         {curves.map((q, i) => {
-          const pts: string[] = []; for (let k = 0; k <= 240; k++) { const x = -range + (2 * range * k) / 240; const y = q.a * x * x + q.b * x + q.c; pts.push(`${X(x).toFixed(1)},${Y(Math.max(-3 * range, Math.min(3 * range, y))).toFixed(1)}`); }
-          return <polyline key={"c" + i} points={pts.join(" ")} fill="none" strokeWidth={2.6} strokeLinejoin="round" clipPath="url(#gridclip)" className={i % 2 ? "stroke-gold" : "stroke-accent"} />;
+          const f = (x: number) => (q.cubic ?? 0) * x ** 3 + (q.a ?? 0) * x * x + (q.b ?? 0) * x + (q.c ?? 0)
+            + (q.recip ? q.recip / x : 0) + (q.expBase ? (q.expCoef ?? 1) * q.expBase ** x : 0) + (q.logBase ? Math.log(x) / Math.log(q.logBase) : 0);
+          // Sample finely; start a new piece wherever the curve is undefined or jumps (as 1/x does at 0).
+          const pieces: string[][] = [[]]; let prev: number | null = null;
+          for (let k = 0; k <= 600; k++) {
+            const x = -range + (2 * range * k) / 600, y = f(x);
+            if (!Number.isFinite(y) || (q.recip && prev !== null && Math.sign(prev) !== Math.sign(y) && Math.abs(y - prev) > range)) { if (pieces[pieces.length - 1].length) pieces.push([]); prev = Number.isFinite(y) ? y : null; if (!Number.isFinite(y)) continue; }
+            prev = y; pieces[pieces.length - 1].push(`${X(x).toFixed(1)},${Y(Math.max(-3 * range, Math.min(3 * range, y))).toFixed(1)}`);
+          }
+          return pieces.filter((p) => p.length > 1).map((p, j) => <polyline key={`c${i}-${j}`} points={p.join(" ")} fill="none" strokeWidth={2.6} strokeLinejoin="round" clipPath="url(#gridclip)" className={STROKES[(lines.length + i) % 3]} />);
         })}
         {explore && <circle cx={X(0)} cy={Y(c)} r={5} className="fill-gold" />}
         {points.map((p, i) => (
@@ -298,7 +309,7 @@ export function Grid({ range = 6, points = [], lines = [], curves = [], explore 
         ))}
       </svg>
       {!explore && [...lines, ...curves].some((l) => l.label) && (
-        <p className="text-center text-sm text-muted">{[...lines, ...curves].map((l, i) => l.label ? <span key={i} className={"mx-2 font-semibold " + (i % 2 === 0 ? "text-accent" : "text-gold")}>{l.label}</span> : null)}</p>
+        <p className="text-center text-sm text-muted">{[...lines, ...curves].map((l, i) => l.label ? <span key={i} className={"mx-2 font-semibold " + TEXTS[i % 3]}>{l.label}</span> : null)}</p>
       )}
       {explore && (
         <div className="max-w-[380px] mx-auto space-y-2">
@@ -358,11 +369,11 @@ export function Figure({ polygons = [], segments = [], arcs = [], right = [], la
         return (
           <g key={i}>
             <path d={`M${s[0]},${s[1]} A${rpx},${rpx} 0 0 ${d > 0 ? 0 : 1} ${e[0]},${e[1]}`} fill="none" className="stroke-accent" strokeWidth={2} />
-            {q.label && <text x={L[0]} y={L[1] + 5} textAnchor="middle" className={"text-[15px] font-semibold " + (q.label === "x" || q.label === "y" ? "fill-gold italic" : "fill-accent")}>{q.label}</text>}
+            {q.label && <text x={L[0]} y={L[1] + 5} textAnchor="middle" className={"text-[15px] font-semibold " + (q.label === "x" || q.label === "y" || q.label === "θ" ? "fill-gold italic" : "fill-accent")}>{q.label}</text>}
           </g>
         );
       })}
-      {labels.map((l, i) => { const [x, y] = P(l.at); return <text key={i} x={x} y={y + 5} textAnchor="middle" className={"text-[15px] font-semibold " + (/^[a-z?]$/.test(l.text) ? "fill-gold italic" : "fill-ink")}>{l.text}</text>; })}
+      {labels.map((l, i) => { const [x, y] = P(l.at); return <text key={i} x={x} y={y + 5} textAnchor="middle" className={"text-[15px] font-semibold " + (/^[a-zθ?]$/.test(l.text) ? "fill-gold italic" : "fill-ink")}>{l.text}</text>; })}
     </svg>
   );
 }
