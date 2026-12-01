@@ -36,3 +36,19 @@ export function trigTriangle(theta: number, where: "base" | "top", opp: string, 
     labels: [{ at: [A / 2, -0.6] as Pt, text: lh }, { at: [-0.8, B / 2] as Pt, text: lv }, { at: [A / 2 + 0.6, B / 2 + 0.6] as Pt, text: hyp }].filter((l) => l.text),
   };
 }
+
+/**
+ * A simple first-quadrant graph (distance–time, velocity–time) drawn with the figure widget:
+ * axes, a line through the given points, and labels for each corner point.
+ */
+export function journeyGraph(pts: Pt[], xName: string, yName: string, xMax: number, yMax: number) {
+  const sx = 8 / xMax, sy = 5 / yMax, P = (p: Pt): Pt => [p[0] * sx, p[1] * sy];
+  return {
+    kind: "figure" as const,
+    segments: [{ from: [0, 0] as Pt, to: [8.6, 0] as Pt }, { from: [0, 0] as Pt, to: [0, 5.6] as Pt },
+      ...pts.slice(1).map((p, i) => ({ from: P(pts[i]), to: P(p) }))],
+    // Axis names sit inside the frame; corner labels alternate above-left / below-right so neighbours don't collide.
+    labels: [{ at: [7.6, -0.7] as Pt, text: xName }, { at: [1.7, 6.1] as Pt, text: yName },
+      ...pts.slice(1).map((p, k) => ({ at: (k % 2 === 0 ? [P(p)[0] - 0.75, P(p)[1] + 0.45] : [P(p)[0] + 0.85, P(p)[1] - 0.5]) as Pt, text: `(${p[0]}, ${p[1]})` }))],
+  };
+}

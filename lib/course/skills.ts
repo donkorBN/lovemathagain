@@ -1,7 +1,7 @@
 // Practice generators. Every question here is built from random numbers and its answer is
 // computed, never typed in, so generated practice can't contain a wrong answer.
 import type { Question, McqOption, Pt } from "./types";
-import { at, rad, triangle, rightTriangle, trigTriangle } from "./figures";
+import { at, rad, triangle, rightTriangle, trigTriangle, journeyGraph } from "./figures";
 
 const rnd = (a: number, b: number) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)];
@@ -50,6 +50,8 @@ const def = (s: Skill) => {
   SKILLS[s.id] = { ...s, gen: (lv) => {
     const q = s.gen(lv);
     if (q.kind === "numeric" && q.mistakes) q.mistakes = q.mistakes.filter((m) => Math.abs(m.value - q.answer) > 1e-9);
+    // Two options that read the same would make a question unfair: keep the correct one, drop repeats.
+    if (q.kind === "mcq") { const seen = new Set<string>(); q.options = [...q.options].sort((a, b) => Number(!!b.correct) - Number(!!a.correct)).filter((o) => !seen.has(o.text) && !!seen.add(o.text)); q.options = shuffle(q.options); }
     return q;
   } };
 };
@@ -1530,6 +1532,358 @@ def({ id: "perimeter", name: "Perimeter", concept: "area", gen: (lv) => {
   if (form === "lshape") { const W = rnd(8, 16), H = rnd(6, 12), cw = rnd(2, W - 3), ch = rnd(2, H - 3); return { kind: "numeric", concept: "area", difficulty: lv, answer: 2 * (W + H), unit: "m", prompt: `A ${W} m by ${H} m rectangle has a ${cw} m by ${ch} m rectangle cut out of one corner. What is the perimeter of the L-shape left?`,
     mistakes: [{ value: 2 * (W + H) - 2 * (cw + ch), why: "Cutting a corner removes two edges but adds two new ones of the same lengths." }], explain: `The cut-out's two new edges replace the two removed ones exactly, so the perimeter is still $2(${W} + ${H}) = ${2 * (W + H)}$ m.` }; }
   return { kind: "numeric", concept: "area", difficulty: lv, answer: 2 * (a + b), unit: "cm", prompt: `A rectangle is ${a} cm by ${b} cm. What is its perimeter?`, mistakes: [{ value: a * b, why: "That's the area. Add all four sides." }, { value: a + b, why: "That's only two sides." }], explain: `$2(${a} + ${b}) = ${2 * (a + b)}$ cm.` };
+}});
+
+/* ---------------- Phase 3 extras: Algebra I in depth ---------------- */
+
+def({ id: "substitute", name: "Substitution", concept: "expressions", gen: (lv) => {
+  const a = lv === 1 ? rnd(1, 9) : nz(-6, 7), b = lv === 1 ? rnd(1, 9) : nz(-6, 7), form = pick(lv === 1 ? ["lin2"] : ["lin2", "sq", "frac"]);
+  if (form === "sq") { const k = rnd(2, 5), v = k * a * a - b; return { kind: "numeric", concept: "expressions", difficulty: lv, answer: v, prompt: `If $a = ${z(a)}$ and $b = ${z(b)}$, find $${k}a^2 - b$.`,
+    mistakes: [{ value: (k * a) ** 2 - b, why: `Only $a$ is squared: $${k}a^2 = ${k} \\times a^2$, not $(${k}a)^2$.` }, ...(a < 0 ? [{ value: -k * a * a - b, why: `$(${z(a)})^2 = ${a * a}$: a negative squared is positive.` }] : [])],
+    explain: `$${k} \\times ${zb(a)}^2 - ${zb(b)} = ${k} \\times ${a * a} - ${zb(b)} = ${z(v)}$.` }; }
+  if (form === "frac") { const s = a + b === 0 ? 1 : a + b, m = rnd(2, 4), top = m * s; return { kind: "numeric", concept: "expressions", difficulty: lv, answer: m, prompt: `If $p = ${top}$, $a = ${z(a)}$ and $b = ${z(s - a)}$, find $\\dfrac{p}{a + b}$.`,
+    explain: `$a + b = ${z(s)}$, so $\\frac{${top}}{${z(s)}} = ${m}$.` }; }
+  const p = rnd(2, 7), q = rnd(2, 7), v = p * a + q * b;
+  return { kind: "numeric", concept: "expressions", difficulty: lv, answer: v, prompt: `If $x = ${z(a)}$ and $y = ${z(b)}$, find $${p}x + ${q}y$.`,
+    mistakes: [{ value: p * a - q * b, why: "Check the signs as you substitute; use brackets around negatives." }].filter((m) => m.value !== v), explain: `$${p} \\times ${zb(a)} + ${q} \\times ${zb(b)} = ${z(p * a)} + ${zb(q * b)} = ${z(v)}$.` };
+}});
+
+def({ id: "words-to-expr", name: "Write expressions from words", concept: "expressions", gen: (lv) => {
+  const k = rnd(2, 9); let m = rnd(2, 9); while (m === k) m = rnd(2, 9);
+  const items: [string, string, string, string, string][] = [
+    [`${k} more than a number`, `n + ${k}`, `${k}n`, `${k} - n`, `n - ${k}`],
+    [`${k} less than a number`, `n - ${k}`, `${k} - n`, `n + ${k}`, `-${k}n`],
+    [`a number multiplied by ${k}, then increased by ${m}`, `${k}n + ${m}`, `${k}(n + ${m})`, `${k} + ${m}n`, `n + ${k + m}`],
+    [`${m} less than ${k} times a number`, `${k}n - ${m}`, `${m} - ${k}n`, `${k}(n - ${m})`, `${k} - ${m}n`],
+    [`a number added to ${k}, then the total doubled`, `2(n + ${k})`, `2n + ${k}`, `n + ${2 * k}n`, `2 + n + ${k}`],
+    [`half of a number, minus ${k}`, `\\frac{n}{2} - ${k}`, `\\frac{n - ${k}}{2}`, `2n - ${k}`, `${k} - \\frac{n}{2}`],
+    [`the square of a number, plus ${k}`, `n^2 + ${k}`, `(n + ${k})^2`, `2n + ${k}`, `${k}n^2`],
+  ];
+  const [w, right, ...wrong] = pick(items);
+  return { kind: "mcq", concept: "expressions", difficulty: lv, prompt: `Let the number be $n$. Write: **${w}**.`,
+    options: shuffle([{ text: `$${right}$`, correct: true }, ...wrong.map((t) => ({ text: `$${t}$`, why: "Read it in order, and watch which operation happens first. \"Less than\" reverses the order." }))].filter((o, i, a) => a.findIndex((p) => p.text === o.text) === i)),
+    explain: `**${w}** is $${right}$.` };
+}});
+
+def({ id: "solve-brackets", name: "Equations with brackets", concept: "equations", gen: (lv) => {
+  const x = lv === 3 ? nz(-6, 9) : rnd(1, 9), a = rnd(2, 6), b = nz(-7, 9);
+  if (lv === 3) { const c = rnd(1, a - 1 || 1), d = nz(-7, 9), rhs0 = a * (x + b) - c * (x + d); if (a === c) return SKILLS["solve-brackets"].gen(lv);
+    return { kind: "numeric", concept: "equations", difficulty: lv, answer: x, prompt: `Solve: $${a}(${expr([[1, "x"], [b, ""]])}) = ${c === 1 ? "" : c}(${expr([[1, "x"], [d, ""]])})${rhs0 ? (rhs0 > 0 ? ` + ${rhs0}` : ` - ${-rhs0}`) : ""}$`,
+      hint: "Expand both brackets, then collect the $x$ terms on one side.",
+      explain: `Expand: $${expr([[a, "x"], [a * b, ""]])} = ${expr([[c, "x"], [c * d + rhs0, ""]])}$. Collect: $${expr([[a - c, "x"]])} = ${z(c * d + rhs0 - a * b)}$, so $x = ${z(x)}$.` }; }
+  const c = a * (x + b);
+  return { kind: "numeric", concept: "equations", difficulty: lv, answer: x, prompt: `Solve: $${a}(${expr([[1, "x"], [b, ""]])}) = ${z(c)}$`,
+    mistakes: [{ value: (c - b) / a, why: `Expand fully: $${a}(${expr([[1, "x"], [b, ""]])}) = ${expr([[a, "x"], [a * b, ""]])}$. Or divide both sides by ${a} first.` }].filter((m) => Number.isFinite(m.value) && m.value !== x),
+    explain: `Divide both sides by ${a}: $${expr([[1, "x"], [b, ""]])} = ${z(c / a)}$. Then $x = ${z(x)}$.` };
+}});
+
+def({ id: "solve-fractions", name: "Equations with fractions", concept: "equations", gen: (lv) => {
+  const form = pick(lv === 1 ? ["over"] : lv === 2 ? ["over", "plus"] : ["two"]);
+  if (form === "over") { const a = rnd(2, 9), x = rnd(1, 12) * 1, b = nz(-6, 6), c = (x + b) / a; if (!Number.isInteger(c)) return SKILLS["solve-fractions"].gen(lv);
+    return { kind: "numeric", concept: "equations", difficulty: lv, answer: x, prompt: `Solve: $\\dfrac{${expr([[1, "x"], [b, ""]])}}{${a}} = ${z(c)}$`,
+      mistakes: [{ value: c - b, why: `Multiply both sides by ${a} first to clear the fraction.` }].filter((m) => m.value !== x), explain: `Multiply by ${a}: $${expr([[1, "x"], [b, ""]])} = ${z(a * c)}$, so $x = ${z(x)}$.` }; }
+  if (form === "plus") { const a = rnd(2, 6), m = rnd(1, 9), x = a * m, b = nz(-8, 8), c = m + b;
+    return { kind: "numeric", concept: "equations", difficulty: lv, answer: x, prompt: `Solve: $\\dfrac{x}{${a}} ${b > 0 ? "+" : "-"} ${Math.abs(b)} = ${z(c)}$`,
+      mistakes: [{ value: a * c - b, why: `Undo the ${b > 0 ? "+" : "-"}${Math.abs(b)} first, then multiply by ${a}.` }].filter((mm) => mm.value !== x), explain: `${b > 0 ? "Subtract" : "Add"} ${Math.abs(b)}: $\\frac{x}{${a}} = ${m}$. Multiply by ${a}: $x = ${x}$.` }; }
+  const [p, q] = pick([[2, 3], [3, 4], [2, 5], [4, 6], [3, 6], [2, 4]]), l = (p * q) / gcd(p, q), x = l * rnd(1, 6), c = x / p + x / q;
+  return { kind: "numeric", concept: "equations", difficulty: lv, answer: x, prompt: `Solve: $\\dfrac{x}{${p}} + \\dfrac{x}{${q}} = ${c}$`, hint: `Multiply every term by ${l}, the lowest common multiple of ${p} and ${q}.`,
+    explain: `Multiply by ${l}: $${l / p}x + ${l / q}x = ${c * l}$, so $${l / p + l / q}x = ${c * l}$ and $x = ${x}$.` };
+}});
+
+def({ id: "form-equation", name: "Form and solve equations", concept: "equations", gen: (lv) => {
+  const t = pick(["consec", "perim", "ages", "think"]);
+  if (t === "consec") { const k = pick([3, 2]), x = rnd(5, 60), s = k === 3 ? 3 * x + 3 : 2 * x + 1;
+    return { kind: "numeric", concept: "equations", difficulty: lv, answer: x, prompt: `${k === 3 ? "Three" : "Two"} consecutive whole numbers add up to ${s}. What is the smallest?`,
+      explain: `Call them ${k === 3 ? "$n, n + 1, n + 2$: $3n + 3" : "$n, n + 1$: $2n + 1"} = ${s}$, so $n = ${x}$.` }; }
+  if (t === "perim") { const w = rnd(3, 20), extra = rnd(2, 10), P = 2 * (w + w + extra);
+    return { kind: "numeric", concept: "equations", difficulty: lv, answer: w, unit: "cm", prompt: `A rectangle is ${extra} cm longer than it is wide. Its perimeter is ${P} cm. How wide is it?`,
+      mistakes: [{ value: w + extra, why: "That's the length." }], explain: `Width $w$, length $w + ${extra}$: $2(2w + ${extra}) = ${P}$, so $4w + ${2 * extra} = ${P}$ and $w = ${w}$.` }; }
+  if (t === "ages") { const y = rnd(4, 15), k = rnd(2, 4), sum = y + k * y;
+    return { kind: "numeric", concept: "equations", difficulty: lv, answer: y, unit: "years", prompt: `Ama's mother is ${k} times as old as Ama. Together their ages add up to ${sum}. How old is Ama?`,
+      explain: `Ama is $a$, her mother $${k}a$: $${k + 1}a = ${sum}$, so $a = ${y}$.` }; }
+  const x = rnd(2, 20), m = rnd(2, 6), b = rnd(1, 15), r = m * x - b;
+  return { kind: "numeric", concept: "equations", difficulty: lv, answer: x, prompt: `I think of a number, multiply it by ${m} and subtract ${b}. The answer is ${r}. What was my number?`,
+    explain: `$${m}n - ${b} = ${r}$, so $${m}n = ${r + b}$ and $n = ${x}$.` };
+}});
+
+def({ id: "rearrange", name: "Rearrange formulas", concept: "equations", gen: (lv) => {
+  const items: [string, string, string, string, string, string][] = [
+    ["v = u + at", "a", "a = \\dfrac{v - u}{t}", "a = \\dfrac{v + u}{t}", "a = v - u - t", "a = \\dfrac{t}{v - u}"],
+    ["v = u + at", "u", "u = v - at", "u = v + at", "u = \\dfrac{v}{at}", "u = at - v"],
+    ["P = 2l + 2w", "l", "l = \\dfrac{P - 2w}{2}", "l = \\dfrac{P}{2} - 2w", "l = P - 2w", "l = 2(P - w)"],
+    ["F = ma", "a", "a = \\dfrac{F}{m}", "a = Fm", "a = \\dfrac{m}{F}", "a = F - m"],
+    ["V = IR", "R", "R = \\dfrac{V}{I}", "R = VI", "R = \\dfrac{I}{V}", "R = V - I"],
+    ["s = \\dfrac{d}{t}", "t", "t = \\dfrac{d}{s}", "t = ds", "t = \\dfrac{s}{d}", "t = d - s"],
+    ["y = mx + c", "x", "x = \\dfrac{y - c}{m}", "x = \\dfrac{y}{m} - c", "x = m(y - c)", "x = \\dfrac{y + c}{m}"],
+    ["A = \\pi r^2", "r", "r = \\sqrt{\\dfrac{A}{\\pi}}", "r = \\dfrac{A}{2\\pi}", "r = \\sqrt{A} - \\pi", "r = \\dfrac{\\sqrt{A}}{\\pi^2}"],
+    ["E = \\tfrac{1}{2}mv^2", "v", "v = \\sqrt{\\dfrac{2E}{m}}", "v = \\dfrac{2E}{m}", "v = \\sqrt{\\dfrac{E}{2m}}", "v = 2\\sqrt{Em}"],
+    ["C = \\dfrac{5(F - 32)}{9}", "F", "F = \\dfrac{9C}{5} + 32", "F = \\dfrac{9C}{5} - 32", "F = \\dfrac{5C}{9} + 32", "F = 9C + 27"],
+  ];
+  const pool = lv === 1 ? items.slice(0, 7) : items; const [f, v, right, ...wrong] = pick(pool);
+  return { kind: "mcq", concept: "equations", difficulty: lv, prompt: `Make $${v}$ the subject of $${f}$.`,
+    options: shuffle([{ text: `$${right}$`, correct: true }, ...wrong.map((t) => ({ text: `$${t}$`, why: "Undo the operations on " + v + " in reverse order, doing the same to both sides." }))]),
+    explain: `Undo what's been done to $${v}$, in reverse order, doing the same to both sides: $${right}$.` };
+}});
+
+const sym: Record<string, string> = { "<": "<", ">": ">", "\\le": "≤", "\\ge": "≥" };
+def({ id: "ineq-integers", name: "Integers in an inequality", concept: "inequalities", gen: (lv) => {
+  const lo = rnd(-5, 3), hi = lo + rnd(2, 5), ls = pick(["<", "\\le"]), hs = pick(["<", "\\le"]);
+  const ints: number[] = []; for (let i = lo; i <= hi; i++) if ((ls === "<" ? i > lo : i >= lo) && (hs === "<" ? i < hi : i <= hi)) ints.push(i);
+  const show = (xs: number[]) => `$${xs.map(z).join(",\\ ")}$`;
+  const all: number[] = []; for (let i = lo; i <= hi; i++) all.push(i);
+  const inner = all.slice(1, -1);
+  return { kind: "mcq", concept: "inequalities", difficulty: lv, prompt: `Which integers satisfy $${z(lo)} ${ls} x ${hs} ${z(hi)}$?`,
+    options: shuffle([{ text: show(ints), correct: true }, ...[all, inner, all.slice(0, -1), all.slice(1)].filter((xs) => xs.join() !== ints.join() && xs.length).slice(0, 3).map((xs) => ({ text: show(xs), why: "$<$ leaves the end number out; $\\le$ includes it." }))].filter((o, i, a) => a.findIndex((p) => p.text === o.text) === i)),
+    explain: `$${ls === "<" ? "<" : "\\le"}$ ${ls === "<" ? "excludes" : "includes"} ${lo}; $${hs === "<" ? "<" : "\\le"}$ ${hs === "<" ? "excludes" : "includes"} ${hi}. So ${show(ints)}.` };
+}});
+
+def({ id: "compound-ineq", name: "Compound inequalities", concept: "inequalities", gen: (lv) => {
+  const a = rnd(2, 5), b = nz(-6, 6), lo = rnd(-4, 2), hi = lo + rnd(2, 6);
+  const L = a * lo + b, H = a * hi + b;
+  return { kind: "mcq", concept: "inequalities", difficulty: lv, prompt: `Solve $${z(L)} < ${expr([[a, "x"], [b, ""]])} \\le ${z(H)}$`,
+    options: shuffle([{ text: `$${z(lo)} < x \\le ${z(hi)}$`, correct: true }, { text: `$${z(L)} < x \\le ${z(H)}$`, why: "Do the same operations to **all three** parts, not just the middle." }, { text: `$${z(lo)} \\le x < ${z(hi)}$`, why: "Keep each sign where it was: the operations here don't flip anything." }].filter((o, i, ar) => ar.findIndex((p) => p.text === o.text) === i)),
+    explain: `Do the same to all three parts. ${b > 0 ? "Subtract" : "Add"} ${Math.abs(b)}: $${z(L - b)} < ${a}x \\le ${z(H - b)}$. Divide by ${a}: $${z(lo)} < x \\le ${z(hi)}$.` };
+}});
+
+def({ id: "ineq-word", name: "Inequality word problems", concept: "inequalities", gen: (lv) => {
+  const t = pick(["taxi", "books", "data"]);
+  if (t === "taxi") { const start = rnd(3, 10), per = rnd(2, 5), budget = rnd(30, 90), mx = Math.floor((budget - start) / per);
+    return { kind: "numeric", concept: "inequalities", difficulty: lv, answer: mx, unit: "km", prompt: `A taxi charges GH₵ ${start} plus GH₵ ${per} per km. You have GH₵ ${budget}. What is the greatest whole number of km you can travel?`,
+      mistakes: [{ value: mx + 1, why: "That would cost more than you have: round **down**." }], explain: `$${start} + ${per}k \\le ${budget}$, so $k \\le ${((budget - start) / per).toFixed(2).replace(/\.00$/, "")}$. Greatest whole number: ${mx}.` }; }
+  if (t === "books") { const price = rnd(12, 40), money = rnd(100, 400), mx = Math.floor(money / price);
+    return { kind: "numeric", concept: "inequalities", difficulty: lv, answer: mx, prompt: `Books cost GH₵ ${price} each. What is the most books you can buy with GH₵ ${money}?`, explain: `$${price}b \\le ${money}$, so $b \\le ${(money / price).toFixed(2)}$: at most ${mx} books.` }; }
+  const pass = rnd(40, 60), have = rnd(10, pass - 5), per = rnd(3, 8), need = Math.ceil((pass - have) / per);
+  return { kind: "numeric", concept: "inequalities", difficulty: lv, answer: need, prompt: `Kofi has ${have} points and needs at least ${pass} to pass. Each task earns ${per} points. What is the fewest tasks he needs?`,
+    mistakes: [{ value: need - 1, why: "That leaves him short: round **up**." }].filter((m) => m.value >= 0), explain: `$${have} + ${per}t \\ge ${pass}$, so $t \\ge ${((pass - have) / per).toFixed(2).replace(/\.00$/, "")}$: at least ${need}.` };
+}});
+
+def({ id: "graph-to-equation", name: "Match a line to its equation", concept: "straight-lines", gen: (lv) => {
+  const m = nz(-3, 3), c = rnd(-4, 4); if (m === c) return SKILLS["graph-to-equation"].gen(lv);
+  const L = (mm: number, cc: number) => `$y = ${expr([[mm, "x"], [cc, ""]])}$`;
+  return { kind: "mcq", concept: "straight-lines", difficulty: lv, prompt: "Which equation is this line?", widget: { kind: "grid", range: 6, lines: [{ m, c }] },
+    options: shuffle([{ text: L(m, c), correct: true }, ...(c !== 0 ? [{ text: L(c, m), why: "The gradient multiplies $x$; the intercept stands alone. Check where it crosses the $y$-axis." }] : []), { text: L(-m, c), why: m > 0 ? "The line goes **up** left to right, so the gradient is positive." : "The line goes **down** left to right, so the gradient is negative." }, { text: L(m, -c || 1), why: "Check where it crosses the $y$-axis." }].filter((o, i, a) => a.findIndex((p) => p.text === o.text) === i)),
+    explain: `It crosses the $y$-axis at ${c} and goes ${m > 0 ? "up" : "down"} ${Math.abs(m)} for every 1 across: ${L(m, c)}.` };
+}});
+
+def({ id: "intercepts", name: "Intercepts", concept: "straight-lines", gen: (lv) => {
+  const xi = nz(-6, 8), yi = nz(-6, 8), a = yi, b = xi, c = xi * yi, g = gcd(Math.abs(a), gcd(Math.abs(b), Math.abs(c))), A = a / g, Bc = b / g, C = c / g;
+  const ask = pick(["x", "y"]);
+  return { kind: "numeric", concept: "straight-lines", difficulty: lv, answer: ask === "x" ? xi : yi, prompt: `Where does $${expr([[A, "x"], [Bc, "y"]])} = ${z(C)}$ cross the **${ask}-axis**? Give the ${ask}-value.`,
+    mistakes: [{ value: ask === "x" ? yi : xi, why: `On the ${ask}-axis, the other coordinate is 0. Set ${ask === "x" ? "$y = 0$" : "$x = 0$"}.` }].filter((m) => m.value !== (ask === "x" ? xi : yi)),
+    explain: ask === "x" ? `Set $y = 0$: $${expr([[A, "x"]])} = ${z(C)}$, so $x = ${z(xi)}$.` : `Set $x = 0$: $${expr([[Bc, "y"]])} = ${z(C)}$, so $y = ${z(yi)}$.` };
+}});
+
+def({ id: "line-through-points", name: "Line through two points", concept: "straight-lines", gen: (lv) => {
+  const m = nz(-3, 3), c = rnd(-5, 5), x1 = rnd(-3, 1), x2 = x1 + rnd(1, 3), y1 = m * x1 + c, y2 = m * x2 + c;
+  const L = (mm: number, cc: number) => `$y = ${expr([[mm, "x"], [cc, ""]])}$`;
+  return { kind: "mcq", concept: "straight-lines", difficulty: lv, prompt: `Find the equation of the line through $(${z(x1)}, ${z(y1)})$ and $(${z(x2)}, ${z(y2)})$.`,
+    options: shuffle([{ text: L(m, c), correct: true }, { text: L(m, y1), why: `$c$ is where $x = 0$, not the first point's $y$. Substitute a point into $y = ${m}x + c$.` }, { text: L(-m, c + 2 * m * x1), why: "Gradient is change in $y$ over change in $x$, in the same order." }, ...(m !== 0 ? [{ text: L(+(1 / m).toFixed(2), c), why: "Rise over run, not run over rise." }] : [])].filter((o, i, a) => a.findIndex((p) => p.text === o.text) === i).slice(0, 4)),
+    explain: `Gradient $= \\frac{${z(y2)} - ${zb(y1)}}{${z(x2)} - ${zb(x1)}} = ${z(m)}$. Substitute $(${z(x1)}, ${z(y1)})$: $${z(y1)} = ${z(m)} \\times ${zb(x1)} + c$, so $c = ${z(c)}$.` };
+}});
+
+def({ id: "perpendicular", name: "Parallel and perpendicular", concept: "gradient", gen: (lv) => {
+  const m = pick([2, 3, 4, -2, -3, 0.5, -0.5, 1, -1]), c = rnd(-5, 5), perp = Math.random() < 0.6;
+  const mf: [number, number] = Number.isInteger(m) ? [m, 1] : [m * 2, 2], pf: [number, number] = [-mf[1], mf[0]];
+  if (!perp) return fracMcq("gradient", lv, `What is the gradient of any line **parallel** to $y = ${expr([[m, "x"], [c, ""]])}$?`.replace("0.5x", "\\frac{1}{2}x"), mf, [{ v: pf, why: "That's perpendicular. Parallel lines have the **same** gradient." }, { v: [c || 1, 1], why: "That's the intercept." }, { v: [-mf[0], mf[1]], why: "Parallel lines have exactly the same gradient." }], "Parallel lines have equal gradients.", false);
+  return fracMcq("gradient", lv, `What is the gradient of a line **perpendicular** to $y = ${expr([[m, "x"], [c, ""]])}$?`.replace("0.5x", "\\frac{1}{2}x"), pf, [{ v: mf, why: "That's parallel. Perpendicular gradients multiply to $-1$." }, { v: [-mf[0], mf[1]], why: "Flip the fraction as well as changing the sign." }, { v: [mf[1], mf[0]], why: "Change the sign as well as flipping." }],
+    `Perpendicular gradients multiply to $-1$: the negative reciprocal of $${fx(mf[0], mf[1], false)}$ is $${fx(pf[0], pf[1], false)}$.`, false);
+}});
+
+def({ id: "distance-time", name: "Distance–time graphs", concept: "gradient", gen: (lv) => {
+  const s1 = pick([20, 30, 40, 60]), t1 = pick([1, 2]), rest = pick([0.5, 1]), s2 = pick([20, 30, 40, 60]), t2 = pick([1, 2]);
+  const d1 = s1 * t1, pts: Pt[] = [[0, 0], [t1, d1], [t1 + rest, d1], [t1 + rest + t2, d1 + s2 * t2]], ask = pick(["leg1", "leg2", "rest", "avg"]);
+  const total = d1 + s2 * t2, T = t1 + rest + t2;
+  const widget = journeyGraph(pts, "time (h)", "distance (km)", T, total);
+  if (ask === "rest") return { kind: "numeric", concept: "gradient", difficulty: lv, answer: rest * 60, unit: "minutes", widget, prompt: "This graph shows a journey. For how long did the traveller stop?", explain: `The flat part (no distance gained) runs from ${t1} h to ${t1 + rest} h: ${rest * 60} minutes.` };
+  if (ask === "avg") return { kind: "numeric", concept: "gradient", difficulty: lv, answer: +(total / T).toFixed(2), tolerance: 0.01, unit: "km/h", widget, prompt: "What is the average speed for the whole journey, stops included? (2 d.p. if needed)",
+    explain: `Total distance over total time: $\\frac{${total}}{${T}} \\approx ${+(total / T).toFixed(2)}$ km/h.` };
+  const leg = ask === "leg1" ? 1 : 2, sp = leg === 1 ? s1 : s2;
+  return { kind: "numeric", concept: "gradient", difficulty: lv, answer: sp, unit: "km/h", widget, prompt: `This graph shows a journey. What was the speed on the ${leg === 1 ? "first" : "last"} part?`,
+    mistakes: [{ value: leg === 1 ? d1 : total, why: "That's a distance. Speed is the **gradient**: distance gained ÷ time taken." }],
+    explain: `Gradient = speed: $\\frac{${leg === 1 ? d1 : s2 * t2}}{${leg === 1 ? t1 : t2}} = ${sp}$ km/h.` };
+}});
+
+def({ id: "velocity-time", name: "Velocity–time graphs", concept: "gradient", gen: (lv) => {
+  const v = pick([10, 12, 15, 20, 24, 30]), ta = pick([2, 3, 4, 5, 6].filter((t) => v % t === 0) || [2]), tc = pick([4, 5, 6, 8, 10]);
+  const pts: Pt[] = [[0, 0], [ta, v], [ta + tc, v]], ask = pick(lv === 1 ? ["acc"] : ["acc", "dist"]);
+  const widget = journeyGraph(pts, "time (s)", "velocity (m/s)", ta + tc, v);
+  if (ask === "acc") return { kind: "numeric", concept: "gradient", difficulty: lv, answer: v / ta, unit: "m/s²", widget, prompt: "A car speeds up, then travels at a steady speed. What is its acceleration in the first part?",
+    mistakes: [{ value: v * ta, why: "Acceleration is the **gradient**: change in velocity ÷ time." }], explain: `Gradient $= \\frac{${v}}{${ta}} = ${v / ta}$ m/s².` };
+  const dist = (ta * v) / 2 + tc * v;
+  return { kind: "numeric", concept: "gradient", difficulty: lv, answer: dist, unit: "m", widget, prompt: "How far does the car travel in total? (Distance is the area under the graph.)",
+    mistakes: [{ value: (ta + tc) * v, why: "The first part is a triangle: half base × height." }], explain: `Triangle $\\frac{1}{2} \\times ${ta} \\times ${v} = ${(ta * v) / 2}$, plus rectangle $${tc} \\times ${v} = ${tc * v}$. Total ${dist} m.` };
+}});
+
+/* polynomials */
+const poly = (cs: number[]) => expr(cs.map((c, i) => [c, i === cs.length - 1 ? "" : i === cs.length - 2 ? "x" : `x^${cs.length - 1 - i}`] as [number, string]));
+def({ id: "poly-vocab", name: "Polynomial vocabulary", concept: "polynomials", gen: (lv) => {
+  const deg = rnd(2, 4), cs = [nz(-7, 7), ...Array.from({ length: deg }, () => rnd(-9, 9))]; cs[cs.length - 1] = nz(-9, 9);
+  const terms = [...cs.map((c, i) => ({ c, p: deg - i }))].sort(() => Math.random() - 0.5), shown = expr(terms.map(({ c, p }) => [c, p === 0 ? "" : p === 1 ? "x" : `x^${p}`] as [number, string]));
+  const ask = pick(["degree", "leading", "constant"]);
+  const ans = ask === "degree" ? deg : ask === "leading" ? cs[0] : cs[cs.length - 1];
+  return { kind: "numeric", concept: "polynomials", difficulty: lv, answer: ans, prompt: `For $${shown}$, what is the **${ask === "degree" ? "degree" : ask === "leading" ? "leading coefficient" : "constant term"}**?`,
+    mistakes: ask === "leading" ? [{ value: terms[0].c, why: "The leading coefficient belongs to the **highest** power, wherever it's written." }].filter((m) => m.value !== ans) : ask === "degree" ? [{ value: terms.length, why: "Degree is the highest power, not the number of terms." }].filter((m) => m.value !== ans) : [],
+    explain: `In order: $${poly(cs)}$. Degree ${deg}, leading coefficient ${z(cs[0])}, constant term ${z(cs[cs.length - 1])}.` };
+}});
+def({ id: "poly-add", name: "Add and subtract polynomials", concept: "polynomials", gen: (lv) => {
+  const p = [rnd(1, 6), nz(-8, 8), nz(-9, 9)], q = [nz(-5, 5), nz(-8, 8), nz(-9, 9)], sub = Math.random() < 0.5;
+  const r = p.map((v, i) => (sub ? v - q[i] : v + q[i])), wrong = p.map((v, i) => (sub ? v - q[i] * (i === 0 ? 1 : -1) : v + q[i]));
+  if (r[0] === 0) return SKILLS["poly-add"].gen(lv);
+  return { kind: "mcq", concept: "polynomials", difficulty: lv, prompt: `Simplify $(${poly(p)}) ${sub ? "-" : "+"} (${poly(q)})$`,
+    options: shuffle([{ text: `$${poly(r)}$`, correct: true }, ...(sub ? [{ text: `$${poly(wrong)}$`, why: "The minus sign applies to **every** term in the second bracket." }] : []), { text: `$${poly(r.map((v, i) => (i === 2 ? v + 1 : v)))}$`, why: "Check the constants." }, { text: `$${poly([r[0], r[1] + r[2], 0])}$`, why: "Only like terms combine: the $x$ terms and the numbers stay separate." }].filter((o, i, a) => a.findIndex((x) => x.text === o.text) === i)),
+    explain: `Collect like terms${sub ? ", changing every sign in the second bracket" : ""}: $${poly(r)}$.` };
+}});
+def({ id: "special-product", name: "Special products", concept: "quadratics", gen: (lv) => {
+  const a = rnd(1, 9), k = lv === 1 ? 1 : rnd(1, 3), form = pick(["plus", "minus", "dots"]), kx = k === 1 ? "x" : `${k}x`;
+  if (form === "dots") return { kind: "mcq", concept: "quadratics", difficulty: lv, prompt: `Expand $(${kx} + ${a})(${kx} - ${a})$`,
+    options: shuffle([{ text: `$${expr([[k * k, "x^2"], [-a * a, ""]])}$`, correct: true }, { text: `$${expr([[k * k, "x^2"], [a * a, ""]])}$`, why: `$+${a} \\times -${a} = -${a * a}$.` }, { text: `$${expr([[k * k, "x^2"], [2 * k * a, "x"], [-a * a, ""]])}$`, why: "The middle terms cancel: $+" + k * a + "x - " + k * a + "x = 0$." }]),
+    explain: `Difference of two squares: $(A + B)(A - B) = A^2 - B^2 = ${expr([[k * k, "x^2"], [-a * a, ""]])}$.` };
+  const s = form === "plus" ? 1 : -1;
+  return { kind: "mcq", concept: "quadratics", difficulty: lv, prompt: `Expand $(${kx} ${s > 0 ? "+" : "-"} ${a})^2$`,
+    options: shuffle([{ text: `$${expr([[k * k, "x^2"], [2 * s * k * a, "x"], [a * a, ""]])}$`, correct: true }, { text: `$${expr([[k * k, "x^2"], [a * a, ""]])}$`, why: "You've missed the middle term. $(A + B)^2 = A^2 + 2AB + B^2$." }, { text: `$${expr([[k * k, "x^2"], [s * k * a, "x"], [a * a, ""]])}$`, why: "The middle term is **twice** the product." }, { text: `$${expr([[k * k, "x^2"], [2 * s * k * a, "x"], [-a * a, ""]])}$`, why: `$(${s > 0 ? "+" : "-"}${a})^2 = +${a * a}$.` }].filter((o, i, ar) => ar.findIndex((p) => p.text === o.text) === i)),
+    explain: `$(A ${s > 0 ? "+" : "-"} B)^2 = A^2 ${s > 0 ? "+" : "-"} 2AB + B^2$: $${expr([[k * k, "x^2"], [2 * s * k * a, "x"], [a * a, ""]])}$.` };
+}});
+def({ id: "expand-cubic", name: "Multiply longer polynomials", concept: "polynomials", gen: (lv) => {
+  const a = nz(-5, 5), b = nz(-5, 5), c = nz(-6, 6); // (x + a)(x^2 + bx + c)
+  const r = [1, b + a, c + a * b, a * c];
+  return { kind: "mcq", concept: "polynomials", difficulty: lv, prompt: `Expand $(${expr([[1, "x"], [a, ""]])})(${expr([[1, "x^2"], [b, "x"], [c, ""]])})$`,
+    options: shuffle([{ text: `$${poly(r)}$`, correct: true }, { text: `$${poly([1, b, c, a * c])}$`, why: `Multiply $${z(a)}$ by **every** term in the second bracket, and add like terms.` }, { text: `$${poly([1, b + a, c, a * c])}$`, why: "The $x$ terms come from two products: $x \\times " + c + "$ and $" + z(a) + " \\times " + b + "x$." }].filter((o, i, ar) => ar.findIndex((p) => p.text === o.text) === i)),
+    explain: `$x(${expr([[1, "x^2"], [b, "x"], [c, ""]])}) + ${zb(a)}(${expr([[1, "x^2"], [b, "x"], [c, ""]])})$, then collect: $${poly(r)}$.` };
+}});
+def({ id: "factorise-ax2", name: "Factorise ax² + bx + c", concept: "factorising", gen: (lv) => {
+  const p = pick([2, 3, 5]), r = 1, q = nz(-6, 6), s = nz(-6, 6); // (px + q)(x + s)
+  if (gcd(p, Math.abs(q)) !== 1) return SKILLS["factorise-ax2"].gen(lv);
+  const A = p * r, B = p * s + q * r, C = q * s, f = (u: number, v: number) => `(${expr([[u, "x"], [v, ""]])})`;
+  return { kind: "mcq", concept: "factorising", difficulty: lv, prompt: `Factorise $${poly([A, B, C])}$`,
+    options: shuffle([{ text: `$${f(p, q)}${f(1, s)}$`, correct: true }, { text: `$${f(p, s)}${f(1, q)}$`, why: `Expand to check: that gives $${poly([A, p * q + s, C])}$.` }, { text: `$${f(p, -q)}${f(1, -s)}$`, why: "Check the signs: expand it." }].filter((o, i, ar) => ar.findIndex((x) => x.text === o.text) === i && !(i > 0 && o.text === ar[0].text))),
+    explain: `Check by expanding: $${f(p, q)}${f(1, s)} = ${poly([A, B, C])}$ ✓. (Method: find two numbers that multiply to $${A} \\times ${z(C)} = ${z(A * C)}$ and add to ${z(B)}, then split the middle term.)` };
+}});
+def({ id: "factorise-dots", name: "Difference of two squares", concept: "factorising", gen: (lv) => {
+  const a = rnd(1, 12), k = lv === 1 ? 1 : rnd(1, 5), kx = k === 1 ? "x" : `${k}x`;
+  return { kind: "mcq", concept: "factorising", difficulty: lv, prompt: `Factorise $${expr([[k * k, "x^2"], [-a * a, ""]])}$`,
+    options: shuffle([{ text: `$(${kx} + ${a})(${kx} - ${a})$`, correct: true }, { text: `$(${kx} - ${a})^2$`, why: `That expands to $${expr([[k * k, "x^2"], [-2 * k * a, "x"], [a * a, ""]])}$.` }, { text: `$(${kx} + ${a})^2$`, why: "That has a middle term and $+" + a * a + "$." }, ...(k > 1 ? [{ text: `$(${k * k}x + ${a})(x - ${a})$`, why: "Both terms are squares: $" + k * k + "x^2 = (" + kx + ")^2$." }] : [])]),
+    explain: `$A^2 - B^2 = (A + B)(A - B)$ with $A = ${kx}$ and $B = ${a}$.` };
+}});
+def({ id: "algebraic-fraction", name: "Simplify algebraic fractions", concept: "factorising", gen: (lv) => {
+  const a = nz(-6, 6), b = nz(-6, 6); if (a === b) return SKILLS["algebraic-fraction"].gen(lv);
+  const fac2 = (r: number) => `(${expr([[1, "x"], [r, ""]])})`;
+  if (Math.random() < 0.5) return { kind: "mcq", concept: "factorising", difficulty: lv, prompt: `Simplify $\\dfrac{${poly([1, a + b, a * b])}}{${expr([[1, "x"], [a, ""]])}}$`,
+    options: shuffle([{ text: `$${expr([[1, "x"], [b, ""]])}$`, correct: true }, { text: `$${expr([[1, "x"], [a, ""]])}$`, why: `That's the factor that cancels. Factorise the top: $${fac2(a)}${fac2(b)}$, and what's left is the other bracket.` },
+      { text: `$${expr([[1, "x"], [a + b, ""]])}$`, why: "You can only cancel whole **factors**, not single terms. Factorise the top first." }].filter((o, i, ar) => ar.findIndex((x) => x.text === o.text) === i)),
+    explain: `Factorise: $\\frac{${fac2(a)}${fac2(b)}}{${fac2(a)}}$. Cancel $${fac2(a)}$: $${expr([[1, "x"], [b, ""]])}$.` };
+  const A = Math.abs(a);
+  return { kind: "mcq", concept: "factorising", difficulty: lv, prompt: `Simplify $\\dfrac{x^2 - ${A * A}}{x + ${A}}$`,
+    options: shuffle([{ text: `$x - ${A}$`, correct: true }, { text: `$x + ${A}$`, why: `$x^2 - ${A * A} = (x + ${A})(x - ${A})$. Cancel the $(x + ${A})$.` }, { text: `$x - ${A * A}$`, why: "Factorise first: you can't cancel the $x$ in $x^2$ with the $x$ on the bottom." }].filter((o, i, a) => a.findIndex((p) => p.text === o.text) === i)),
+    explain: `$\\frac{(x + ${A})(x - ${A})}{x + ${A}} = x - ${A}$.` };
+}});
+
+/* quadratic equations */
+def({ id: "sqrt-method", name: "Square root method", concept: "quadratics", gen: (lv) => {
+  const k = rnd(1, 9), h = lv === 1 ? 0 : nz(-6, 6), r1 = -h - k, r2 = -h + k, sol = (u: number, v: number) => `$x = ${z(Math.min(u, v))}$ or $x = ${z(Math.max(u, v))}$`;
+  const left = h === 0 ? "x^2" : `(${expr([[1, "x"], [h, ""]])})^2`;
+  return { kind: "mcq", concept: "quadratics", difficulty: lv, prompt: `Solve $${left} = ${k * k}$`,
+    options: shuffle([{ text: sol(r1, r2), correct: true }, { text: h === 0 ? `$x = ${k}$` : sol(h - k, h + k), why: h === 0 ? `Don't forget the negative root: $(-${k})^2 = ${k * k}$ too.` : `$x ${h > 0 ? "+" : "-"} ${Math.abs(h)} = \\pm ${k}$, so ${h > 0 ? "subtract" : "add"} ${Math.abs(h)}.` }, { text: h === 0 ? `$x = ${k * k / 2}$` : `$x = ${z(r2)}$`, why: h === 0 ? "Undo a square with a square root, not by halving." : "There are two solutions: $+$ and $-$." }].filter((o, i, a) => a.findIndex((p) => p.text === o.text) === i)),
+    explain: `Square root both sides, remembering $\\pm$: ${h === 0 ? "" : `$${expr([[1, "x"], [h, ""]])} = \\pm ${k}$, so `}${sol(r1, r2)}.` };
+}});
+def({ id: "complete-square", name: "Completing the square", concept: "quadratics", gen: (lv) => {
+  const h = nz(-6, 6), k = rnd(-12, 12), b = 2 * h, c = h * h + k;
+  const form = (H: number, K: number) => `$(${expr([[1, "x"], [H, ""]])})^2 ${K === 0 ? "" : K > 0 ? `+ ${K}` : `- ${-K}`}$`;
+  return { kind: "mcq", concept: "quadratics", difficulty: lv, prompt: `Write $${poly([1, b, c])}$ in the form $(x + p)^2 + q$.`,
+    options: shuffle([{ text: form(h, k), correct: true }, { text: form(b, c - b * b), why: "Halve the $x$ coefficient: $p = " + z(h) + "$." }, { text: form(h, c + h * h), why: `Subtract $p^2 = ${h * h}$, don't add it.` }, { text: form(-h, k), why: "Keep the sign of the $x$ coefficient." }].filter((o, i, a) => a.findIndex((p) => p.text === o.text) === i)),
+    explain: `Halve ${z(b)} to get ${z(h)}: $(${expr([[1, "x"], [h, ""]])})^2 = ${poly([1, b, h * h])}$. Adjust the constant: $${c} - ${h * h} = ${z(k)}$.` };
+}});
+def({ id: "quadratic-formula", name: "The quadratic formula", concept: "quadratics", gen: (lv) => {
+  const a = lv === 1 ? 1 : rnd(1, 3), b = nz(-9, 9), c = nz(-9, 9), D = b * b - 4 * a * c;
+  if (D <= 0 || Number.isInteger(Math.sqrt(D))) return SKILLS["quadratic-formula"].gen(lv);
+  const r = (-b + Math.sqrt(D)) / (2 * a), s = (-b - Math.sqrt(D)) / (2 * a), big = Math.max(r, s), ans = Math.round(big * 100) / 100;
+  return { kind: "numeric", concept: "quadratics", difficulty: lv, answer: ans, tolerance: 0.006, prompt: `Solve $${poly([a, b, c])} = 0$. Give the **larger** solution to 2 decimal places.`,
+    mistakes: [{ value: Math.round(((b + Math.sqrt(D)) / (2 * a)) * 100) / 100, why: "The formula starts with $-b$." }, { value: Math.round((-b + Math.sqrt(D)) * 100) / 100, why: "Divide the whole top by $2a$." }].filter((m) => Math.abs(m.value - ans) > 0.01),
+    explain: `$x = \\dfrac{-b \\pm \\sqrt{b^2 - 4ac}}{2a} = \\dfrac{${z(-b)} \\pm \\sqrt{${D}}}{${2 * a}}$. Larger: $\\approx ${ans}$.` };
+}});
+def({ id: "discriminant", name: "The discriminant", concept: "quadratics", gen: (lv) => {
+  const a = rnd(1, 3), b = nz(-8, 8), kind = pick(["two", "one", "none"]);
+  let c: number; if (kind === "one") { if ((b * b) % (4 * a)) return SKILLS.discriminant.gen(lv); c = (b * b) / (4 * a); } else if (kind === "two") c = rnd(-9, Math.floor((b * b) / (4 * a)) - 1 || -1); else c = Math.floor((b * b) / (4 * a)) + rnd(1, 6);
+  const D = b * b - 4 * a * c, n2 = D > 0 ? 2 : D === 0 ? 1 : 0;
+  return { kind: "mcq", concept: "quadratics", difficulty: lv, prompt: `How many real solutions does $${poly([a, b, c])} = 0$ have?`,
+    options: [0, 1, 2].map((k) => ({ text: `${k}`, correct: k === n2, why: k === n2 ? undefined : `Work out $b^2 - 4ac = ${b * b} - ${4 * a * c} = ${D}$.` })),
+    explain: `$b^2 - 4ac = ${D}$. ${D > 0 ? "Positive: two solutions." : D === 0 ? "Zero: one (repeated) solution." : "Negative: no real solutions."}` };
+}});
+def({ id: "turning-point", name: "Turning points", concept: "quadratics", gen: (lv) => {
+  const h = nz(-5, 5), k = rnd(-8, 8), vertexForm = Math.random() < 0.5;
+  const P = (x: number, y: number) => `$(${z(x)}, ${z(y)})$`;
+  if (vertexForm) return { kind: "mcq", concept: "quadratics", difficulty: lv, prompt: `What is the turning point of $y = (${expr([[1, "x"], [-h, ""]])})^2 ${k === 0 ? "" : k > 0 ? `+ ${k}` : `- ${-k}`}$?`,
+    options: shuffle([{ text: P(h, k), correct: true }, { text: P(-h, k), why: "The bracket is zero when $x = " + z(h) + "$: the sign flips." }, { text: P(k, h), why: "$x$ comes from the bracket, $y$ from the number added." }].filter((o, i, a) => a.findIndex((p) => p.text === o.text) === i)),
+    explain: `$(x - p)^2 + q$ has its turning point at $(p, q)$, here ${P(h, k)}. The square is never negative, so the minimum is when the bracket is 0.` };
+  const b = -2 * h, c = h * h + k;
+  return { kind: "numeric", concept: "quadratics", difficulty: lv, answer: h, prompt: `What is the $x$-coordinate of the turning point of $y = ${poly([1, b, c])}$?`,
+    mistakes: [{ value: -h, why: "Use $x = -\\frac{b}{2a}$: mind the sign." }, { value: b, why: "Halve it: $x = -\\frac{b}{2a}$." }].filter((m) => m.value !== h),
+    explain: `$x = -\\frac{b}{2a} = -\\frac{${z(b)}}{2} = ${z(h)}$.`, widget: { kind: "grid", range: 10, curves: [{ a: 1, b, c }] } };
+}});
+def({ id: "projectile", name: "Projectile problems", concept: "quadratics", gen: (lv) => {
+  const T = pick([2, 4, 6]), u = 5 * T, ask = pick(["land", "top", "maxh"]); // h = ut - 5t² = 5t(T - t)
+  if (ask === "land") return { kind: "numeric", concept: "quadratics", difficulty: lv, answer: T, unit: "s", prompt: `A ball is kicked straight up. Its height after $t$ seconds is $h = ${u}t - 5t^2$ metres. When does it land?`,
+    mistakes: [{ value: 0, why: "$t = 0$ is the moment it's kicked. Take the other solution." }, { value: T / 2, why: "That's when it's highest. It lands when $h = 0$ again." }],
+    explain: `$${u}t - 5t^2 = 0$, so $5t(${T} - t) = 0$: $t = 0$ (kick) or $t = ${T}$ (lands).` };
+  if (ask === "top") return { kind: "numeric", concept: "quadratics", difficulty: lv, answer: T / 2, unit: "s", prompt: `A ball's height is $h = ${u}t - 5t^2$ metres. After how many seconds is it highest?`, explain: `The parabola is symmetrical: halfway between the roots $t = 0$ and $t = ${T}$, so $t = ${T / 2}$.` };
+  return { kind: "numeric", concept: "quadratics", difficulty: lv, answer: 5 * (T / 2) * (T / 2), unit: "m", prompt: `A ball's height is $h = ${u}t - 5t^2$ metres. What is its greatest height?`,
+    explain: `Highest at $t = ${T / 2}$ (halfway between the roots 0 and ${T}): $h = ${u} \\times ${T / 2} - 5 \\times ${(T / 2) ** 2} = ${5 * (T / 2) * (T / 2)}$ m.` };
+}});
+
+/* functions first look */
+def({ id: "is-function", name: "What is a function?", concept: "functions", gen: (lv) => {
+  const xs = shuffle([1, 2, 3, 4, 5]).slice(0, 4), yes = Math.random() < 0.5, ys = xs.map(() => rnd(0, 9));
+  const pairs = xs.map((x, i) => [x, ys[i]] as [number, number]); if (!yes) pairs.push([xs[0], (ys[0] + rnd(1, 8)) % 10]);
+  return { kind: "mcq", concept: "functions", difficulty: lv, prompt: `Is this rule a function? $${shuffle(pairs).map(([a, b]) => `${a} \\to ${b}`).join(",\\ ")}$`,
+    options: [{ text: "Yes", correct: yes, why: yes ? undefined : `Input ${xs[0]} goes to two different outputs.` }, { text: "No", correct: !yes, why: !yes ? undefined : "Every input has exactly one output. Two inputs sharing an output is fine." }],
+    explain: yes ? "Each input appears once, with one output: it's a function." : `Input ${xs[0]} has two outputs, so it isn't a function.` };
+}});
+def({ id: "domain-range", name: "Domain and range", concept: "functions", gen: (lv) => {
+  const a = nz(-6, 6), form = pick(["recip", "sqrt", "square"]);
+  if (form === "recip") return { kind: "mcq", concept: "functions", difficulty: lv, prompt: `What is the domain of $f(x) = \\dfrac{1}{${expr([[1, "x"], [-a, ""]])}}$?`,
+    options: shuffle([{ text: `All real $x$ except $x = ${z(a)}$`, correct: true }, { text: `All real $x$ except $x = ${z(-a)}$`, why: "Find the $x$ that makes the bottom zero." }, { text: "All real numbers", why: "You can't divide by zero." }]), explain: `The bottom is zero when $x = ${z(a)}$, so that value is excluded.` };
+  if (form === "sqrt") return { kind: "mcq", concept: "functions", difficulty: lv, prompt: `What is the domain of $f(x) = \\sqrt{${expr([[1, "x"], [-a, ""]])}}$?`,
+    options: shuffle([{ text: `$x \\ge ${z(a)}$`, correct: true }, { text: `$x \\ge ${z(-a)}$`, why: "Solve $" + expr([[1, "x"], [-a, ""]]) + " \\ge 0$." }, { text: `$x > ${z(a)}$`, why: "$\\sqrt{0} = 0$ is fine, so include the endpoint." }]), explain: `You can't square-root a negative: $${expr([[1, "x"], [-a, ""]])} \\ge 0$, so $x \\ge ${z(a)}$.` };
+  return { kind: "mcq", concept: "functions", difficulty: lv, prompt: `What is the range of $f(x) = ${expr([[1, "x^2"], [a, ""]])}$?`,
+    options: shuffle([{ text: `$f(x) \\ge ${z(a)}$`, correct: true }, { text: "All real numbers", why: "$x^2$ is never negative, so the output has a minimum." }, { text: `$f(x) \\ge 0$`, why: `The smallest $x^2$ can be is 0, so the smallest output is $0 ${a > 0 ? "+" : "-"} ${Math.abs(a)}$.` }]), explain: `$x^2 \\ge 0$, so $f(x) \\ge ${z(a)}$.` };
+}});
+def({ id: "interpret-function", name: "Evaluate and interpret functions", concept: "functions", gen: (lv) => {
+  const fix = rnd(20, 80), per = rnd(5, 25), n0 = rnd(2, 12), inverse = Math.random() < 0.5;
+  if (inverse) return { kind: "numeric", concept: "functions", difficulty: lv, answer: n0, unit: "hours", prompt: `An electrician charges $C(h) = ${fix} + ${per}h$ cedis for $h$ hours. A bill was GH₵ ${fix + per * n0}. How many hours did the job take?`,
+    mistakes: [{ value: fix + per * (fix + per * n0), why: "Solve $C(h) = " + (fix + per * n0) + "$ for $h$; don't substitute the bill as $h$." }], explain: `$${fix} + ${per}h = ${fix + per * n0}$, so $${per}h = ${per * n0}$ and $h = ${n0}$.` };
+  return { kind: "numeric", concept: "functions", difficulty: lv, answer: fix + per * n0, unit: "GH₵", prompt: `An electrician charges $C(h) = ${fix} + ${per}h$ cedis for $h$ hours. Find $C(${n0})$.`, explain: `$C(${n0}) = ${fix} + ${per} \\times ${n0} = ${fix + per * n0}$: a ${n0}-hour job costs GH₵ ${fix + per * n0}.` };
+}});
+
+/* surds */
+def({ id: "surd-simplify", name: "Simplify surds", concept: "surds", gen: (lv) => {
+  const b = pick([2, 3, 5, 6, 7]), a = rnd(2, lv === 1 ? 5 : 10), N = a * a * b;
+  return { kind: "mcq", concept: "surds", difficulty: lv, prompt: `Simplify $\\sqrt{${N}}$`,
+    options: shuffle([{ text: `$${a}\\sqrt{${b}}$`, correct: true }, { text: `$${b}\\sqrt{${a}}$`, why: `Find the biggest **square** factor: ${N} = ${a * a} × ${b}.` }, { text: `$${a * a}\\sqrt{${b}}$`, why: `$\\sqrt{${a * a}} = ${a}$, not ${a * a}.` }, ...(a % 2 === 0 && a > 2 ? [{ text: `$2\\sqrt{${(a * a * b) / 4}}$`, why: "Not fully simplified: there's a bigger square factor." }] : [])]),
+    explain: `$\\sqrt{${N}} = \\sqrt{${a * a} \\times ${b}} = \\sqrt{${a * a}}\\sqrt{${b}} = ${a}\\sqrt{${b}}$.` };
+}});
+def({ id: "surd-arith", name: "Add and multiply surds", concept: "surds", gen: (lv) => {
+  const b = pick([2, 3, 5, 7]), p = rnd(1, 7), q = rnd(1, 7), form = pick(["add", "mul", "sq"]);
+  const s = (k: number) => (k === 1 ? `\\sqrt{${b}}` : `${k}\\sqrt{${b}}`);
+  if (form === "add") return { kind: "mcq", concept: "surds", difficulty: lv, prompt: `Simplify $${s(p)} + ${s(q)}$`,
+    options: shuffle([{ text: `$${s(p + q)}$`, correct: true }, { text: `$${p + q}\\sqrt{${2 * b}}$`, why: "Like surds add like $x$ terms: the root stays the same." }, { text: `$${p * q}\\sqrt{${b}}$`, why: "Add the numbers in front, don't multiply them." }].filter((o, i, a) => a.findIndex((x) => x.text === o.text) === i)),
+    explain: `Like terms: $${p} + ${q} = ${p + q}$, so $${s(p + q)}$.` };
+  if (form === "mul") return { kind: "numeric", concept: "surds", difficulty: lv, answer: p * q * b, prompt: `Simplify $${s(p)} \\times ${s(q)}$`,
+    mistakes: [{ value: p * q, why: `$\\sqrt{${b}} \\times \\sqrt{${b}} = ${b}$, so multiply by ${b} too.` }], explain: `$${p} \\times ${q} \\times \\sqrt{${b}} \\times \\sqrt{${b}} = ${p * q} \\times ${b} = ${p * q * b}$.` };
+  return { kind: "mcq", concept: "surds", difficulty: lv, prompt: `Expand $(${p} + \\sqrt{${b}})^2$`,
+    options: shuffle([{ text: `$${p * p + b} + ${2 * p}\\sqrt{${b}}$`, correct: true }, { text: `$${p * p + b}$`, why: "Don't forget the middle term $2 \\times " + p + " \\times \\sqrt{" + b + "}$." }, { text: `$${p * p} + ${b}\\sqrt{${b}}$`, why: "$(\\sqrt{" + b + "})^2 = " + b + "$, and there's a middle term." }]),
+    explain: `$${p}^2 + 2 \\times ${p}\\sqrt{${b}} + (\\sqrt{${b}})^2 = ${p * p + b} + ${2 * p}\\sqrt{${b}}$.` };
+}});
+def({ id: "rationalise", name: "Rationalise the denominator", concept: "surds", gen: (lv) => {
+  const b = pick([2, 3, 5, 6, 7]), a = rnd(1, 12), g = gcd(a, b), top = a / g, bot = b / g;
+  const right = bot === 1 ? `${top === 1 ? "" : top}\\sqrt{${b}}` : `\\dfrac{${top === 1 ? "" : top}\\sqrt{${b}}}{${bot}}`;
+  return { kind: "mcq", concept: "surds", difficulty: lv, prompt: `Rationalise the denominator: $\\dfrac{${a}}{\\sqrt{${b}}}$`,
+    options: shuffle([{ text: `$${right}$`, correct: true }, { text: `$\\dfrac{${a}}{${b}}$`, why: "Multiply top **and** bottom by $\\sqrt{" + b + "}$: the top gets a root too." }, { text: `$${a}\\sqrt{${b}}$`, why: bot === 1 ? "Check the simplification." : `Divide by ${b} as well.` }].filter((o, i, ar) => ar.findIndex((p) => p.text === o.text) === i)),
+    explain: `Multiply top and bottom by $\\sqrt{${b}}$: $\\frac{${a}\\sqrt{${b}}}{${b}}${g > 1 ? ` = ${right}` : ""}$.` };
+}});
+def({ id: "sqrt-equation", name: "Equations with square roots", concept: "surds", gen: (lv) => {
+  const k = rnd(2, 9), a = rnd(1, 4), b = rnd(-9, 9), x = (k * k - b) / a; if (!Number.isInteger(x)) return SKILLS["sqrt-equation"].gen(lv);
+  return { kind: "numeric", concept: "surds", difficulty: lv, answer: x, prompt: `Solve $\\sqrt{${expr([[a, "x"], [b, ""]])}} = ${k}$`,
+    mistakes: [{ value: (k - b) / a, why: `Square both sides first: $${expr([[a, "x"], [b, ""]])} = ${k * k}$.` }].filter((m) => m.value !== x && Number.isFinite(m.value)),
+    explain: `Square both sides: $${expr([[a, "x"], [b, ""]])} = ${k * k}$, so $x = ${z(x)}$. Check: $\\sqrt{${k * k}} = ${k}$ ✓` };
 }});
 
 export function generate(skill: string, count: number, level: 1 | 2 | 3 = 1): Question[] {
