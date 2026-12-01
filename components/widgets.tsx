@@ -252,7 +252,8 @@ function lineLabel(m: number, c: number) {
 }
 
 const curveFn = (q: Curve) => (x: number) => (q.cubic ?? 0) * x ** 3 + (q.a ?? 0) * x * x + (q.b ?? 0) * x + (q.c ?? 0)
-  + (q.recip ? q.recip / x : 0) + (q.expBase ? (q.expCoef ?? 1) * q.expBase ** x : 0) + (q.logBase ? Math.log(x) / Math.log(q.logBase) : 0);
+  + (q.recip ? q.recip / x : 0) + (q.expBase ? (q.expCoef ?? 1) * q.expBase ** x : 0) + (q.logBase ? Math.log(x) / Math.log(q.logBase) : 0)
+  + (q.trig ? (q.amp ?? 1) * Math[q.trig]((q.freq ?? 1) * x + (q.phase ?? 0)) : 0);
 
 export function Grid({ range = 6, points = [], lines = [], curves = [], arrows = [], areas = [], tangent, explore }: {
   range?: number; points?: { x: number; y: number; label?: string }[]; lines?: { m: number; c: number; label?: string }[]; curves?: Curve[];
@@ -310,7 +311,7 @@ export function Grid({ range = 6, points = [], lines = [], curves = [], arrows =
           const pieces: string[][] = [[]]; let prev: number | null = null;
           for (let k = 0; k <= 600; k++) {
             const x = -range + (2 * range * k) / 600, y = f(x);
-            if (!Number.isFinite(y) || (q.recip && prev !== null && Math.sign(prev) !== Math.sign(y) && Math.abs(y - prev) > range)) { if (pieces[pieces.length - 1].length) pieces.push([]); prev = Number.isFinite(y) ? y : null; if (!Number.isFinite(y)) continue; }
+            if (!Number.isFinite(y) || ((q.recip || q.trig === "tan") && prev !== null && Math.sign(prev) !== Math.sign(y) && Math.abs(y - prev) > range)) { if (pieces[pieces.length - 1].length) pieces.push([]); prev = Number.isFinite(y) ? y : null; if (!Number.isFinite(y)) continue; }
             prev = y; pieces[pieces.length - 1].push(`${X(x).toFixed(1)},${Y(Math.max(-3 * range, Math.min(3 * range, y))).toFixed(1)}`);
           }
           return pieces.filter((p) => p.length > 1).map((p, j) => <polyline key={`c${i}-${j}`} points={p.join(" ")} fill="none" strokeWidth={2.6} strokeLinejoin="round" clipPath="url(#gridclip)" className={STROKES[(lines.length + i) % 3]} />);

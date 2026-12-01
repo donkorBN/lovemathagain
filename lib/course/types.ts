@@ -27,7 +27,8 @@ export type Widget =
       circles?: { at: Pt; r: number }[]; dots?: Pt[] };
 
 export type Pt = [number, number];
-export interface Curve { a?: number; b?: number; c?: number; cubic?: number; recip?: number; expBase?: number; expCoef?: number; logBase?: number; label?: string }
+export interface Curve { a?: number; b?: number; c?: number; cubic?: number; recip?: number; expBase?: number; expCoef?: number; logBase?: number; label?: string;
+  /** Adds amp · trig(freq · x + phase), with x in radians. */ trig?: "sin" | "cos" | "tan"; amp?: number; freq?: number; phase?: number }
 
 export interface QBase {
   id?: string;

@@ -2383,6 +2383,180 @@ def({ id: "mod-arg", name: "Modulus and argument", concept: "complex", gen: (lv)
     explain: `Plot it: it's in the ${a > 0 ? (b > 0 ? "first" : "fourth") : b > 0 ? "second" : "third"} quadrant. $\\arg z \\approx ${arg}°$.` };
 }});
 
+/* ---------------- Phase 6 extras: trigonometry in depth ---------------- */
+
+const sinD = (d: number) => Math.sin(rad(d)), cosD = (d: number) => Math.cos(rad(d)), tanD = (d: number) => Math.tan(rad(d));
+const r1d = (x: number) => Math.round(x * 10) / 10;
+
+def({ id: "elevation", name: "Angles of elevation and depression", concept: "trig-sides", gen: (lv) => {
+  const th = rnd(4, 14) * 5, d = rnd(10, 80), form = pick(lv === 1 ? ["height"] : ["height", "depression", "angle"]);
+  if (form === "height") { const h = r1d(d * tanD(th)); return { kind: "numeric", concept: "trig-sides", difficulty: lv, answer: h, tolerance: 0.051, unit: "m", prompt: `From ${d} m away on level ground, the angle of elevation to the top of a tower is $${th}°$. How tall is the tower? (1 d.p.)`,
+    widget: trigTriangle(th, "base", "h", `${d} m`, ""), mistakes: [{ value: r1d(d * sinD(th)), why: "You know the adjacent and want the opposite: use $\\tan$." }], explain: `$\\tan ${th}° = \\frac{h}{${d}}$, so $h = ${d}\\tan ${th}° \\approx ${h}$ m.` }; }
+  if (form === "depression") { const h = rnd(20, 120), dist = r1d(h / tanD(th)); return { kind: "numeric", concept: "trig-sides", difficulty: lv, answer: dist, tolerance: 0.051, unit: "m", prompt: `From the top of a ${h} m cliff, the angle of depression to a boat is $${th}°$. How far is the boat from the foot of the cliff? (1 d.p.)`,
+    mistakes: [{ value: r1d(h * tanD(th)), why: "The angle of depression equals the angle of elevation from the boat (alternate angles). Then $\\tan = \\frac{\\text{opp}}{\\text{adj}}$." }], explain: `The angle at the boat is also $${th}°$ (alternate angles). $\\tan ${th}° = \\frac{${h}}{d}$, so $d = \\frac{${h}}{\\tan ${th}°} \\approx ${dist}$ m.` }; }
+  const h = rnd(5, 60), dd = rnd(10, 90), ang = r1d((Math.atan(h / dd) * 180) / Math.PI);
+  return { kind: "numeric", concept: "trig-sides", difficulty: lv, answer: ang, tolerance: 0.051, unit: "°", prompt: `A ${h} m pole casts a ${dd} m shadow. What is the angle of elevation of the sun? (1 d.p.)`, explain: `$\\tan\\theta = \\frac{${h}}{${dd}}$, $\\theta = \\tan^{-1}\\left(\\frac{${h}}{${dd}}\\right) \\approx ${ang}°$.` };
+}});
+
+def({ id: "resolve-force", name: "Resolving forces", concept: "vectors", gen: (lv) => {
+  const F = rnd(5, 50) * 2, th = rnd(2, 16) * 5, ask = pick(["h", "v"]), ans = r1d(ask === "h" ? F * cosD(th) : F * sinD(th));
+  return { kind: "numeric", concept: "vectors", difficulty: lv, answer: ans, tolerance: 0.051, unit: "N", prompt: `A rope pulls a sledge with a force of ${F} N at $${th}°$ above the horizontal. Find the **${ask === "h" ? "horizontal" : "vertical"}** component of the force. (1 d.p.)`,
+    widget: trigTriangle(th, "base", ask === "v" ? "?" : "", ask === "h" ? "?" : "", `${F} N`),
+    mistakes: [{ value: r1d(ask === "h" ? F * sinD(th) : F * cosD(th)), why: `The component **next to** the angle uses $\\cos$; the one **opposite** uses $\\sin$.` }],
+    explain: `${ask === "h" ? `$F_x = F\\cos\\theta = ${F}\\cos ${th}°$` : `$F_y = F\\sin\\theta = ${F}\\sin ${th}°$`} $\\approx ${ans}$ N.` };
+}});
+
+const RADS: [number, string][] = [[30, "\\frac{\\pi}{6}"], [45, "\\frac{\\pi}{4}"], [60, "\\frac{\\pi}{3}"], [90, "\\frac{\\pi}{2}"], [120, "\\frac{2\\pi}{3}"], [135, "\\frac{3\\pi}{4}"], [150, "\\frac{5\\pi}{6}"], [180, "\\pi"], [270, "\\frac{3\\pi}{2}"], [360, "2\\pi"], [210, "\\frac{7\\pi}{6}"], [300, "\\frac{5\\pi}{3}"]];
+def({ id: "radians", name: "Radians", concept: "trig-graphs", gen: (lv) => {
+  const [d, r] = pick(RADS), toRad = Math.random() < 0.5, others = shuffle(RADS.filter((x) => x[0] !== d)).slice(0, 3);
+  if (toRad) return { kind: "mcq", concept: "trig-graphs", difficulty: lv, prompt: `Convert $${d}°$ to radians.`, options: shuffle([{ text: `$${r}$`, correct: true }, ...others.map(([, o]) => ({ text: `$${o}$`, why: `$180° = \\pi$, so multiply degrees by $\\frac{\\pi}{180}$.` }))]), explain: `$${d}° \\times \\frac{\\pi}{180} = ${r}$.` };
+  return { kind: "numeric", concept: "trig-graphs", difficulty: lv, answer: d, unit: "°", prompt: `Convert $${r}$ radians to degrees.`, mistakes: [{ value: Math.round((d * Math.PI) / 180 * 100) / 100, why: "Replace $\\pi$ with $180°$." }], explain: `$\\pi = 180°$, so $${r} = ${d}°$.` };
+}});
+
+def({ id: "unit-circle", name: "The unit circle", concept: "trig-graphs", gen: (lv) => {
+  const ang = pick([120, 135, 150, 210, 225, 240, 300, 315, 330]), fn = pick(["sin", "cos", "tan"]), v = Math[fn as "sin"](rad(ang));
+  const ref = ang < 180 ? 180 - ang : ang < 270 ? ang - 180 : 360 - ang, base = EXACT[`${fn}${ref}`][0], neg = v < 0, right = `${neg ? "-" : ""}${base}`;
+  return { kind: "mcq", concept: "trig-graphs", difficulty: lv, prompt: `Find the exact value of $\\${fn} ${ang}°$.`,
+    options: shuffle([{ text: `$${right}$`, correct: true }, { text: `$${neg ? "" : "-"}${base}$`, why: `Check the sign: $${ang}°$ is in the ${ang < 180 ? "second" : ang < 270 ? "third" : "fourth"} quadrant. (All, Sin, Tan, Cos: which are positive there?)` }, { text: `$${neg ? "-" : ""}${EXACT[`${fn === "sin" ? "cos" : fn === "cos" ? "sin" : "tan"}${ref === 45 ? 45 : 90 - ref}`]?.[0] ?? "1"}$`, why: `The reference angle is $${ref}°$: use $\\${fn} ${ref}°$.` }, { text: `$${neg ? "-" : ""}${base === "\\frac{1}{2}" ? "\\frac{\\sqrt{3}}{2}" : "\\frac{1}{2}"}$`, why: `Find the reference angle (${ref}°) first, then its exact value.` }].filter((o, i, ar) => ar.findIndex((p) => p.text === o.text) === i)),
+    explain: `Reference angle $${ref}°$, so $|\\${fn} ${ang}°| = ${base}$. In that quadrant $\\${fn}$ is ${neg ? "negative" : "positive"}: $${right}$.` };
+}});
+
+def({ id: "trig-graph", name: "Graphs of trig functions", concept: "trig-graphs", gen: (lv) => {
+  const A = rnd(1, 5), B = pick([1, 2, 3, 4, 0.5]), fn = pick(["sin", "cos"]), C = lv === 3 ? nz(-3, 3) : 0, ask = pick(lv === 1 ? ["amp", "period"] : ["amp", "period", "max", "min"]);
+  const eq = `y = ${A === 1 ? "" : A}\\${fn} ${B === 1 ? "" : B === 0.5 ? "\\tfrac{1}{2}" : B}x${C ? (C > 0 ? ` + ${C}` : ` - ${-C}`) : ""}`, period = 360 / B;
+  const ans = ask === "amp" ? A : ask === "period" ? period : ask === "max" ? A + C : -A + C;
+  return { kind: "numeric", concept: "trig-graphs", difficulty: lv, answer: ans, unit: ask === "period" ? "°" : undefined, prompt: `For $${eq}$, find the ${ask === "amp" ? "amplitude" : ask === "period" ? "period, in degrees" : ask === "max" ? "maximum value" : "minimum value"}.`,
+    widget: { kind: "grid", range: 7, curves: [{ trig: fn as "sin", amp: A, freq: B, c: C }] },
+    mistakes: ask === "period" ? [{ value: 360 * B, why: `$${B}x$ makes it repeat **faster**: period $\\frac{360°}{${B}}$.` }] : ask === "amp" ? [{ value: 2 * A, why: "Amplitude is the height above the middle line, not peak to trough." }] : [],
+    explain: `$y = A\\${fn}(Bx) + C$: amplitude $|A| = ${A}$, period $\\frac{360°}{B} = ${period}°$, max $A + C = ${A + C}$, min $C - A = ${C - A}$.` };
+}});
+
+def({ id: "tan-graph", name: "The graph of tan", concept: "trig-graphs", gen: (lv) => {
+  const items: [string, string, string[]][] = [["What is the period of $y = \\tan x$?", "$180°$", ["$360°$", "$90°$", "$270°$"]], ["Where are the asymptotes of $y = \\tan x$ (for $0° \\le x \\le 360°$)?", "$x = 90°$ and $x = 270°$", ["$x = 0°$ and $x = 180°$", "$x = 180°$ only", "There are none"]], ["What is $\\tan 45°$?", "$1$", ["$0$", "$\\frac{\\sqrt{2}}{2}$", "Undefined"]], ["Why is $\\tan 90°$ undefined?", "$\\cos 90° = 0$, and $\\tan = \\frac{\\sin}{\\cos}$", ["$\\sin 90° = 0$", "$90°$ is too big", "$\\tan$ only works for acute angles"]], ["What is the range of $y = \\tan x$?", "All real numbers", ["$-1 \\le y \\le 1$", "$y \\ge 0$", "$0 \\le y \\le 1$"]]];
+  const [q, a, w] = pick(items);
+  return { kind: "mcq", concept: "trig-graphs", difficulty: lv, prompt: q, widget: { kind: "grid", range: 6, curves: [{ trig: "tan" }] }, options: shuffle([{ text: a, correct: true }, ...w.map((x) => ({ text: x, why: "$\\tan x = \\frac{\\sin x}{\\cos x}$: it repeats every $180°$ and blows up wherever $\\cos x = 0$." }))]), explain: `${a}.` };
+}});
+
+def({ id: "wave-model", name: "Modelling waves", concept: "trig-graphs", gen: (lv) => {
+  const A = rnd(1, 4), C = rnd(A + 1, 10), B = pick([15, 30, 45]), ask = pick(["max", "min", "period", "at"]);
+  if (ask === "at") { const t = pick([0, 360 / B / 4, 360 / B / 2, (3 * 360) / B / 4]), h = Math.round((A * Math.sin(rad(B * t)) + C) * 100) / 100;
+    return { kind: "numeric", concept: "trig-graphs", difficulty: lv, answer: h, unit: "m", prompt: `The tide height is $h = ${A === 1 ? "" : A}\\sin(${B}t°) + ${C}$ metres, $t$ hours after midnight. Find $h$ when $t = ${t}$.`, explain: `$h = ${A === 1 ? "" : A}\\sin(${B * t}°) + ${C} = ${h}$ m.` }; }
+  const ans = ask === "max" ? A + C : ask === "min" ? C - A : 360 / B;
+  return { kind: "numeric", concept: "trig-graphs", difficulty: lv, answer: ans, unit: ask === "period" ? "hours" : "m", prompt: `The tide height is $h = ${A === 1 ? "" : A}\\sin(${B}t°) + ${C}$ metres, $t$ hours after midnight. What is the ${ask === "max" ? "height at high tide" : ask === "min" ? "height at low tide" : "time between high tides"}?`,
+    mistakes: ask === "period" ? [{ value: B, why: `Period $= \\frac{360}{${B}}$.` }] : [{ value: ask === "max" ? A : C, why: "Sine swings between −1 and 1, so $h$ swings between $C - A$ and $C + A$." }].filter((m) => m.value !== ans),
+    explain: `$\\sin$ ranges from −1 to 1, so $h$ ranges from $${C} - ${A} = ${C - A}$ to $${C} + ${A} = ${C + A}$ m. One full cycle takes $\\frac{360}{${B}} = ${360 / B}$ hours.` };
+}});
+
+def({ id: "inverse-trig", name: "Inverse trig functions", concept: "trig-angles", gen: (lv) => {
+  const items: [string, number][] = [["\\sin^{-1}\\left(\\frac{1}{2}\\right)", 30], ["\\cos^{-1}\\left(\\frac{1}{2}\\right)", 60], ["\\tan^{-1}(1)", 45], ["\\sin^{-1}(1)", 90], ["\\cos^{-1}(0)", 90], ["\\sin^{-1}\\left(-\\frac{1}{2}\\right)", -30], ["\\cos^{-1}\\left(-\\frac{1}{2}\\right)", 120], ["\\tan^{-1}(-1)", -45], ["\\tan^{-1}(\\sqrt{3})", 60], ["\\cos^{-1}(-1)", 180]];
+  const [q, a] = pick(lv === 1 ? items.slice(0, 5) : items);
+  return { kind: "numeric", concept: "trig-angles", difficulty: lv, answer: a, unit: "°", prompt: `Find $${q}$ (the principal value, in degrees).`,
+    mistakes: [{ value: q.startsWith("\\cos") ? 90 - a : a + 180, why: "Principal values: $\\sin^{-1}$ and $\\tan^{-1}$ give $-90°$ to $90°$; $\\cos^{-1}$ gives $0°$ to $180°$." }].filter((m) => m.value !== a),
+    explain: `$${q} = ${a}°$. (Principal value ranges: $\\sin^{-1}, \\tan^{-1} \\in [-90°, 90°]$, $\\cos^{-1} \\in [0°, 180°]$.)` };
+}});
+
+def({ id: "sine-rule", name: "The sine rule", concept: "trig-sides", gen: (lv) => {
+  const A = rnd(6, 14) * 5, B = rnd(6, 14) * 5, a = rnd(5, 20); if (A + B >= 170) return SKILLS["sine-rule"].gen(lv);
+  const b = r1d((a * sinD(B)) / sinD(A)), C = 180 - A - B;
+  return { kind: "numeric", concept: "trig-sides", difficulty: lv, answer: b, tolerance: 0.051, unit: "cm", prompt: `In triangle ABC, $A = ${A}°$, $B = ${B}°$ and $a = ${a}$ cm. Find $b$. (1 d.p.)`,
+    mistakes: [{ value: r1d((a * sinD(A)) / sinD(B)), why: "Match each side with its **opposite** angle: $\\frac{b}{\\sin B} = \\frac{a}{\\sin A}$." }], explain: `$\\frac{b}{\\sin ${B}°} = \\frac{${a}}{\\sin ${A}°}$, so $b = \\frac{${a}\\sin ${B}°}{\\sin ${A}°} \\approx ${b}$ cm. (And $C = ${C}°$.)` };
+}});
+
+def({ id: "cosine-rule", name: "The cosine rule", concept: "trig-sides", gen: (lv) => {
+  const b = rnd(4, 15), c = rnd(4, 15), A = rnd(4, 30) * 5, ask = lv === 3 && Math.random() < 0.5 ? "angle" : "side";
+  const a = Math.sqrt(b * b + c * c - 2 * b * c * cosD(A));
+  if (ask === "angle") { const s = [rnd(4, 12), rnd(4, 12), rnd(4, 12)].sort((x, y) => x - y); if (s[0] + s[1] <= s[2]) return SKILLS["cosine-rule"].gen(lv);
+    const ang = r1d((Math.acos((s[0] ** 2 + s[1] ** 2 - s[2] ** 2) / (2 * s[0] * s[1])) * 180) / Math.PI);
+    return { kind: "numeric", concept: "trig-angles", difficulty: lv, answer: ang, tolerance: 0.051, unit: "°", prompt: `A triangle has sides ${s[0]} cm, ${s[1]} cm and ${s[2]} cm. Find its largest angle. (1 d.p.)`, explain: `The largest angle is opposite the longest side: $\\cos C = \\frac{${s[0]}^2 + ${s[1]}^2 - ${s[2]}^2}{2 \\times ${s[0]} \\times ${s[1]}}$, so $C \\approx ${ang}°$.` }; }
+  return { kind: "numeric", concept: "trig-sides", difficulty: lv, answer: r1d(a), tolerance: 0.051, unit: "cm", prompt: `In triangle ABC, $b = ${b}$ cm, $c = ${c}$ cm and $A = ${A}°$. Find $a$. (1 d.p.)`,
+    mistakes: [{ value: r1d(Math.sqrt(b * b + c * c + 2 * b * c * cosD(A))), why: "It's **minus** $2bc\\cos A$." }, { value: r1d(Math.sqrt(b * b + c * c)), why: "That's Pythagoras, which only works for $90°$. Include $-2bc\\cos A$." }].filter((m) => Math.abs(m.value - r1d(a)) > 0.05),
+    explain: `$a^2 = ${b}^2 + ${c}^2 - 2(${b})(${c})\\cos ${A}° \\approx ${r1d(a * a)}$, so $a \\approx ${r1d(a)}$ cm.` };
+}});
+
+def({ id: "triangle-area-sin", name: "Area = ½ab sin C", concept: "trig-sides", gen: (lv) => {
+  const a = rnd(3, 15), b = rnd(3, 15), C = rnd(4, 30) * 5, A = r1d(0.5 * a * b * sinD(C));
+  return { kind: "numeric", concept: "trig-sides", difficulty: lv, answer: A, tolerance: 0.051, unit: "cm²", prompt: `Two sides of a triangle are ${a} cm and ${b} cm, with an angle of $${C}°$ between them. Find the area. (1 d.p.)`,
+    mistakes: [{ value: r1d(a * b * sinD(C)), why: "Don't forget the $\\frac{1}{2}$." }, { value: r1d(0.5 * a * b), why: "Multiply by $\\sin C$ too." }], explain: `$\\frac{1}{2}ab\\sin C = \\frac{1}{2}(${a})(${b})\\sin ${C}° \\approx ${A}$ cm².` };
+}});
+
+def({ id: "pyth-identity", name: "sin² + cos² = 1", concept: "trig-identities", gen: (lv) => {
+  if (Math.random() < 0.5) { const items: [string, string, string[]][] = [["1 - \\sin^2 x", "\\cos^2 x", ["\\sin^2 x", "1", "\\tan^2 x"]], ["1 - \\cos^2 x", "\\sin^2 x", ["\\cos^2 x", "-1", "0"]], ["\\sin^2 x + \\cos^2 x", "1", ["0", "2", "\\tan x"]], ["\\frac{\\sin x}{\\cos x}", "\\tan x", ["1", "\\cot x", "\\sin x"]], ["\\cos^2 x + \\sin^2 x - 1", "0", ["1", "-1", "2\\cos^2 x"]]];
+    const [q, a, w] = pick(items); return { kind: "mcq", concept: "trig-identities", difficulty: lv, prompt: `Simplify $${q}$`, options: shuffle([{ text: `$${a}$`, correct: true }, ...w.map((x) => ({ text: `$${x}$`, why: "Use $\\sin^2 x + \\cos^2 x = 1$ and $\\tan x = \\frac{\\sin x}{\\cos x}$." }))]), explain: `Using $\\sin^2 x + \\cos^2 x = 1$: $${q} = ${a}$.` }; }
+  const [p, q, r] = pick(TRIPLES.slice(0, 4)), giveSin = Math.random() < 0.5;
+  return fracMcq("trig-identities", lv, `$\\theta$ is acute and $\\${giveSin ? "sin" : "cos"}\\theta = \\frac{${p}}{${r}}$. Find $\\${giveSin ? "cos" : "sin"}\\theta$.`, [q, r], [{ v: [r - p, r], why: "Use $\\sin^2\\theta + \\cos^2\\theta = 1$, not $\\sin + \\cos = 1$." }, { v: [p, q], why: "That's $\\tan\\theta$." }, { v: [r, q], why: "Square, subtract from 1, square root." }],
+    `$\\${giveSin ? "cos" : "sin"}^2\\theta = 1 - \\frac{${p * p}}{${r * r}} = \\frac{${q * q}}{${r * r}}$, so $\\${giveSin ? "cos" : "sin"}\\theta = \\frac{${q}}{${r}}$ (positive, since $\\theta$ is acute).`, false);
+}});
+
+def({ id: "compound-angle", name: "Compound angle formulas", concept: "trig-identities", gen: (lv) => {
+  const items: [string, string, string[]][] = [
+    ["\\sin(A + B)", "\\sin A\\cos B + \\cos A\\sin B", ["\\sin A + \\sin B", "\\sin A\\sin B + \\cos A\\cos B", "\\sin A\\cos B - \\cos A\\sin B"]],
+    ["\\cos(A + B)", "\\cos A\\cos B - \\sin A\\sin B", ["\\cos A + \\cos B", "\\cos A\\cos B + \\sin A\\sin B", "\\sin A\\cos B + \\cos A\\sin B"]],
+    ["\\sin(A - B)", "\\sin A\\cos B - \\cos A\\sin B", ["\\sin A - \\sin B", "\\cos A\\cos B - \\sin A\\sin B", "\\sin A\\cos B + \\cos A\\sin B"]],
+    ["\\cos(A - B)", "\\cos A\\cos B + \\sin A\\sin B", ["\\cos A - \\cos B", "\\cos A\\cos B - \\sin A\\sin B", "\\sin A\\sin B - \\cos A\\cos B"]],
+    ["\\sin 75°", "\\frac{\\sqrt{6} + \\sqrt{2}}{4}", ["\\frac{\\sqrt{3}}{2} + \\frac{\\sqrt{2}}{2}", "\\frac{\\sqrt{6} - \\sqrt{2}}{4}", "\\frac{3}{4}"]],
+    ["\\cos 15°", "\\frac{\\sqrt{6} + \\sqrt{2}}{4}", ["\\frac{\\sqrt{6} - \\sqrt{2}}{4}", "\\frac{\\sqrt{3}}{2} - \\frac{\\sqrt{2}}{2}", "\\frac{1}{4}"]],
+  ];
+  const [q, a, w] = pick(lv === 1 ? items.slice(0, 4) : items);
+  return { kind: "mcq", concept: "trig-identities", difficulty: lv, prompt: `Which is equal to $${q}$?`, options: shuffle([{ text: `$${a}$`, correct: true }, ...w.map((x) => ({ text: `$${x}$`, why: "Trig functions don't distribute: $\\sin(A + B) \\ne \\sin A + \\sin B$. Use the compound angle formulas." }))]),
+    explain: `$${q} = ${a}$.${q.includes("75") ? " ($75° = 45° + 30°$.)" : q.includes("15") ? " ($15° = 45° - 30°$.)" : ""}` };
+}});
+
+def({ id: "double-angle", name: "Double angle formulas", concept: "trig-identities", gen: (lv) => {
+  if (Math.random() < 0.5) { const items: [string, string, string[]][] = [["\\sin 2x", "2\\sin x\\cos x", ["2\\sin x", "\\sin^2 x", "\\sin x\\cos x"]], ["\\cos 2x", "\\cos^2 x - \\sin^2 x", ["2\\cos x", "\\cos^2 x + \\sin^2 x", "2\\sin x\\cos x"]], ["\\cos 2x \\text{ (in terms of } \\cos x\\text{ only)}", "2\\cos^2 x - 1", ["1 - 2\\cos^2 x", "2\\cos x - 1", "\\cos^2 x - 1"]], ["\\cos 2x \\text{ (in terms of } \\sin x\\text{ only)}", "1 - 2\\sin^2 x", ["2\\sin^2 x - 1", "1 - \\sin^2 x", "2\\sin x"]]];
+    const [q, a, w] = pick(items); return { kind: "mcq", concept: "trig-identities", difficulty: lv, prompt: `Which is equal to $${q}$?`, options: shuffle([{ text: `$${a}$`, correct: true }, ...w.map((x) => ({ text: `$${x}$`, why: "Set $A = B = x$ in the compound angle formulas." }))]), explain: `$${q.split(" \\text")[0]} = ${a}$.` }; }
+  const [p, q, r] = pick(TRIPLES.slice(0, 4));
+  return fracMcq("trig-identities", lv, `$\\theta$ is acute and $\\sin\\theta = \\frac{${p}}{${r}}$. Find $\\sin 2\\theta$.`, [2 * p * q, r * r], [{ v: [2 * p, r], why: "$\\sin 2\\theta = 2\\sin\\theta\\cos\\theta$, not $2\\sin\\theta$." }, { v: [p * q, r * r], why: "Don't forget the 2." }],
+    `$\\cos\\theta = \\frac{${q}}{${r}}$, so $\\sin 2\\theta = 2 \\times \\frac{${p}}{${r}} \\times \\frac{${q}}{${r}} = \\frac{${2 * p * q}}{${r * r}}$.`, false);
+}});
+
+def({ id: "solve-trig-eq", name: "Solve trig equations", concept: "trig-angles", gen: (lv) => {
+  const items: [string, number[]][] = [["\\sin x = \\frac{1}{2}", [30, 150]], ["\\cos x = \\frac{1}{2}", [60, 300]], ["\\tan x = 1", [45, 225]], ["\\sin x = -\\frac{1}{2}", [210, 330]], ["\\cos x = -\\frac{1}{2}", [120, 240]], ["\\tan x = -1", [135, 315]], ["\\sin x = \\frac{\\sqrt{3}}{2}", [60, 120]], ["\\cos x = \\frac{\\sqrt{2}}{2}", [45, 315]], ["2\\sin x - 1 = 0", [30, 150]], ["\\tan x = \\sqrt{3}", [60, 240]]];
+  const [eq, sols] = pick(items), show = (xs: number[]) => `$x = ${xs.map((v) => `${v}°`).join(",\\ ")}$`;
+  const w1 = [sols[0]], w2 = sols.map((v) => (v + 180) % 360).sort((a, b) => a - b), w3 = [sols[0], 360 - sols[0]].sort((a, b) => a - b);
+  return { kind: "mcq", concept: "trig-angles", difficulty: lv, prompt: `Solve $${eq}$ for $0° \\le x < 360°$.`,
+    options: shuffle([{ text: show(sols), correct: true }, { text: show(w1), why: "There are usually **two** solutions in a full turn. Use the graph or the CAST diagram for the second." }, { text: show(w2), why: "Check the signs in each quadrant." }, { text: show(w3), why: "Check which quadrants make it the right sign." }].filter((o, i, ar) => ar.findIndex((p) => p.text === o.text) === i)),
+    explain: `The calculator gives one solution; symmetry of the graph gives the other: ${show(sols)}.` };
+}});
+
+def({ id: "trig-proof-step", name: "Proving identities", concept: "trig-identities", gen: (lv) => {
+  const items: [string, string, string[]][] = [["\\tan x\\cos x", "\\sin x", ["\\cos x", "1", "\\tan^2 x"]], ["\\frac{1 - \\cos^2 x}{\\sin x}", "\\sin x", ["\\cos x", "1", "\\sin^2 x"]], ["(\\sin x + \\cos x)^2", "1 + \\sin 2x", ["1", "1 + 2\\sin x", "\\sin^2 x + \\cos^2 x"]], ["\\frac{\\sin 2x}{2\\sin x}", "\\cos x", ["\\sin x", "1", "2\\cos x"]], ["\\cos^4 x - \\sin^4 x", "\\cos 2x", ["1", "\\cos^2 x", "\\sin 2x"]], ["\\frac{1}{\\cos^2 x} - \\tan^2 x", "1", ["0", "\\sec x", "\\tan x"]]];
+  const [q, a, w] = pick(items);
+  return { kind: "mcq", concept: "trig-identities", difficulty: lv, prompt: `Simplify $${q}$.`, options: shuffle([{ text: `$${a}$`, correct: true }, ...w.map((x) => ({ text: `$${x}$`, why: "Rewrite in $\\sin$ and $\\cos$, then use $\\sin^2 + \\cos^2 = 1$ and the double angle formulas." }))]), explain: `$${q} = ${a}$. (Write everything in $\\sin$ and $\\cos$, then simplify.)` };
+}});
+
+def({ id: "r-sin-form", name: "R sin(x + α) form", concept: "trig-identities", gen: (lv) => {
+  const [p, q, r] = pick(TRIPLES.slice(0, 4)), k = rnd(1, 2), a = p * k, b = q * k, ask = lv === 3 ? pick(["R", "alpha"]) : "R";
+  if (ask === "alpha") { const al = r1d((Math.atan(b / a) * 180) / Math.PI); return { kind: "numeric", concept: "trig-identities", difficulty: lv, answer: al, tolerance: 0.051, unit: "°", prompt: `Write $${a}\\sin x + ${b}\\cos x$ as $R\\sin(x + \\alpha)$. Find $\\alpha$ (1 d.p.).`, explain: `$R\\cos\\alpha = ${a}$ and $R\\sin\\alpha = ${b}$, so $\\tan\\alpha = \\frac{${b}}{${a}}$, $\\alpha \\approx ${al}°$.` }; }
+  return { kind: "numeric", concept: "trig-identities", difficulty: lv, answer: r * k, prompt: `Write $${a}\\sin x + ${b}\\cos x$ as $R\\sin(x + \\alpha)$. Find $R$. (It's also the maximum value.)`,
+    mistakes: [{ value: a + b, why: "$R = \\sqrt{a^2 + b^2}$: the two waves don't peak at the same time." }], explain: `$R = \\sqrt{${a}^2 + ${b}^2} = ${r * k}$. So the combined wave has amplitude ${r * k}.` };
+}});
+
+def({ id: "polar-coords", name: "Polar coordinates", concept: "polar", gen: (lv) => {
+  if (Math.random() < 0.5) { const [p, q, r] = pick(TRIPLES.slice(0, 4)); return { kind: "numeric", concept: "polar", difficulty: lv, answer: r, prompt: `Convert $(${p}, ${q})$ to polar form $(r, \\theta)$. What is $r$?`, mistakes: [{ value: p + q, why: "$r = \\sqrt{x^2 + y^2}$." }], explain: `$r = \\sqrt{${p}^2 + ${q}^2} = ${r}$, and $\\theta = \\tan^{-1}\\frac{${q}}{${p}}$.` }; }
+  const r = rnd(2, 10), th = pick([30, 45, 60, 120, 150, 210, 240, 300]), ask = pick(["x", "y"]), v = r1d(ask === "x" ? r * cosD(th) : r * sinD(th));
+  return { kind: "numeric", concept: "polar", difficulty: lv, answer: v, tolerance: 0.051, prompt: `The polar point $(${r}, ${th}°)$ has Cartesian coordinates $(x, y)$. Find $${ask}$ (1 d.p.).`,
+    mistakes: [{ value: r1d(ask === "x" ? r * sinD(th) : r * cosD(th)), why: "$x = r\\cos\\theta$ and $y = r\\sin\\theta$." }], explain: `$${ask} = r\\${ask === "x" ? "cos" : "sin"}\\theta = ${r}\\${ask === "x" ? "cos" : "sin"} ${th}° \\approx ${v}$.` };
+}});
+
+def({ id: "complex-polar", name: "Complex numbers in polar form", concept: "complex", gen: (lv) => {
+  const items: [string, string, string[]][] = [["1 + i", "\\sqrt{2}(\\cos 45° + i\\sin 45°)", ["2(\\cos 45° + i\\sin 45°)", "\\sqrt{2}(\\cos 135° + i\\sin 135°)", "\\sqrt{2}(\\cos 90° + i\\sin 90°)"]], ["2i", "2(\\cos 90° + i\\sin 90°)", ["2(\\cos 0° + i\\sin 0°)", "(\\cos 90° + i\\sin 90°)", "2(\\cos 180° + i\\sin 180°)"]], ["-3", "3(\\cos 180° + i\\sin 180°)", ["3(\\cos 0° + i\\sin 0°)", "-3(\\cos 0° + i\\sin 0°)", "3(\\cos 90° + i\\sin 90°)"]], ["1 + \\sqrt{3}i", "2(\\cos 60° + i\\sin 60°)", ["2(\\cos 30° + i\\sin 30°)", "4(\\cos 60° + i\\sin 60°)", "\\sqrt{3}(\\cos 60° + i\\sin 60°)"]], ["-1 - i", "\\sqrt{2}(\\cos(-135°) + i\\sin(-135°))", ["\\sqrt{2}(\\cos 45° + i\\sin 45°)", "\\sqrt{2}(\\cos 135° + i\\sin 135°)", "2(\\cos(-135°) + i\\sin(-135°))"]]];
+  const [z0, a, w] = pick(items);
+  return { kind: "mcq", concept: "complex", difficulty: lv, prompt: `Write $${z0}$ in the form $r(\\cos\\theta + i\\sin\\theta)$.`, options: shuffle([{ text: `$${a}$`, correct: true }, ...w.map((x) => ({ text: `$${x}$`, why: "$r$ is the modulus (distance from 0); $\\theta$ is the argument (angle, checking the quadrant)." }))]), explain: `Modulus and argument: $${z0} = ${a}$.` };
+}});
+
+def({ id: "euler", name: "Euler's formula", concept: "complex", gen: (lv) => {
+  const items: [string, string, string[]][] = [["e^{i\\pi}", "-1", ["1", "i", "0"]], ["e^{i\\pi/2}", "i", ["-1", "1", "-i"]], ["e^{2\\pi i}", "1", ["-1", "0", "2\\pi"]], ["e^{-i\\pi/2}", "-i", ["i", "-1", "1"]], ["e^{i\\theta}", "\\cos\\theta + i\\sin\\theta", ["\\cos\\theta - i\\sin\\theta", "\\sin\\theta + i\\cos\\theta", "e^{\\theta}"]], ["|e^{i\\theta}|", "1", ["\\theta", "e", "i"]]];
+  const [q, a, w] = pick(items);
+  return { kind: "mcq", concept: "complex", difficulty: lv, prompt: `Using Euler's formula $e^{i\\theta} = \\cos\\theta + i\\sin\\theta$, find $${q}$.`, options: shuffle([{ text: `$${a}$`, correct: true }, ...w.map((x) => ({ text: `$${x}$`, why: "Substitute into $\\cos\\theta + i\\sin\\theta$." }))]), explain: `$${q} = ${a}$.${q === "e^{i\\pi}" ? " That's Euler's identity: $e^{i\\pi} + 1 = 0$." : ""}` };
+}});
+
+def({ id: "de-moivre", name: "De Moivre's theorem", concept: "complex", gen: (lv) => {
+  const r = pick([1, 2, 3]), th = pick([15, 20, 30, 45, 60]), n0 = rnd(2, 6), ask = pick(["mod", "arg"]);
+  const argN = (th * n0) % 360;
+  if (ask === "mod") return { kind: "numeric", concept: "complex", difficulty: lv, answer: r ** n0, prompt: `$z = ${r}(\\cos ${th}° + i\\sin ${th}°)$. Find $|z^{${n0}}|$.`, mistakes: [{ value: r * n0, why: "Raise the modulus to the power: $r^n$." }], explain: `De Moivre: $z^n = r^n(\\cos n\\theta + i\\sin n\\theta)$. $|z^{${n0}}| = ${r}^{${n0}} = ${r ** n0}$.` };
+  return { kind: "numeric", concept: "complex", difficulty: lv, answer: argN, unit: "°", prompt: `$z = ${r}(\\cos ${th}° + i\\sin ${th}°)$. Find the argument of $z^{${n0}}$ (between $0°$ and $360°$).`, mistakes: [{ value: th ** n0 % 360, why: "Multiply the angle by $n$; don't raise it to the power." }].filter((m) => m.value !== argN), explain: `De Moivre: multiply the argument by ${n0}: $${n0} \\times ${th}° = ${th * n0}°${th * n0 >= 360 ? ` \\equiv ${argN}°` : ""}$.` };
+}});
+
 export function generate(skill: string, count: number, level: 1 | 2 | 3 = 1): Question[] {
   const s = SKILLS[skill]; if (!s) return [];
   const out: Question[] = []; const seen = new Set<string>();
