@@ -10,9 +10,13 @@ import { ratio } from "./08-ratio";
 import { expressions } from "./09-expressions";
 import { graphs } from "./10-graphs";
 import { shape } from "./11-shape";
+import { simultaneous } from "./12-simultaneous";
+import { quadratics } from "./13-quadratics";
+import { angles } from "./14-angles";
+import { pythagoras } from "./15-pythagoras";
 import { SKILLS } from "@/lib/course/skills";
 
-export const MODULES: Module[] = [numbers, arithmetic, fractions, reasoning, algebra, negatives, powers, ratio, expressions, graphs, shape];
+export const MODULES: Module[] = [numbers, arithmetic, fractions, reasoning, algebra, negatives, powers, ratio, expressions, graphs, shape, simultaneous, quadratics, angles, pythagoras];
 
 export interface LessonRef { lesson: Lesson; module: Module; index: number; global: number }
 export const LESSONS: LessonRef[] = MODULES.flatMap((m) => m.lessons.map((lesson, index) => ({ lesson, module: m, index, global: 0 })))
@@ -36,6 +40,9 @@ export const CONCEPT_NAMES: Record<string, string> = {
   "like-terms": "Like terms", brackets: "Expanding brackets", inequalities: "Inequalities",
   coordinates: "Coordinates", gradient: "Gradient", "straight-lines": "Straight-line graphs",
   units: "Units and conversions", area: "Area", circles: "Circles", volume: "Volume",
+  simultaneous: "Simultaneous equations", factorising: "Factorising", quadratics: "Quadratics",
+  angles: "Angle facts", "parallel-lines": "Angles in parallel lines", triangles: "Angles in triangles", polygons: "Angles in polygons",
+  pythagoras: "Pythagoras' theorem",
 };
 export const conceptName = (id: string) => CONCEPT_NAMES[id] ?? id.replace(/-/g, " ");
 

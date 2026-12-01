@@ -54,9 +54,8 @@ export const shape: Module = {
         { type: "explain", title: "Prisms", body: "- Cuboid: $V = l \\times w \\times h$\n- Any **prism** (same shape all the way through): $V = \\text{area of cross-section} \\times \\text{length}$\n- Cylinder: $V = \\pi r^2 h$\n\nAnd for capacity: 1 cm³ $= 1$ ml, 1 000 cm³ $= 1$ litre, 1 m³ $= 1\\,000$ litres." },
         { type: "question", q: { kind: "numeric", concept: "volume", prompt: "A water tank is 2 m by 1.5 m by 1 m. How many litres does it hold?", answer: 3000, unit: "litres", mistakes: [{ value: 3, why: "That's 3 m³. Each m³ is 1 000 litres." }, { value: 4.5, why: "Multiply the lengths, don't add them." }], explain: "$V = 2 \\times 1.5 \\times 1 = 3$ m³ $= 3\\,000$ litres." } },
         { type: "practice", skill: "volume", count: 6, level: 2 },
-        { type: "continue", body: "You've finished every module so far: numbers to graphs. Next on the path: simultaneous equations, factorising and quadratics, then angles, triangles and Pythagoras." },
+        { type: "continue", body: "Next module: simultaneous equations, two equations solved at once." },
       ],
     },
   ],
-  upcoming: ["Simultaneous equations", "Factorising and quadratics", "Angles and triangles", "Pythagoras' theorem"],
 };

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import type { Widget } from "@/lib/course/types";
+import type { Pt, Widget } from "@/lib/course/types";
 import { RichInline } from "./Rich";
 
 const fmt = (x: number) => (Math.abs(x) >= 10000 ? x.toLocaleString("en-GB").replace(/,/g, " ") : String(x));
@@ -248,7 +248,7 @@ function lineLabel(m: number, c: number) {
   return `y = ${mm}${cc}` || "y = 0";
 }
 
-export function Grid({ range = 6, points = [], lines = [], explore }: { range?: number; points?: { x: number; y: number; label?: string }[]; lines?: { m: number; c: number; label?: string }[]; explore?: boolean }) {
+export function Grid({ range = 6, points = [], lines = [], curves = [], explore }: { range?: number; points?: { x: number; y: number; label?: string }[]; lines?: { m: number; c: number; label?: string }[]; curves?: { a: number; b: number; c: number; label?: string }[]; explore?: boolean }) {
   const [m, setM] = useState(1), [c, setC] = useState(0);
   const S = 360, pad = 18, u = (S - 2 * pad) / (2 * range);
   const X = (x: number) => pad + (x + range) * u, Y = (y: number) => pad + (range - y) * u;
@@ -284,6 +284,11 @@ export function Grid({ range = 6, points = [], lines = [], explore }: { range?: 
           const live = explore && i === all.length - 1;
           return <line key={i} x1={X(s[0][0])} y1={Y(s[0][1])} x2={X(s[1][0])} y2={Y(s[1][1])} strokeWidth={2.6} strokeLinecap="round" className={live || all.length === 1 ? "stroke-accent" : i % 2 ? "stroke-gold" : "stroke-accent"} />;
         })}
+        <clipPath id="gridclip"><rect x={X(-range)} y={Y(range)} width={X(range) - X(-range)} height={Y(-range) - Y(range)} /></clipPath>
+        {curves.map((q, i) => {
+          const pts: string[] = []; for (let k = 0; k <= 240; k++) { const x = -range + (2 * range * k) / 240; const y = q.a * x * x + q.b * x + q.c; pts.push(`${X(x).toFixed(1)},${Y(Math.max(-3 * range, Math.min(3 * range, y))).toFixed(1)}`); }
+          return <polyline key={"c" + i} points={pts.join(" ")} fill="none" strokeWidth={2.6} strokeLinejoin="round" clipPath="url(#gridclip)" className={i % 2 ? "stroke-gold" : "stroke-accent"} />;
+        })}
         {explore && <circle cx={X(0)} cy={Y(c)} r={5} className="fill-gold" />}
         {points.map((p, i) => (
           <g key={i}>
@@ -292,8 +297,8 @@ export function Grid({ range = 6, points = [], lines = [], explore }: { range?: 
           </g>
         ))}
       </svg>
-      {!explore && lines.some((l) => l.label) && (
-        <p className="text-center text-sm text-muted">{lines.map((l, i) => <span key={i} className={"mx-2 font-semibold " + (lines.length === 1 || i % 2 === 0 ? "text-accent" : "text-gold")}>{l.label}</span>)}</p>
+      {!explore && [...lines, ...curves].some((l) => l.label) && (
+        <p className="text-center text-sm text-muted">{[...lines, ...curves].map((l, i) => l.label ? <span key={i} className={"mx-2 font-semibold " + (i % 2 === 0 ? "text-accent" : "text-gold")}>{l.label}</span> : null)}</p>
       )}
       {explore && (
         <div className="max-w-[380px] mx-auto space-y-2">
@@ -305,6 +310,60 @@ export function Grid({ range = 6, points = [], lines = [], explore }: { range?: 
         </div>
       )}
     </div>
+  );
+}
+
+/* ---------------- Geometry figure ---------------- */
+
+export function Figure({ polygons = [], segments = [], arcs = [], right = [], labels = [] }: {
+  polygons?: Pt[][]; segments?: { from: Pt; to: Pt; parallel?: number }[]; arcs?: { at: Pt; a: Pt; b: Pt; label?: string }[]; right?: { at: Pt; a: Pt; b: Pt }[]; labels?: { at: Pt; text: string }[];
+}) {
+  const all: Pt[] = [...polygons.flat(), ...segments.flatMap((s) => [s.from, s.to]), ...labels.map((l) => l.at)];
+  if (!all.length) return null;
+  const minX = Math.min(...all.map((p) => p[0])), maxX = Math.max(...all.map((p) => p[0])), minY = Math.min(...all.map((p) => p[1])), maxY = Math.max(...all.map((p) => p[1]));
+  const span = Math.max(maxX - minX, maxY - minY, 1), pad = span * 0.12;
+  const k = Math.min(360 / (maxX - minX + 2 * pad), 280 / (maxY - minY + 2 * pad));
+  const W = (maxX - minX + 2 * pad) * k, H = (maxY - minY + 2 * pad) * k;
+  const P = (p: Pt) => [(p[0] - minX + pad) * k, (maxY - p[1] + pad) * k] as const;
+  const unit = (from: Pt, to: Pt) => { const dx = to[0] - from[0], dy = to[1] - from[1], d = Math.hypot(dx, dy) || 1; return [dx / d, dy / d] as const; };
+  const r = Math.min(span * 0.11, 1.2);
+  return (
+    <svg viewBox={`0 0 ${W.toFixed(1)} ${H.toFixed(1)}`} className="w-full max-w-[400px] mx-auto block select-none" role="img" aria-label="Diagram">
+      {polygons.map((poly, i) => <polygon key={i} points={poly.map((p) => P(p).join(",")).join(" ")} className="fill-[#eef2ff] stroke-ink" strokeWidth={2} strokeLinejoin="round" />)}
+      {segments.map((s, i) => {
+        const [x1, y1] = P(s.from), [x2, y2] = P(s.to);
+        const [ux, uy] = [(x2 - x1) / Math.hypot(x2 - x1, y2 - y1), (y2 - y1) / Math.hypot(x2 - x1, y2 - y1)];
+        const mx = x1 + (x2 - x1) * 0.85, my = y1 + (y2 - y1) * 0.85; // parallel marks near the end, clear of crossings
+        return (
+          <g key={i}>
+            <line x1={x1} y1={y1} x2={x2} y2={y2} className="stroke-ink" strokeWidth={2} strokeLinecap="round" />
+            {Array.from({ length: s.parallel ?? 0 }, (_, j) => {
+              const cx = mx - ux * j * 9, cy = my - uy * j * 9;
+              return <path key={j} d={`M${cx - ux * 6 - uy * 6},${cy - uy * 6 + ux * 6} L${cx},${cy} L${cx - ux * 6 + uy * 6},${cy - uy * 6 - ux * 6}`} fill="none" className="stroke-ink" strokeWidth={1.8} />;
+            })}
+          </g>
+        );
+      })}
+      {right.map((q, i) => {
+        const [ax, ay] = unit(q.at, q.a), [bx, by] = unit(q.at, q.b), s = r * 0.7;
+        const pts: Pt[] = [[q.at[0] + ax * s, q.at[1] + ay * s], [q.at[0] + (ax + bx) * s, q.at[1] + (ay + by) * s], [q.at[0] + bx * s, q.at[1] + by * s]];
+        return <polyline key={i} points={pts.map((p) => P(p).join(",")).join(" ")} fill="none" className="stroke-ink" strokeWidth={1.5} />;
+      })}
+      {arcs.map((q, i) => {
+        const ta = Math.atan2(q.a[1] - q.at[1], q.a[0] - q.at[0]), tb = Math.atan2(q.b[1] - q.at[1], q.b[0] - q.at[0]);
+        let d = tb - ta; while (d <= -Math.PI) d += 2 * Math.PI; while (d > Math.PI) d -= 2 * Math.PI;
+        const s = P([q.at[0] + r * Math.cos(ta), q.at[1] + r * Math.sin(ta)]), e = P([q.at[0] + r * Math.cos(tb), q.at[1] + r * Math.sin(tb)]);
+        const mid = ta + d / 2, lr = r * (q.label && q.label.length > 3 ? 2.05 : 1.75), L = P([q.at[0] + lr * Math.cos(mid), q.at[1] + lr * Math.sin(mid)]);
+        const rpx = r * k;
+        return (
+          <g key={i}>
+            <path d={`M${s[0]},${s[1]} A${rpx},${rpx} 0 0 ${d > 0 ? 0 : 1} ${e[0]},${e[1]}`} fill="none" className="stroke-accent" strokeWidth={2} />
+            {q.label && <text x={L[0]} y={L[1] + 5} textAnchor="middle" className={"text-[15px] font-semibold " + (q.label === "x" || q.label === "y" ? "fill-gold italic" : "fill-accent")}>{q.label}</text>}
+          </g>
+        );
+      })}
+      {labels.map((l, i) => { const [x, y] = P(l.at); return <text key={i} x={x} y={y + 5} textAnchor="middle" className={"text-[15px] font-semibold " + (/^[a-z?]$/.test(l.text) ? "fill-gold italic" : "fill-ink")}>{l.text}</text>; })}
+    </svg>
   );
 }
 
@@ -325,6 +384,7 @@ export function WidgetView({ w }: { w: Widget }) {
     case "dots": return <Dots count={w.count} groupSize={w.groupSize} />;
     case "placechart": return <PlaceChart value={w.value} />;
     case "sieve": return <Sieve max={w.max} />;
-    case "grid": return <Grid range={w.range} points={w.points} lines={w.lines} explore={w.explore} />;
+    case "grid": return <Grid range={w.range} points={w.points} lines={w.lines} curves={w.curves} explore={w.explore} />;
+    case "figure": return <Figure polygons={w.polygons} segments={w.segments} arcs={w.arcs} right={w.right} labels={w.labels} />;
   }
 }

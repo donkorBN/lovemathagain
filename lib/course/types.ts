@@ -15,7 +15,13 @@ export type Widget =
   | { kind: "placechart"; value: number }
   | { kind: "sieve"; max: number }
   /** Coordinate grid from -range to range. explore: sliders for the gradient and intercept of y = mx + c. */
-  | { kind: "grid"; range?: number; points?: { x: number; y: number; label?: string }[]; lines?: { m: number; c: number; label?: string }[]; explore?: boolean };
+  | { kind: "grid"; range?: number; points?: { x: number; y: number; label?: string }[]; lines?: { m: number; c: number; label?: string }[]; explore?: boolean;
+      /** Parabolas y = ax² + bx + c. */ curves?: { a: number; b: number; c: number; label?: string }[] }
+  /** A geometry diagram in its own units (y up). Arcs mark angles between the directions to a and b, seen from 'at'. */
+  | { kind: "figure"; polygons?: Pt[][]; segments?: { from: Pt; to: Pt; parallel?: number }[];
+      arcs?: { at: Pt; a: Pt; b: Pt; label?: string }[]; right?: { at: Pt; a: Pt; b: Pt }[]; labels?: { at: Pt; text: string }[] };
+
+export type Pt = [number, number];
 
 export interface QBase {
   id?: string;

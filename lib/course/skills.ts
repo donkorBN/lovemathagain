@@ -1,6 +1,7 @@
 // Practice generators. Every question here is built from random numbers and its answer is
 // computed, never typed in, so generated practice can't contain a wrong answer.
-import type { Question, McqOption } from "./types";
+import type { Question, McqOption, Pt } from "./types";
+import { at, rad, triangle, rightTriangle } from "./figures";
 
 const rnd = (a: number, b: number) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)];
@@ -603,6 +604,238 @@ def({ id: "volume", name: "Volume", concept: "volume", gen: (lv) => {
   const b = 2 * rnd(1, 6), th = rnd(2, 8), len = rnd(3, 15), A = b * th / 2;
   return { kind: "numeric", concept: "volume", difficulty: lv, answer: A * len, unit: "cm³", prompt: `A triangular prism has a triangle of base ${b} cm and height ${th} cm, and is ${len} cm long. What is its volume?`,
     mistakes: [{ value: b * th * len, why: "The cross-section is a triangle: halve base × height." }], explain: `Cross-section $= \\frac{1}{2} \\times ${b} \\times ${th} = ${A}$ cm². Volume $= ${A} \\times ${len} = ${A * len}$ cm³.` };
+}});
+
+/* ---------------- Simultaneous equations ---------------- */
+
+const eq2 = (a: number, b: number, c: number) => `${expr([[a, "x"], [b, "y"]])} = ${z(c)}`;
+
+def({ id: "sim-solve", name: "Solve simultaneous equations", concept: "simultaneous", gen: (lv) => {
+  const x = lv === 1 ? rnd(1, 9) : nz(-6, 9), y = lv === 1 ? rnd(1, 9) : nz(-6, 9);
+  let a1: number, b1: number, a2: number, b2: number;
+  do {
+    if (lv === 1) { b1 = rnd(1, 5); b2 = pick([b1, -b1]); a1 = rnd(1, 6); a2 = rnd(1, 6); }
+    else { a1 = nz(-5, 6); b1 = nz(-5, 6); a2 = nz(-5, 6); b2 = nz(-5, 6); }
+  } while (a1 * b2 - a2 * b1 === 0 || (lv > 1 && Math.abs(b1) === Math.abs(b2) && Math.abs(a1) === Math.abs(a2)));
+  const c1 = a1 * x + b1 * y, c2 = a2 * x + b2 * y, ask = pick(["x", "y"]);
+  const how = b2 === b1 ? `**Subtract** the equations: the $y$ terms cancel, leaving $${expr([[a1 - a2, "x"]])} = ${z(c1 - c2)}$`
+    : b2 === -b1 ? `**Add** the equations: the $y$ terms cancel, leaving $${expr([[a1 + a2, "x"]])} = ${z(c1 + c2)}$`
+    : `Multiply the first equation by ${Math.abs(b2)} and the second by ${Math.abs(b1)}, so the $y$ terms match, then add or subtract to cancel $y$`;
+  return { kind: "numeric", concept: "simultaneous", difficulty: lv, answer: ask === "x" ? x : y,
+    prompt: `Solve these simultaneous equations. What is $${ask}$?\n\n$$${eq2(a1, b1, c1)}$$\n$$${eq2(a2, b2, c2)}$$`,
+    mistakes: [{ value: ask === "x" ? y : x, why: `That's the value of $${ask === "x" ? "y" : "x"}$.` }],
+    explain: `${how}. So $x = ${z(x)}$. Substitute into the first equation to get $y = ${z(y)}$. Check in the second: $${z(a2)} \\times ${zb(x)} + ${zb(b2)} \\times ${zb(y)} = ${z(c2)}$ ✓` };
+}});
+
+def({ id: "sim-substitute", name: "Solve by substitution", concept: "simultaneous", gen: (lv) => {
+  let x: number, m: number, c: number, a: number, b: number;
+  do { x = lv === 1 ? rnd(1, 8) : nz(-5, 8); m = nz(-3, 4); c = rnd(-6, 8); a = nz(-4, 6); b = nz(-3, 4); } while (a + b * m === 0);
+  const y = m * x + c, d = a * x + b * y, ask = pick(["x", "y"]);
+  const line = `y = ${expr([[m, "x"], [c, ""]])}`;
+  return { kind: "numeric", concept: "simultaneous", difficulty: lv, answer: ask === "x" ? x : y,
+    prompt: `Solve by substitution. What is $${ask}$?\n\n$$${line}$$\n$$${eq2(a, b, d)}$$`,
+    hint: "Replace $y$ in the second equation with what the first equation says it equals.",
+    mistakes: [{ value: ask === "x" ? y : x, why: `That's the value of $${ask === "x" ? "y" : "x"}$.` }],
+    explain: `Substitute: $${z(a)}x + ${zb(b)}(${expr([[m, "x"], [c, ""]])}) = ${z(d)}$, so $${expr([[a + b * m, "x"], [b * c, ""]])} = ${z(d)}$ and $x = ${z(x)}$. Then $y = ${z(m)} \\times ${zb(x)}${c ? (c > 0 ? ` + ${c}` : ` - ${-c}`) : ""} = ${z(y)}$.` };
+}});
+
+def({ id: "sim-graph", name: "Solve from a graph", concept: "simultaneous", gen: (lv) => {
+  let x0: number, y0: number, m1: number, m2: number, c1: number, c2: number;
+  do { x0 = rnd(-4, 4); y0 = rnd(-4, 4); m1 = nz(-2, 2); m2 = nz(-3, 3); c1 = y0 - m1 * x0; c2 = y0 - m2 * x0; } while (m1 === m2 || Math.abs(c1) > 6 || Math.abs(c2) > 6 || x0 === y0 || x0 === 0);
+  const P = (a: number, b: number) => `$(${z(a)}, ${z(b)})$`;
+  const opts = [{ text: P(x0, y0), correct: true }, { text: P(y0, x0), why: "Read $x$ (across) first, then $y$ (up)." }, { text: P(0, c1), why: "That's where one line crosses the $y$-axis, not where the lines meet." }];
+  return { kind: "mcq", concept: "simultaneous", difficulty: lv,
+    prompt: `The graphs of $y = ${expr([[m1, "x"], [c1, ""]])}$ and $y = ${expr([[m2, "x"], [c2, ""]])}$ are drawn. What is the solution of the two equations?`,
+    widget: { kind: "grid", range: 6, lines: [{ m: m1, c: c1 }, { m: m2, c: c2 }] },
+    options: shuffle(opts.filter((o, i, a) => a.findIndex((p) => p.text === o.text) === i)),
+    explain: `The solution is where the lines cross, because that point is on both: ${P(x0, y0)}. Check: $${z(m1)} \\times ${zb(x0)} + ${zb(c1)} = ${z(y0)}$ ✓` };
+}});
+
+/* ---------------- Factorising & quadratics ---------------- */
+
+const fac = (r: number) => (r === 0 ? "x" : `(x ${r > 0 ? "+" : "-"} ${Math.abs(r)})`);
+const quad = (p: number, q: number) => expr([[1, "x^2"], [p, "x"], [q, ""]]);
+
+def({ id: "factorise-common", name: "Take out a common factor", concept: "factorising", gen: (lv) => {
+  let p = rnd(1, 7), q = rnd(1, 9); while (gcd(p, q) !== 1) q = rnd(1, 9);
+  const g = rnd(2, lv === 1 ? 6 : 9), sq = lv > 1 && Math.random() < 0.6, sgn = lv === 3 ? pick([1, -1]) : 1;
+  const v = sq ? "x" : "";
+  const given = sq ? expr([[g * p, "x^2"], [sgn * g * q, "x"]]) : expr([[g * p, "x"], [sgn * g * q, ""]]);
+  const inner = expr([[p, "x"], [sgn * q, ""]]);
+  const right = `${g}${v}(${inner})`;
+  const f = [2, 3, 4].find((d) => g % d === 0 && d < g);
+  const opts = [{ text: `$${right}$`, correct: true },
+    { text: `$${g}${v}(${expr([[p, "x"], [sgn * g * q, ""]])})$`, why: `Divide **every** term by ${g}${v}, including the last one.` },
+    ...(f ? [{ text: `$${f}${v}(${expr([[g * p / f, "x"], [sgn * g * q / f, ""]])})$`, why: `Not fully factorised: the bracket still has a common factor of ${g / f}.` }] : []),
+    ...(sq ? [{ text: `$${g}(${expr([[p, "x^2"], [sgn * q, "x"]])})$`, why: "Both terms also share an $x$. Take that out too." }] : [{ text: `$${g * p}(x ${sgn > 0 ? "+" : "-"} ${q})$`, why: `Take out the highest common factor of both numbers, ${g}.` }])];
+  return { kind: "mcq", concept: "factorising", difficulty: lv, prompt: `Factorise fully: $${given}$`, options: shuffle(opts.filter((o, i, a) => a.findIndex((r) => r.text === o.text) === i)),
+    explain: `The highest common factor is $${g}${v}$. Divide each term by it: $${right}$. Check by expanding.` };
+}});
+
+def({ id: "expand-double", name: "Expand double brackets", concept: "quadratics", gen: (lv) => {
+  const a = lv === 1 ? rnd(1, 9) : nz(-9, 9), b = lv === 3 && Math.random() < 0.4 ? a : (lv === 1 ? rnd(1, 9) : nz(-9, 9));
+  const right = quad(a + b, a * b);
+  const given = a === b ? `${fac(a)}^2` : `${fac(a)}${fac(b)}`;
+  const opts = [{ text: `$${right}$`, correct: true },
+    { text: `$${quad(0, a * b)}$`, why: "You've missed the middle terms: $x$ times each number. Multiply every term in the first bracket by every term in the second." },
+    { text: `$${quad(a * b, a + b)}$`, why: "The numbers **add** to give the $x$ coefficient and **multiply** to give the last term." },
+    { text: `$${quad(a + b, -a * b)}$`, why: `Check the sign of the last term: $${zb(a)} \\times ${zb(b)} = ${z(a * b)}$.` }];
+  return { kind: "mcq", concept: "quadratics", difficulty: lv, prompt: `Expand $${given}$`, options: shuffle(opts.filter((o, i, arr) => arr.findIndex((r) => r.text === o.text) === i)),
+    explain: `$x \\times x = x^2$, $x \\times ${zb(b)} + ${zb(a)} \\times x = ${expr([[a + b, "x"]])}$, $${zb(a)} \\times ${zb(b)} = ${z(a * b)}$. So $${right}$.` };
+}});
+
+/** Two numbers for factorising: lv1 both positive. */
+const roots = (lv: number) => { const a = lv === 1 ? rnd(1, 9) : nz(-9, 9); let b = lv === 1 ? rnd(1, 9) : nz(-9, 9); while (b === -a) b = nz(-9, 9); return [a, b] as const; };
+
+def({ id: "factorise-quadratic", name: "Factorise a quadratic", concept: "factorising", gen: (lv) => {
+  const [a, b] = roots(lv), p = a + b, q = a * b;
+  const key = (u: number, v: number) => [u, v].sort((m, n) => m - n).join(",");
+  const pairs: [number, number][] = []; for (let d = -Math.abs(q); d <= Math.abs(q); d++) if (d !== 0 && q % d === 0) pairs.push([d, q / d]);
+  const wrongPair = pairs.find(([u, v]) => u + v !== p && u <= v && key(u, v) !== key(-a, -b));
+  const cands: { pr: [number, number]; why?: string; correct?: boolean }[] = [{ pr: [a, b], correct: true },
+    { pr: [-a, -b], why: `Check the signs: expanding this gives $${quad(-p, q)}$.` },
+    ...(wrongPair ? [{ pr: wrongPair, why: `These multiply to ${z(q)} but add to ${z(wrongPair[0] + wrongPair[1])}, not ${z(p)}.` }] : []),
+    { pr: [p, 1], why: "Find two numbers that **multiply** to the last term and **add** to the $x$ coefficient." }];
+  const seen = new Set<string>(); const opts: McqOption[] = [];
+  for (const c of cands) { const k = key(...c.pr); if (seen.has(k)) continue; seen.add(k); opts.push({ text: `$${fac(c.pr[0])}${fac(c.pr[1])}$`, correct: c.correct, why: c.why }); }
+  return { kind: "mcq", concept: "factorising", difficulty: lv, prompt: `Factorise $${quad(p, q)}$`, options: shuffle(opts),
+    explain: `Find two numbers that multiply to $${z(q)}$ and add to $${z(p)}$: $${z(a)}$ and $${z(b)}$. So $${fac(a)}${fac(b)}$.` };
+}});
+
+def({ id: "solve-quadratic", name: "Solve by factorising", concept: "quadratics", gen: (lv) => {
+  let [a, b] = roots(lv); if (a === b) b = a + 1 === 0 ? a + 2 : a + 1;
+  const [r1, r2] = [-a, -b].sort((u, v) => u - v);
+  const sol = (u: number, v: number) => `$x = ${z(u)}$ or $x = ${z(v)}$`;
+  const opts = [{ text: sol(r1, r2), correct: true }, { text: sol(-r2, -r1), why: `If $${fac(a)} = 0$ then $x = ${z(-a)}$: the sign flips when you solve.` },
+    { text: `$x = ${z(a * b)}$`, why: "Factorise first, then set each bracket equal to zero." }];
+  return { kind: "mcq", concept: "quadratics", difficulty: lv, prompt: `Solve $${quad(a + b, a * b)} = 0$`, options: shuffle(opts.filter((o, i, arr) => arr.findIndex((r) => r.text === o.text) === i)),
+    explain: `Factorise: $${fac(a)}${fac(b)} = 0$. A product is zero only if one factor is zero, so $x = ${z(-a)}$ or $x = ${z(-b)}$.` };
+}});
+
+/* ---------------- Angles & triangles ---------------- */
+
+
+def({ id: "angle-facts", name: "Angle facts", concept: "angles", gen: (lv) => {
+  const form = pick(lv === 1 ? ["line", "opposite"] : ["line", "line3", "point", "opposite"]);
+  const O: Pt = [0, 0];
+  if (form === "line" || form === "line3") {
+    const three = form === "line3", a = rnd(4, three ? 16 : 30) * 5, b = three ? rnd(4, 32 - a / 5 - 4) * 5 : 0, x = 180 - a - b;
+    const r1 = at(a), r2 = three ? at(a + x) : at(180);
+    return { kind: "numeric", concept: "angles", difficulty: lv, answer: x, unit: "°", prompt: "Find the angle $x$. The horizontal line is straight.",
+      widget: { kind: "figure", segments: [{ from: [-4.5, 0], to: [4.5, 0] }, { from: O, to: r1 }, ...(three ? [{ from: O, to: r2 }] : [])],
+        arcs: [{ at: O, a: [1, 0], b: r1, label: `${a}°` }, { at: O, a: r1, b: three ? r2 : [-1, 0], label: "x" }, ...(three ? [{ at: O, a: r2, b: [-1, 0] as Pt, label: `${b}°` }] : [])] },
+      mistakes: [{ value: 360 - a - b, why: "Angles on a straight line add to **180°**, not 360°." }],
+      explain: `Angles on a straight line add up to $180°$: $x = 180 - ${a}${three ? ` - ${b}` : ""} = ${x}°$.` };
+  }
+  if (form === "point") {
+    const p = rnd(16, 34) * 5, q = rnd(Math.max(8, 37 - p / 5), 34) * 5, x = 360 - p - q;
+    if (x >= 180 || x <= 15) return SKILLS["angle-facts"].gen(lv);
+    const d1 = 90, d2 = 90 + p, d3 = 90 + p + q;
+    return { kind: "numeric", concept: "angles", difficulty: lv, answer: x, unit: "°", prompt: "Find the angle $x$.",
+      widget: { kind: "figure", segments: [{ from: O, to: at(d1) }, { from: O, to: at(d2) }, { from: O, to: at(d3) }],
+        arcs: [{ at: O, a: at(d1), b: at(d2), label: `${p}°` }, { at: O, a: at(d2), b: at(d3), label: `${q}°` }, { at: O, a: at(d3), b: at(d1 + 360), label: "x" }] },
+      mistakes: [{ value: 180 - p - q, why: "These angles go all the way round a point, so they add to **360°**." }],
+      explain: `Angles around a point add up to $360°$: $x = 360 - ${p} - ${q} = ${x}°$.` };
+  }
+  const a = rnd(7, 32) * 5; if (a === 90) return SKILLS["angle-facts"].gen(lv);
+  const adj = lv > 1 && Math.random() < 0.5, x = adj ? 180 - a : a;
+  return { kind: "numeric", concept: "angles", difficulty: lv, answer: x, unit: "°", prompt: "Two straight lines cross. Find the angle $x$.",
+    widget: { kind: "figure", segments: [{ from: at(180), to: at(0) }, { from: at(a + 180), to: at(a) }],
+      arcs: [{ at: O, a: [1, 0], b: at(a), label: `${a}°` }, adj ? { at: O, a: at(a), b: at(180), label: "x" } : { at: O, a: at(180), b: at(a + 180), label: "x" }] },
+    mistakes: [{ value: adj ? a : 180 - a, why: adj ? "These angles are next to each other on a straight line, so they add to 180°. It's the **opposite** angles that are equal." : "Vertically opposite angles are **equal**." }],
+    explain: adj ? `$x$ and $${a}°$ sit on a straight line: $x = 180 - ${a} = ${x}°$.` : `Vertically opposite angles are equal: $x = ${a}°$.` };
+}});
+
+def({ id: "angle-parallel", name: "Angles in parallel lines", concept: "parallel-lines", gen: (lv) => {
+  let phi = rnd(10, 26) * 5; if (phi === 90) phi = 70;
+  const type = pick(lv === 1 ? ["corresponding", "alternate"] : ["corresponding", "alternate", "co-interior"]);
+  const h = 3, P: Pt = [0, 0], Q: Pt = [+(h / Math.tan(rad(phi))).toFixed(3), h];
+  const u = at(phi, 1), up: Pt = [Q[0] + u[0] * 2, Q[1] + u[1] * 2], down: Pt = [P[0] - u[0] * 2, P[1] - u[1] * 2];
+  const x = type === "co-interior" ? 180 - phi : phi;
+  const arcQ = type === "corresponding" ? { at: Q, a: [Q[0] + 1, h] as Pt, b: up, label: "x" } : type === "alternate" ? { at: Q, a: [Q[0] - 1, h] as Pt, b: P, label: "x" } : { at: Q, a: [Q[0] + 1, h] as Pt, b: P, label: "x" };
+  return { kind: "numeric", concept: "parallel-lines", difficulty: lv, answer: x, unit: "°", prompt: "The two horizontal lines are parallel. Find the angle $x$.",
+    widget: { kind: "figure", segments: [{ from: [-4, 0], to: [5, 0], parallel: 1 }, { from: [-4, h], to: [5, h], parallel: 1 }, { from: down, to: up }],
+      arcs: [{ at: P, a: [1, 0], b: Q, label: `${phi}°` }, arcQ] },
+    mistakes: [{ value: type === "co-interior" ? phi : 180 - phi, why: type === "co-interior" ? "These are co-interior (a C shape): they add to 180°, they aren't equal." : `These are ${type} angles (${type === "alternate" ? "a Z shape" : "an F shape"}), so they're **equal**.` }],
+    explain: type === "corresponding" ? `Corresponding angles (an F shape) are equal: $x = ${phi}°$.` : type === "alternate" ? `Alternate angles (a Z shape) are equal: $x = ${phi}°$.` : `Co-interior angles (a C shape) add up to $180°$: $x = 180 - ${phi} = ${x}°$.` };
+}});
+
+def({ id: "triangle-angle", name: "Angles in a triangle", concept: "triangles", gen: (lv) => {
+  const iso = lv > 1 && Math.random() < 0.5;
+  if (iso) {
+    const apex = rnd(4, 28) * 5 - (Math.random() < 0.5 ? 0 : 0), base = (180 - apex) / 2;
+    if (!Number.isInteger(base)) return SKILLS["triangle-angle"].gen(lv);
+    const T = triangle(base, base);
+    return { kind: "numeric", concept: "triangles", difficulty: lv, answer: base, unit: "°", prompt: `This triangle is isosceles: the two sloping sides are equal. Find the angle $x$.`,
+      widget: { kind: "figure", polygons: [T], arcs: [{ at: T[2], a: T[0], b: T[1], label: `${apex}°` }, { at: T[0], a: T[1], b: T[2], label: "x" }] },
+      mistakes: [{ value: 180 - apex, why: "That's both base angles together. They're equal, so halve it." }],
+      explain: `The base angles are equal and the three angles add to $180°$: $x = \\frac{180 - ${apex}}{2} = ${base}°$.` };
+  }
+  let A = rnd(6, 16) * 5, B = rnd(6, 16) * 5; if (A + B >= 170) B = 50;
+  const x = 180 - A - B, T = triangle(A, B);
+  return { kind: "numeric", concept: "triangles", difficulty: lv, answer: x, unit: "°", prompt: "Find the angle $x$.",
+    widget: { kind: "figure", polygons: [T], arcs: [{ at: T[0], a: T[1], b: T[2], label: `${A}°` }, { at: T[1], a: T[2], b: T[0], label: `${B}°` }, { at: T[2], a: T[0], b: T[1], label: "x" }] },
+    mistakes: [{ value: 360 - A - B, why: "Angles in a triangle add to **180°**." }],
+    explain: `Angles in a triangle add up to $180°$: $x = 180 - ${A} - ${B} = ${x}°$.` };
+}});
+
+const POLY: Record<number, string> = { 3: "triangle", 4: "quadrilateral", 5: "pentagon", 6: "hexagon", 8: "octagon", 9: "nonagon", 10: "decagon", 12: "dodecagon" };
+def({ id: "polygon-angle", name: "Angles in polygons", concept: "polygons", gen: (lv) => {
+  const n = pick([4, 5, 6, 8, 9, 10, 12]), form = pick(lv === 1 ? ["sum"] : ["sum", "interior", "exterior"]);
+  const sum = (n - 2) * 180;
+  if (form === "sum") return { kind: "numeric", concept: "polygons", difficulty: lv, answer: sum, unit: "°", prompt: `What do the interior angles of a ${POLY[n]} (${n} sides) add up to?`,
+    mistakes: [{ value: n * 180, why: `A ${n}-sided shape splits into $${n} - 2 = ${n - 2}$ triangles from one corner, not ${n}.` }],
+    explain: `Split it into $${n} - 2 = ${n - 2}$ triangles from one corner: $${n - 2} \\times 180 = ${sum}°$.` };
+  if (form === "interior") return { kind: "numeric", concept: "polygons", difficulty: lv, answer: sum / n, unit: "°", prompt: `Find one interior angle of a **regular** ${POLY[n]} (${n} sides).`,
+    mistakes: [{ value: 360 / n, why: "That's the exterior angle. The interior angle is $180°$ minus it." }],
+    explain: `Total $= (${n} - 2) \\times 180 = ${sum}°$, shared equally between ${n} angles: $${sum} \\div ${n} = ${sum / n}°$.` };
+  return { kind: "numeric", concept: "polygons", difficulty: lv, answer: 360 / n, unit: "°", prompt: `Find one exterior angle of a **regular** ${POLY[n]} (${n} sides).`,
+    mistakes: [{ value: sum / n, why: "That's the interior angle. Exterior angles of any polygon add to 360°." }],
+    explain: `Exterior angles always add up to $360°$: $360 \\div ${n} = ${360 / n}°$.` };
+}});
+
+/* ---------------- Pythagoras ---------------- */
+
+const TRIPLES: [number, number, number][] = [[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [20, 21, 29], [9, 40, 41]];
+def({ id: "pythagoras", name: "Pythagoras' theorem", concept: "pythagoras", gen: (lv) => {
+  if (lv === 3 && Math.random() < 0.5) {
+    const a = rnd(2, 12), b = rnd(2, 12), c = Math.round(Math.sqrt(a * a + b * b) * 10) / 10;
+    if (Number.isInteger(Math.sqrt(a * a + b * b))) return SKILLS.pythagoras.gen(2);
+    return { kind: "numeric", concept: "pythagoras", difficulty: lv, answer: c, tolerance: 0.051, unit: "cm", prompt: `The shorter sides of a right-angled triangle are ${a} cm and ${b} cm. Find the longest side, to 1 decimal place.`,
+      widget: rightTriangle(a, b, `${a} cm`, `${b} cm`, "?"),
+      mistakes: [{ value: a + b, why: "Square the sides, add, then square root. Lengths don't simply add." }],
+      explain: `$c^2 = ${a}^2 + ${b}^2 = ${a * a + b * b}$, so $c = \\sqrt{${a * a + b * b}} \\approx ${c}$ cm.` };
+  }
+  const [p, q, r] = pick(lv === 1 ? TRIPLES.slice(0, 3) : TRIPLES), k = lv === 1 ? pick([1, 1, 2]) : pick([1, 2, 3]);
+  const a = p * k, b = q * k, c = r * k, findHyp = lv === 1 || Math.random() < 0.5;
+  if (findHyp) return { kind: "numeric", concept: "pythagoras", difficulty: lv, answer: c, unit: "cm", prompt: `Find the length of the hypotenuse (the side opposite the right angle).`,
+    widget: rightTriangle(a, b, `${a} cm`, `${b} cm`, "?"),
+    mistakes: [{ value: a + b, why: "Square the sides, add, then square root. Lengths don't simply add." }, { value: a * a + b * b, why: "That's $c^2$. Take the square root." }],
+    explain: `$c^2 = ${a}^2 + ${b}^2 = ${a * a} + ${b * b} = ${c * c}$, so $c = \\sqrt{${c * c}} = ${c}$ cm.` };
+  const swap = Math.random() < 0.5, known = swap ? a : b, unknown = swap ? b : a;
+  return { kind: "numeric", concept: "pythagoras", difficulty: lv, answer: unknown, unit: "cm", prompt: `Find the missing side.`,
+    widget: rightTriangle(a, b, swap ? `${a} cm` : "?", swap ? "?" : `${b} cm`, `${c} cm`),
+    mistakes: [{ value: Math.round(Math.sqrt(c * c + known * known) * 100) / 100, why: "The hypotenuse is already the longest side. For a shorter side, **subtract** the squares." }],
+    explain: `The hypotenuse is ${c}. Shorter side: $\\sqrt{${c}^2 - ${known}^2} = \\sqrt{${c * c} - ${known * known}} = \\sqrt{${unknown * unknown}} = ${unknown}$ cm.` };
+}});
+
+def({ id: "pythagoras-distance", name: "Distance between points", concept: "pythagoras", gen: (lv) => {
+  const [p, q, r] = pick(TRIPLES.slice(0, 1).concat(lv > 1 ? [[6, 8, 10]] : [[3, 4, 5]])), flip = Math.random() < 0.5;
+  const dx = (flip ? q : p) * pick([1, -1]), dy = (flip ? p : q) * pick([1, -1]);
+  let x1 = rnd(-5, 5), y1 = rnd(-5, 5); x1 = Math.max(-9 - Math.min(0, dx), Math.min(9 - Math.max(0, dx), x1)); y1 = Math.max(-9 - Math.min(0, dy), Math.min(9 - Math.max(0, dy), y1));
+  const x2 = x1 + dx, y2 = y1 + dy;
+  return { kind: "numeric", concept: "pythagoras", difficulty: lv, answer: r, prompt: `Find the distance between $A(${z(x1)}, ${z(y1)})$ and $B(${z(x2)}, ${z(y2)})$.`,
+    widget: { kind: "grid", range: 10, points: [{ x: x1, y: y1, label: "A" }, { x: x2, y: y2, label: "B" }] },
+    mistakes: [{ value: Math.abs(dx) + Math.abs(dy), why: "That's walking along the grid lines. The straight-line distance is the hypotenuse." }],
+    explain: `Across: $${Math.abs(dx)}$, up/down: $${Math.abs(dy)}$. Distance $= \\sqrt{${Math.abs(dx)}^2 + ${Math.abs(dy)}^2} = \\sqrt{${r * r}} = ${r}$.` };
+}});
+
+def({ id: "pythagoras-check", name: "Is it right-angled?", concept: "pythagoras", gen: (lv) => {
+  const [p, q, r] = pick(TRIPLES), k = rnd(1, 2), yes = Math.random() < 0.5;
+  const a = p * k, b = q * k, c = r * k + (yes ? 0 : pick([-1, 1]));
+  return { kind: "mcq", concept: "pythagoras", difficulty: lv, prompt: `A triangle has sides ${a} cm, ${b} cm and ${c} cm. Is it right-angled?`,
+    options: [{ text: "Yes", correct: yes, why: yes ? undefined : `$${a}^2 + ${b}^2 = ${a * a + b * b}$ but $${c}^2 = ${c * c}$. They don't match.` }, { text: "No", correct: !yes, why: !yes ? undefined : `$${a}^2 + ${b}^2 = ${a * a + b * b} = ${c}^2$. It fits Pythagoras exactly.` }],
+    explain: `Check: $${a}^2 + ${b}^2 = ${a * a + b * b}$ and $${c}^2 = ${c * c}$. ${yes ? "Equal, so it is right-angled." : "Not equal, so it isn't right-angled."}` };
 }});
 
 export function generate(skill: string, count: number, level: 1 | 2 | 3 = 1): Question[] {
