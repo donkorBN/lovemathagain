@@ -23,7 +23,8 @@ export type Widget =
       /** Explorer: slide a point along this curve and see its tangent and gradient. */ tangent?: Curve }
   /** A geometry diagram in its own units (y up). Arcs mark angles between the directions to a and b, seen from 'at'. */
   | { kind: "figure"; polygons?: Pt[][]; segments?: { from: Pt; to: Pt; parallel?: number }[];
-      arcs?: { at: Pt; a: Pt; b: Pt; label?: string }[]; right?: { at: Pt; a: Pt; b: Pt }[]; labels?: { at: Pt; text: string }[] };
+      arcs?: { at: Pt; a: Pt; b: Pt; label?: string }[]; right?: { at: Pt; a: Pt; b: Pt }[]; labels?: { at: Pt; text: string }[];
+      circles?: { at: Pt; r: number }[]; dots?: Pt[] };
 
 export type Pt = [number, number];
 export interface Curve { a?: number; b?: number; c?: number; cubic?: number; recip?: number; expBase?: number; expCoef?: number; logBase?: number; label?: string }

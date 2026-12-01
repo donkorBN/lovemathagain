@@ -1886,6 +1886,274 @@ def({ id: "sqrt-equation", name: "Equations with square roots", concept: "surds"
     explain: `Square both sides: $${expr([[a, "x"], [b, ""]])} = ${k * k}$, so $x = ${z(x)}$. Check: $\\sqrt{${k * k}} = ${k}$ ✓` };
 }});
 
+/* ---------------- Phase 4 extras: geometry in depth ---------------- */
+
+const PI1 = (x: number) => Math.round(x * 10) / 10;
+const col = (a: number, b: number) => `\\begin{pmatrix} ${z(a)} \\\\ ${z(b)} \\end{pmatrix}`;
+
+def({ id: "angle-type", name: "Types of angle", concept: "angles", gen: (lv) => {
+  const kinds: [string, number, number][] = [["acute", 10, 85], ["right", 90, 90], ["obtuse", 95, 175], ["straight", 180, 180], ["reflex", 185, 350]];
+  const [name, lo, hi] = pick(kinds), d = lo === hi ? lo : rnd(lo / 5, hi / 5) * 5, O: Pt = [0, 0];
+  const why: Record<string, string> = { acute: "Acute: less than 90°.", right: "Right: exactly 90°.", obtuse: "Obtuse: between 90° and 180°.", straight: "Straight: exactly 180°.", reflex: "Reflex: more than 180°." };
+  return { kind: "mcq", concept: "angles", difficulty: lv, prompt: `What type of angle is $${d}°$?`,
+    widget: d < 180 ? { kind: "figure", segments: [{ from: O, to: [4, 0] }, { from: O, to: at(d) }], arcs: [{ at: O, a: [1, 0], b: at(d), label: `${d}°` }] } : undefined,
+    options: kinds.map(([k]) => ({ text: k[0].toUpperCase() + k.slice(1), correct: k === name, why: k === name ? undefined : why[name] })), explain: why[name] };
+}});
+
+def({ id: "geo-terms", name: "Points, lines and planes", concept: "angles", gen: (lv) => {
+  const items: [string, string, string[]][] = [
+    ["How many straight lines pass through two different points?", "Exactly one", ["Two", "Infinitely many", "None"]],
+    ["What do you call part of a line with two endpoints?", "A line segment", ["A ray", "A line", "A plane"]],
+    ["What do you call part of a line with one endpoint, going on forever in one direction?", "A ray", ["A segment", "A plane", "A vertex"]],
+    ["Two lines in a plane that never meet are…", "Parallel", ["Perpendicular", "Intersecting", "Collinear"]],
+    ["Two lines that meet at a right angle are…", "Perpendicular", ["Parallel", "Skew", "Collinear"]],
+    ["Points that lie on the same straight line are…", "Collinear", ["Coplanar", "Parallel", "Congruent"]],
+    ["A flat surface that goes on forever in every direction is a…", "Plane", ["Line", "Ray", "Solid"]],
+    ["Two distinct lines in a plane that aren't parallel meet in…", "Exactly one point", ["Two points", "No points", "A line"]],
+  ];
+  const [q, right, wrong] = pick(items);
+  return { kind: "mcq", concept: "angles", difficulty: lv, prompt: q, options: [{ text: right, correct: true }, ...wrong.map((w) => ({ text: w, why: `The answer is: ${right.toLowerCase()}.` }))], explain: `${right}.` };
+}});
+
+def({ id: "triangle-classify", name: "Classify triangles", concept: "triangles", gen: (lv) => {
+  if (Math.random() < 0.5) {
+    const kind = pick(["equilateral", "isosceles", "scalene"]), a = rnd(4, 12);
+    const sides = kind === "equilateral" ? [a, a, a] : kind === "isosceles" ? [a, a, rnd(2, 2 * a - 1) === a ? a + 1 : rnd(2, 2 * a - 1)] : (() => { const b = a + rnd(1, 4), c = b + rnd(1, 3); return [a, b, c]; })();
+    if (kind === "isosceles" && sides[2] === a) sides[2] = a + 1;
+    return { kind: "mcq", concept: "triangles", difficulty: lv, prompt: `A triangle has sides ${shuffle(sides).join(" cm, ")} cm. What type is it?`,
+      options: ["Equilateral", "Isosceles", "Scalene"].map((k) => ({ text: k, correct: k.toLowerCase() === kind, why: k.toLowerCase() === kind ? undefined : "Equilateral: all three sides equal. Isosceles: exactly two. Scalene: none." })), explain: `${kind[0].toUpperCase() + kind.slice(1)}: ${kind === "equilateral" ? "all three sides equal" : kind === "isosceles" ? "two sides equal" : "no sides equal"}.` };
+  }
+  const kind = pick(["acute", "right", "obtuse"]), A = kind === "right" ? 90 : kind === "obtuse" ? rnd(19, 30) * 5 : rnd(12, 17) * 5, B = rnd(4, Math.min(17, (180 - A) / 5 - 4)) * 5, C = 180 - A - B;
+  if (kind === "acute" && (B >= 90 || C >= 90)) return SKILLS["triangle-classify"].gen(lv);
+  return { kind: "mcq", concept: "triangles", difficulty: lv, prompt: `A triangle has angles ${shuffle([A, B, C]).join("°, ")}°. What type is it?`,
+    options: ["Acute-angled", "Right-angled", "Obtuse-angled"].map((k) => ({ text: k, correct: k.toLowerCase().startsWith(kind), why: k.toLowerCase().startsWith(kind) ? undefined : "Look at the biggest angle: under 90° acute, exactly 90° right, over 90° obtuse." })), explain: `The largest angle is ${Math.max(A, B, C)}°, so it's ${kind}-angled.` };
+}});
+
+def({ id: "congruence", name: "Congruence conditions", concept: "triangles", gen: (lv) => {
+  const items: [string, string][] = [
+    ["All three pairs of sides are equal.", "SSS"], ["Two pairs of sides and the angle **between** them are equal.", "SAS"],
+    ["Two pairs of angles and a pair of corresponding sides are equal.", "ASA"], ["Both are right-angled, with equal hypotenuses and one other equal side.", "RHS"],
+    ["All three pairs of angles are equal, but no sides are known.", "Not enough"], ["Two pairs of sides are equal, and an angle that is **not** between them.", "Not enough"],
+  ];
+  const [d, ans] = pick(items);
+  return { kind: "mcq", concept: "triangles", difficulty: lv, prompt: `Two triangles: ${d} Which condition proves they're congruent?`,
+    options: ["SSS", "SAS", "ASA", "RHS", "Not enough"].map((k) => ({ text: k === "Not enough" ? "Not enough to prove it" : k, correct: k === ans, why: k === ans ? undefined : ans === "Not enough" ? "Equal angles alone give the same **shape**, not the same size. And SSA can fit two different triangles." : "Match the facts given to the condition: S = side, A = angle, R = right angle, H = hypotenuse." })),
+    explain: ans === "Not enough" ? "That information can fit triangles of different sizes or shapes, so it doesn't prove congruence." : `${ans} proves congruence.` };
+}});
+
+def({ id: "similar-sides", name: "Similar triangles", concept: "triangles", gen: (lv) => {
+  const k = pick(lv === 1 ? [2, 3, 0.5] : [1.5, 2.5, 4, 0.75, 1.2]), a = rnd(2, 10) * 2, b = rnd(2, 12) * 2;
+  const k2 = +(k).toFixed(2), A2 = +(a * k).toFixed(2), B2 = +(b * k).toFixed(2);
+  return { kind: "numeric", concept: "triangles", difficulty: lv, answer: B2, unit: "cm", prompt: `Triangles ABC and PQR are similar. AB = ${a} cm, BC = ${b} cm and PQ = ${A2} cm. Find QR.`,
+    mistakes: [{ value: +(b + (A2 - a)).toFixed(2), why: "Similar shapes are scaled by multiplying, not adding." }], explain: `Scale factor $= \\frac{${A2}}{${a}} = ${k2}$. $QR = ${b} \\times ${k2} = ${B2}$ cm.` };
+}});
+
+def({ id: "pythagoras-3d", name: "Pythagoras in 3D", concept: "pythagoras", gen: (lv) => {
+  const [a, b, c, d] = pick([[2, 3, 6, 7], [1, 4, 8, 9], [2, 6, 9, 11], [4, 4, 7, 9], [6, 6, 7, 11], [2, 10, 11, 15], [3, 4, 12, 13], [1, 2, 2, 3], [2, 4, 4, 6], [4, 8, 8, 12]]);
+  return { kind: "numeric", concept: "pythagoras", difficulty: lv, answer: d, unit: "cm", prompt: `A box is ${a} cm by ${b} cm by ${c} cm. How long is the longest rod that fits inside (corner to opposite corner)?`,
+    mistakes: [{ value: Math.round(Math.sqrt(a * a + b * b) * 100) / 100, why: "That's the diagonal of the base. Use all three dimensions." }, { value: a + b + c, why: "Square, add, square root: $\\sqrt{a^2 + b^2 + c^2}$." }],
+    explain: `$d = \\sqrt{${a}^2 + ${b}^2 + ${c}^2} = \\sqrt{${a * a + b * b + c * c}} = ${d}$ cm.` };
+}});
+
+def({ id: "circle-parts", name: "Parts of a circle", concept: "circles", gen: (lv) => {
+  const items: [string, string][] = [["A straight line from the centre to the edge", "Radius"], ["A straight line through the centre, edge to edge", "Diameter"], ["A straight line joining two points on the circle", "Chord"], ["A line that touches the circle at exactly one point", "Tangent"], ["Part of the circumference", "Arc"], ["A 'pizza slice' between two radii and an arc", "Sector"], ["The region between a chord and an arc", "Segment"], ["The distance all the way round", "Circumference"]];
+  const [d, ans] = pick(items), others = shuffle(items.filter((x) => x[1] !== ans)).slice(0, 3).map((x) => x[1]);
+  return { kind: "mcq", concept: "circles", difficulty: lv, prompt: `What is the name for: ${d.toLowerCase()}?`, options: [ans, ...others].map((k) => ({ text: k, correct: k === ans, why: k === ans ? undefined : `A ${k.toLowerCase()} is ${items.find((x) => x[1] === k)![0].toLowerCase()}.` })), explain: `${ans}.` };
+}});
+
+def({ id: "arc-sector", name: "Arc length and sector area", concept: "circles", gen: (lv) => {
+  const r = rnd(3, 15), th = pick([30, 45, 60, 72, 90, 120, 135, 150, 210, 240, 270]), arc = Math.random() < 0.5;
+  const val = arc ? (th / 360) * 2 * Math.PI * r : (th / 360) * Math.PI * r * r, ans = PI1(val);
+  return { kind: "numeric", concept: "circles", difficulty: lv, answer: ans, tolerance: 0.051, unit: arc ? "cm" : "cm²", prompt: `A sector has radius ${r} cm and angle $${th}°$. Find its ${arc ? "arc length" : "area"}, to 1 decimal place.`,
+    mistakes: [{ value: PI1(arc ? (th / 360) * Math.PI * r * r : (th / 360) * 2 * Math.PI * r), why: arc ? "That's the area. Arc length uses $2\\pi r$." : "That's the arc length. Area uses $\\pi r^2$." }],
+    explain: `It's $\\frac{${th}}{360}$ of the whole circle: $\\frac{${th}}{360} \\times ${arc ? `2\\pi \\times ${r}` : `\\pi \\times ${r}^2`} \\approx ${ans}$.` };
+}});
+
+def({ id: "circle-theorem", name: "Circle theorems", concept: "circles", gen: (lv) => {
+  const R = 4, O: Pt = [0, 0], on = (d: number) => at(d, R), form = pick(lv === 1 ? ["centre", "semi"] : ["centre", "semi", "cyclic", "same"]);
+  if (form === "centre") { const t = rnd(4, 16) * 5, A = on(270 - t), B = on(270 + t), C = on(90), giveCentre = Math.random() < 0.5;
+    return { kind: "numeric", concept: "circles", difficulty: lv, answer: giveCentre ? t : 2 * t, unit: "°", prompt: "O is the centre. Find $x$.",
+      widget: { kind: "figure", circles: [{ at: O, r: R }], dots: [O], segments: [{ from: O, to: A }, { from: O, to: B }, { from: C, to: A }, { from: C, to: B }], arcs: [{ at: O, a: A, b: B, label: giveCentre ? `${2 * t}°` : "x" }, { at: C, a: A, b: B, label: giveCentre ? "x" : `${t}°` }], labels: [{ at: [0.5, -0.6], text: "O" }] },
+      mistakes: [{ value: giveCentre ? 2 * t : t, why: "The angle at the centre is **twice** the angle at the edge." }], explain: `The angle at the centre is twice the angle at the circumference: ${giveCentre ? `$x = ${2 * t} \\div 2 = ${t}°$` : `$x = 2 \\times ${t} = ${2 * t}°$`}.` }; }
+  if (form === "semi") { const c = rnd(2, 16) * 10, A = on(180), B = on(0), C = on(c), angA = c / 2, angB = 90 - angA;
+    return { kind: "numeric", concept: "circles", difficulty: lv, answer: angB, unit: "°", prompt: "AB is a diameter. Find $x$.",
+      widget: { kind: "figure", circles: [{ at: O, r: R }], dots: [O], polygons: [[A, B, C]], right: [{ at: C, a: A, b: B }], arcs: [{ at: A, a: B, b: C, label: `${angA}°` }, { at: B, a: C, b: A, label: "x" }], labels: [{ at: [A[0] - 0.6, 0], text: "A" }, { at: [B[0] + 0.6, 0], text: "B" }] },
+      mistakes: [{ value: 180 - angA, why: "The angle in a semicircle (at the top) is 90°, so the other two add to 90°." }], explain: `The angle in a semicircle is $90°$. So $x = 180 - 90 - ${angA} = ${angB}°$.` }; }
+  if (form === "cyclic") { const a = 200 + 2 * rnd(0, 10), b = 290 + 2 * rnd(0, 15), c = 20 + 2 * rnd(0, 20), d = 100 + 2 * rnd(0, 20);
+    const P = [on(a), on(b), on(c), on(d)], angA = (((c - b + 360) % 360) + ((d - c + 360) % 360)) / 2, angC = 180 - angA;
+    return { kind: "numeric", concept: "circles", difficulty: lv, answer: angC, unit: "°", prompt: "ABCD is a cyclic quadrilateral. Find $x$.",
+      widget: { kind: "figure", circles: [{ at: O, r: R }], polygons: [P], arcs: [{ at: P[0], a: P[1], b: P[3], label: `${angA}°` }, { at: P[2], a: P[3], b: P[1], label: "x" }] },
+      mistakes: [{ value: angA, why: "Opposite angles of a cyclic quadrilateral **add to 180°**; they aren't equal." }], explain: `Opposite angles in a cyclic quadrilateral add to $180°$: $x = 180 - ${angA} = ${angC}°$.` }; }
+  const t = rnd(5, 16) * 5, A = on(270 - t), B = on(270 + t), C = on(rnd(60, 80)), D = on(rnd(100, 125));
+  return { kind: "numeric", concept: "circles", difficulty: lv, answer: t, unit: "°", prompt: "Find $x$.",
+    widget: { kind: "figure", circles: [{ at: O, r: R }], segments: [{ from: C, to: A }, { from: C, to: B }, { from: D, to: A }, { from: D, to: B }, { from: A, to: B }], arcs: [{ at: C, a: A, b: B, label: `${t}°` }, { at: D, a: A, b: B, label: "x" }] },
+    mistakes: [{ value: 2 * t, why: "Both angles stand on the same arc from the edge: they're equal." }], explain: `Angles in the same segment (standing on the same chord) are equal: $x = ${t}°$.` };
+}});
+
+def({ id: "circle-equation", name: "Equation of a circle", concept: "circles", gen: (lv) => {
+  const a = lv === 1 ? 0 : nz(-6, 6), b = lv === 1 ? 0 : nz(-6, 6), r = rnd(2, 9), ask = lv === 1 ? "r" : pick(["r", "centre"]);
+  const eq = a === 0 && b === 0 ? `x^2 + y^2 = ${r * r}` : `(${expr([[1, "x"], [-a, ""]])})^2 + (${expr([[1, "y"], [-b, ""]])})^2 = ${r * r}`;
+  if (ask === "r") return { kind: "numeric", concept: "circles", difficulty: lv, answer: r, prompt: `What is the radius of the circle $${eq}$?`, mistakes: [{ value: r * r, why: "The right-hand side is $r^2$. Take the square root." }], explain: `$r^2 = ${r * r}$, so $r = ${r}$.` };
+  const P = (x: number, y: number) => `$(${z(x)}, ${z(y)})$`;
+  return { kind: "mcq", concept: "circles", difficulty: lv, prompt: `What is the centre of the circle $${eq}$?`,
+    options: shuffle([{ text: P(a, b), correct: true }, { text: P(-a, -b), why: "$(x - a)^2$ has centre at $x = a$: the sign flips." }, { text: P(b, a), why: "The $x$-bracket gives the $x$-coordinate." }].filter((o, i, ar) => ar.findIndex((x) => x.text === o.text) === i)),
+    explain: `$(x - a)^2 + (y - b)^2 = r^2$ has centre $(a, b)$: here ${P(a, b)}.` };
+}});
+
+def({ id: "composite-area", name: "Area of composite shapes", concept: "area", gen: (lv) => {
+  const W = rnd(8, 20), H = rnd(6, 14);
+  if (lv === 1 || Math.random() < 0.5) { const cw = rnd(2, W - 3), ch = rnd(2, H - 3), A = W * H - cw * ch;
+    return { kind: "numeric", concept: "area", difficulty: lv, answer: A, unit: "m²", prompt: `An L-shaped room is a ${W} m by ${H} m rectangle with a ${cw} m by ${ch} m corner missing. What is its area?`,
+      mistakes: [{ value: W * H, why: "Subtract the missing corner." }], explain: `$${W} \\times ${H} - ${cw} \\times ${ch} = ${W * H} - ${cw * ch} = ${A}$ m².` }; }
+  const d = W - (W % 2), A = PI1(d * H + (Math.PI * (d / 2) ** 2) / 2);
+  return { kind: "numeric", concept: "area", difficulty: lv, answer: A, tolerance: 0.051, unit: "m²", prompt: `A garden is a ${d} m by ${H} m rectangle with a semicircle on one ${d} m side. Find its area, to 1 decimal place.`,
+    mistakes: [{ value: PI1(d * H + Math.PI * (d / 2) ** 2), why: "It's a **semi**circle: halve the circle's area." }, { value: PI1(d * H + (Math.PI * d * d) / 2), why: "The radius is half the diameter: $r = " + d / 2 + "$." }],
+    explain: `Rectangle $= ${d} \\times ${H} = ${d * H}$; semicircle $= \\frac{1}{2}\\pi \\times ${d / 2}^2 \\approx ${PI1((Math.PI * (d / 2) ** 2) / 2)}$. Total $\\approx ${A}$ m².` };
+}});
+
+def({ id: "surface-area", name: "Surface area", concept: "volume", gen: (lv) => {
+  const shape = pick(lv === 1 ? ["cuboid"] : ["cuboid", "cylinder", "sphere", "cone"]);
+  if (shape === "cuboid") { const l = rnd(2, 12), w = rnd(2, 10), h = rnd(2, 10), S = 2 * (l * w + l * h + w * h);
+    return { kind: "numeric", concept: "volume", difficulty: lv, answer: S, unit: "cm²", prompt: `Find the surface area of a ${l} cm by ${w} cm by ${h} cm cuboid.`, mistakes: [{ value: l * w * h, why: "That's the volume. Surface area adds the areas of all 6 faces." }, { value: S / 2, why: "There are **two** of each face." }],
+      explain: `Three pairs of faces: $2(${l * w} + ${l * h} + ${w * h}) = ${S}$ cm².` }; }
+  const r = rnd(2, 10), h = rnd(3, 15);
+  if (shape === "cylinder") { const S = PI1(2 * Math.PI * r * r + 2 * Math.PI * r * h); return { kind: "numeric", concept: "volume", difficulty: lv, answer: S, tolerance: 0.051, unit: "cm²", prompt: `Find the total surface area of a closed cylinder with radius ${r} cm and height ${h} cm, to 1 d.p.`,
+    mistakes: [{ value: PI1(2 * Math.PI * r * h), why: "Add the two circular ends too." }], explain: `Two circles $2\\pi r^2$ plus the curved side $2\\pi r h$ (a rectangle when unrolled): $\\approx ${S}$ cm².` }; }
+  if (shape === "sphere") { const S = PI1(4 * Math.PI * r * r); return { kind: "numeric", concept: "volume", difficulty: lv, answer: S, tolerance: 0.051, unit: "cm²", prompt: `Find the surface area of a sphere with radius ${r} cm, to 1 d.p.`,
+    mistakes: [{ value: PI1(Math.PI * r * r), why: "A sphere's surface is **4** times the area of its circle: $4\\pi r^2$." }], explain: `$4\\pi r^2 = 4\\pi \\times ${r * r} \\approx ${S}$ cm².` }; }
+  const [rr, hh, l] = pick([[3, 4, 5], [5, 12, 13], [6, 8, 10], [8, 15, 17]]), S = PI1(Math.PI * rr * l + Math.PI * rr * rr);
+  return { kind: "numeric", concept: "volume", difficulty: lv, answer: S, tolerance: 0.051, unit: "cm²", prompt: `A cone has radius ${rr} cm, height ${hh} cm and slant height ${l} cm. Find its total surface area, to 1 d.p.`,
+    mistakes: [{ value: PI1(Math.PI * rr * hh + Math.PI * rr * rr), why: "The curved surface uses the **slant** height: $\\pi r l$." }], explain: `Curved $\\pi r l = \\pi \\times ${rr} \\times ${l}$ plus base $\\pi r^2$: $\\approx ${S}$ cm².` };
+}});
+
+def({ id: "volume-solids", name: "Volume of cylinders, cones and spheres", concept: "volume", gen: (lv) => {
+  const shape = pick(["cylinder", "cone", "sphere"]), r = rnd(2, 10), h = rnd(3, 15);
+  const V = shape === "cylinder" ? Math.PI * r * r * h : shape === "cone" ? (Math.PI * r * r * h) / 3 : (4 / 3) * Math.PI * r ** 3, ans = PI1(V);
+  const f: Record<string, string> = { cylinder: "\\pi r^2 h", cone: "\\frac{1}{3}\\pi r^2 h", sphere: "\\frac{4}{3}\\pi r^3" };
+  return { kind: "numeric", concept: "volume", difficulty: lv, answer: ans, tolerance: 0.051, unit: "cm³", prompt: `Find the volume of a ${shape} with radius ${r} cm${shape === "sphere" ? "" : ` and height ${h} cm`}, to 1 d.p.`,
+    mistakes: shape === "cone" ? [{ value: PI1(Math.PI * r * r * h), why: "A cone is a **third** of the cylinder around it." }] : shape === "sphere" ? [{ value: PI1(Math.PI * r ** 3), why: "Don't forget the $\\frac{4}{3}$." }] : [{ value: PI1(2 * Math.PI * r * h), why: "Volume is base area $\\pi r^2$ times height." }],
+    explain: `$V = ${f[shape]} \\approx ${ans}$ cm³.` };
+}});
+
+def({ id: "density", name: "Density, mass and volume", concept: "units", gen: (lv) => {
+  const rho = pick([0.8, 1, 2.7, 7.8, 8.9, 11.3, 19.3]), V = rnd(2, 40) * 5, m = PI1(rho * V), ask = pick(["rho", "m", "V"]);
+  if (ask === "rho") return { kind: "numeric", concept: "units", difficulty: lv, answer: rho, prompt: `A block has mass ${m} g and volume ${V} cm³. What is its density in g/cm³?`, mistakes: [{ value: PI1(V / m), why: "Density is mass ÷ volume." }], explain: `$\\rho = \\frac{m}{V} = \\frac{${m}}{${V}} = ${rho}$ g/cm³.` };
+  if (ask === "m") return { kind: "numeric", concept: "units", difficulty: lv, answer: m, unit: "g", prompt: `A metal has density ${rho} g/cm³. Find the mass of ${V} cm³.`, explain: `$m = \\rho V = ${rho} \\times ${V} = ${m}$ g.` };
+  return { kind: "numeric", concept: "units", difficulty: lv, answer: V, unit: "cm³", prompt: `An object of density ${rho} g/cm³ has mass ${m} g. What is its volume?`, mistakes: [{ value: PI1(m * rho), why: "Volume = mass ÷ density." }], explain: `$V = \\frac{m}{\\rho} = \\frac{${m}}{${rho}} = ${V}$ cm³.` };
+}});
+
+def({ id: "similar-scale", name: "Area and volume scale factors", concept: "volume", gen: (lv) => {
+  const k = rnd(2, 4), what = pick(["area", "volume"]), base = rnd(2, 20) * (what === "area" ? 5 : 2);
+  return { kind: "numeric", concept: "volume", difficulty: lv, answer: base * k ** (what === "area" ? 2 : 3), unit: what === "area" ? "cm²" : "cm³", prompt: `Two similar solids: the bigger one's lengths are ${k} times the smaller's. The smaller has ${what === "area" ? "surface area" : "volume"} ${base} ${what === "area" ? "cm²" : "cm³"}. What is the bigger one's?`,
+    mistakes: [{ value: base * k, why: what === "area" ? `Areas scale by $k^2 = ${k * k}$, not $k$.` : `Volumes scale by $k^3 = ${k ** 3}$, not $k$.` }],
+    explain: `Lengths ×${k}, areas ×${k * k}, volumes ×${k ** 3}. So $${base} \\times ${what === "area" ? k * k : k ** 3} = ${base * k ** (what === "area" ? 2 : 3)}$.` };
+}});
+
+/* transformations */
+const PT = (x: number, y: number) => `$(${z(x)}, ${z(y)})$`;
+def({ id: "translate", name: "Translations", concept: "transformations", gen: (lv) => {
+  const x = rnd(-5, 5), y = rnd(-5, 5), a = nz(-6, 6), b = nz(-6, 6);
+  return { kind: "mcq", concept: "transformations", difficulty: lv, prompt: `Translate $(${z(x)}, ${z(y)})$ by the vector $${col(a, b)}$. Where does it end up?`,
+    options: shuffle([{ text: PT(x + a, y + b), correct: true }, { text: PT(x + b, y + a), why: "The top number moves across ($x$), the bottom moves up ($y$)." }, { text: PT(x - a, y - b), why: "Add the vector; don't subtract it." }]),
+    explain: `Add the top to $x$ and the bottom to $y$: ${PT(x + a, y + b)}.` };
+}});
+def({ id: "reflect", name: "Reflections", concept: "transformations", gen: (lv) => {
+  const x = nz(-6, 6), y = nz(-6, 6); let s = y; while (Math.abs(s) === Math.abs(x)) s = nz(-6, 6);
+  const lines: [string, [number, number], string][] = [["the $x$-axis", [x, -s], "The $x$-coordinate stays; $y$ changes sign."], ["the $y$-axis", [-x, s], "The $y$-coordinate stays; $x$ changes sign."], ...(lv > 1 ? [["the line $y = x$", [s, x], "The coordinates swap."] as [string, [number, number], string], ["the line $y = -x$", [-s, -x], "Swap and change both signs."] as [string, [number, number], string]] : [])];
+  const [ln, img, why] = pick(lines);
+  return { kind: "mcq", concept: "transformations", difficulty: lv, prompt: `Reflect $(${z(x)}, ${z(s)})$ in ${ln}. Where does it end up?`,
+    options: shuffle([{ text: PT(img[0], img[1]), correct: true }, ...[[x, -s], [-x, s], [s, x], [-x, -s]].filter(([p, q]) => p !== img[0] || q !== img[1]).slice(0, 3).map(([p, q]) => ({ text: PT(p, q), why }))].filter((o, i, a) => a.findIndex((r) => r.text === o.text) === i)),
+    explain: `${why} ${PT(img[0], img[1])}.` };
+}});
+def({ id: "rotate", name: "Rotations", concept: "transformations", gen: (lv) => {
+  const x = nz(-6, 6); let y = nz(-6, 6); while (Math.abs(y) === Math.abs(x)) y = nz(-6, 6);
+  const turns: [string, [number, number]][] = [["90° clockwise", [y, -x]], ["90° anticlockwise", [-y, x]], ["180°", [-x, -y]]];
+  const [t, img] = pick(turns);
+  return { kind: "mcq", concept: "transformations", difficulty: lv, prompt: `Rotate $(${z(x)}, ${z(y)})$ by ${t} about the origin. Where does it end up?`, widget: { kind: "grid", range: 7, points: [{ x, y, label: "P" }] },
+    options: shuffle(turns.map(([tt, im]) => ({ text: PT(im[0], im[1]), correct: tt === t, why: tt === t ? undefined : `That's a rotation of ${tt}.` })).concat([{ text: PT(y, x), correct: false, why: "That's a reflection in $y = x$, not a rotation." }]).filter((o, i, a) => a.findIndex((r) => r.text === o.text) === i)),
+    explain: `${t}: $(x, y) \\to ${t === "180°" ? "(-x, -y)" : t.includes("anti") ? "(-y, x)" : "(y, -x)"}$, giving ${PT(img[0], img[1])}. Tracing paper helps.` };
+}});
+def({ id: "enlarge", name: "Enlargements", concept: "transformations", gen: (lv) => {
+  const x = nz(-4, 4), y = nz(-4, 4), k = pick(lv === 1 ? [2, 3] : [2, 3, 0.5, -1, -2]);
+  return { kind: "mcq", concept: "transformations", difficulty: lv, prompt: `Enlarge $(${z(x)}, ${z(y)})$ by scale factor $${k}$, centre the origin. Where does it end up?`,
+    options: shuffle([{ text: PT(x * k, y * k), correct: true }, { text: PT(x + k, y + k), why: "Enlargement **multiplies** distances from the centre." }, { text: PT(x * k, y), why: "Multiply **both** coordinates." }].filter((o, i, a) => a.findIndex((r) => r.text === o.text) === i)),
+    explain: `From the origin, multiply both coordinates by ${k}: ${PT(x * k, y * k)}.${k < 0 ? " A negative factor puts the image on the other side of the centre." : k < 1 ? " A factor below 1 makes it smaller." : ""}` };
+}});
+def({ id: "symmetry", name: "Symmetry", concept: "transformations", gen: (lv) => {
+  const shapes: [string, number, number][] = [["a square", 4, 4], ["a rectangle (not a square)", 2, 2], ["an equilateral triangle", 3, 3], ["an isosceles triangle", 1, 1], ["a regular pentagon", 5, 5], ["a regular hexagon", 6, 6], ["a parallelogram (not a rectangle)", 0, 2], ["a rhombus (not a square)", 2, 2], ["a kite", 1, 1], ["a circle", Infinity, Infinity]];
+  const [s, lines, order] = pick(shapes.filter((x) => Number.isFinite(x[1]))), ask = pick(["lines", "order"]);
+  const ans = ask === "lines" ? lines : order;
+  return { kind: "numeric", concept: "transformations", difficulty: lv, answer: ans, prompt: ask === "lines" ? `How many lines of symmetry does ${s} have?` : `What is the order of rotational symmetry of ${s}?`,
+    mistakes: [{ value: ask === "lines" ? order : lines, why: ask === "lines" ? "That's the rotational order. Count the mirror lines." : "That's the number of mirror lines. Count how many times it fits onto itself in one full turn." }].filter((m) => m.value !== ans),
+    explain: `${s[0].toUpperCase() + s.slice(1)} has ${lines} line${lines === 1 ? "" : "s"} of symmetry and rotational symmetry of order ${order}.` };
+}});
+
+/* proof & reasoning */
+def({ id: "logic", name: "If-then statements", concept: "reasoning", gen: (lv) => {
+  const items: [string, string, string][] = [["it is raining", "the ground is wet", "true"], ["a number is a multiple of 4", "it is even", "true"], ["a shape is a square", "it has four sides", "true"], ["a triangle has a right angle", "$a^2 + b^2 = c^2$", "true"], ["$x = 3$", "$x^2 = 9$", "true"]];
+  const [p, q] = pick(items), ask = pick(["converse", "contrapositive", "valid"]);
+  if (ask === "valid") return { kind: "mcq", concept: "reasoning", difficulty: lv, prompt: `"If ${p}, then ${q}" is true. We know ${q}. Can we conclude that ${p}?`,
+    options: [{ text: "No", correct: true }, { text: "Yes", why: "That reasons backwards (the converse), which isn't guaranteed. Something else could have caused it." }], explain: `No. "If P then Q" doesn't mean "if Q then P". ${q[0].toUpperCase() + q.slice(1)} could happen for another reason.` };
+  const conv = `If ${q}, then ${p}.`, contra = `If not (${q}), then not (${p}).`, inv = `If not (${p}), then not (${q}).`;
+  return { kind: "mcq", concept: "reasoning", difficulty: lv, prompt: `What is the **${ask}** of "If ${p}, then ${q}"?`,
+    options: shuffle([{ text: ask === "converse" ? conv : contra, correct: true }, { text: ask === "converse" ? contra : conv, why: ask === "converse" ? "That's the contrapositive. The converse just swaps the two parts." : "That's the converse. The contrapositive swaps **and** negates." }, { text: inv, why: "That's the inverse: negating without swapping." }]),
+    explain: ask === "converse" ? `Swap the parts: ${conv} (It may not be true!)` : `Swap and negate: ${contra} It's always true when the original is.` };
+}});
+def({ id: "proof-reason", name: "Reasons in geometric proofs", concept: "reasoning", gen: (lv) => {
+  const items: [string, string][] = [["$\\angle ABC + \\angle CBD = 180°$ (ABD is a straight line)", "Angles on a straight line add to 180°"], ["$\\angle PQR = \\angle QRS$, with PQ parallel to RS", "Alternate angles are equal"], ["$\\angle AOB = 2\\angle ACB$ (O is the centre)", "Angle at the centre is twice the angle at the circumference"], ["$\\angle A + \\angle B + \\angle C = 180°$ in triangle ABC", "Angles in a triangle add to 180°"], ["$\\angle ACB = 90°$ (AB is a diameter)", "The angle in a semicircle is a right angle"], ["$\\angle ABC = \\angle ACB$ (AB = AC)", "Base angles of an isosceles triangle are equal"]];
+  const [stmt, reason] = pick(items), others = shuffle(items.filter((x) => x[1] !== reason)).slice(0, 3).map((x) => x[1]);
+  return { kind: "mcq", concept: "reasoning", difficulty: lv, prompt: `Which reason justifies this step? ${stmt}`, options: [reason, ...others].map((r) => ({ text: r, correct: r === reason, why: r === reason ? undefined : "Every step of a proof needs the fact that makes it true." })), explain: `${reason}.` };
+}});
+def({ id: "contradiction", name: "Proof by contradiction", concept: "reasoning", gen: (lv) => {
+  const items: [string, string, string[]][] = [
+    ["$\\sqrt{2}$ is irrational", "Assume $\\sqrt{2} = \\frac{a}{b}$ in lowest terms", ["Assume $\\sqrt{2}$ is irrational", "Assume $\\sqrt{2} = 1.414$", "Check $\\sqrt{2}$ on a calculator"]],
+    ["there are infinitely many primes", "Assume there is a largest prime", ["Assume there are infinitely many primes", "List the first 100 primes", "Assume every number is prime"]],
+    ["there is no largest even number", "Assume there is a largest even number $n$", ["Assume every number is even", "Check even numbers up to 1 000", "Assume there is no largest even number"]],
+    ["if $n^2$ is even then $n$ is even", "Assume $n^2$ is even but $n$ is odd", ["Assume $n$ is even", "Assume $n^2$ is odd", "Try $n = 2, 4, 6$"]],
+  ];
+  const [claim, right, wrong] = pick(items);
+  return { kind: "mcq", concept: "reasoning", difficulty: lv, prompt: `To prove that ${claim} by contradiction, how do you start?`,
+    options: shuffle([{ text: right, correct: true }, ...wrong.map((w) => ({ text: w, why: "Proof by contradiction starts by assuming the **opposite** of what you want, then shows that leads to something impossible." }))]),
+    explain: `Assume the opposite (${right.toLowerCase()}), and show it leads to a contradiction. Then the original claim must be true.` };
+}});
+
+/* 2D vectors */
+def({ id: "vector-scalar", name: "Vectors and scalars", concept: "vectors", gen: (lv) => {
+  const items: [string, boolean][] = [["velocity", true], ["speed", false], ["displacement", true], ["distance", false], ["force", true], ["mass", false], ["acceleration", true], ["time", false], ["weight", true], ["temperature", false], ["momentum", true], ["energy", false]];
+  const [q, vec] = pick(items);
+  return { kind: "mcq", concept: "vectors", difficulty: lv, prompt: `Is **${q}** a vector or a scalar?`,
+    options: [{ text: "Vector", correct: vec, why: vec ? undefined : `${q[0].toUpperCase() + q.slice(1)} has size only, no direction.` }, { text: "Scalar", correct: !vec, why: !vec ? undefined : `${q[0].toUpperCase() + q.slice(1)} has a direction as well as a size.` }],
+    explain: vec ? `A vector: ${q} has size **and** direction.` : `A scalar: ${q} has size only.` };
+}});
+def({ id: "vector-components", name: "Vector components", concept: "vectors", gen: (lv) => {
+  const a = nz(-5, 5), b = nz(-5, 5), x0 = rnd(-3, 2 - Math.min(0, a)) , y0 = rnd(-3, 2 - Math.min(0, b));
+  return { kind: "mcq", concept: "vectors", difficulty: lv, prompt: "Write this vector as a column vector.", widget: { kind: "grid", range: 6, arrows: [{ from: [x0, y0], to: [x0 + a, y0 + b], label: "a" }] },
+    options: shuffle([{ text: `$${col(a, b)}$`, correct: true }, { text: `$${col(b, a)}$`, why: "Top is across ($x$), bottom is up ($y$)." }, { text: `$${col(-a, -b)}$`, why: "Follow the arrow: from its tail to its head." }, { text: `$${col(x0 + a, y0 + b)}$`, why: "That's where the head is. A vector is the **movement**, from tail to head." }].filter((o, i, ar) => ar.findIndex((p) => p.text === o.text) === i)),
+    explain: `From tail to head: ${Math.abs(a)} ${a > 0 ? "right" : "left"} and ${Math.abs(b)} ${b > 0 ? "up" : "down"}: $${col(a, b)}$.` };
+}});
+def({ id: "vector-add", name: "Add and subtract vectors", concept: "vectors", gen: (lv) => {
+  const a = [nz(-6, 6), nz(-6, 6)], b = [nz(-6, 6), nz(-6, 6)], p = lv === 1 ? 1 : rnd(1, 3), sub = Math.random() < 0.5, s = sub ? -1 : 1;
+  const r = [p * a[0] + s * b[0], p * a[1] + s * b[1]], lbl = `${p === 1 ? "" : p}\\mathbf{a} ${sub ? "-" : "+"} \\mathbf{b}`;
+  return { kind: "mcq", concept: "vectors", difficulty: lv, prompt: `$\\mathbf{a} = ${col(a[0], a[1])}$ and $\\mathbf{b} = ${col(b[0], b[1])}$. Find $${lbl}$.`,
+    options: shuffle([{ text: `$${col(r[0], r[1])}$`, correct: true }, { text: `$${col(p * a[0] - s * b[0], p * a[1] - s * b[1])}$`, why: sub ? "Subtract $\\mathbf{b}$; don't add it." : "Add $\\mathbf{b}$; don't subtract it." }, ...(p > 1 ? [{ text: `$${col(a[0] + s * b[0], a[1] + s * b[1])}$`, why: `Multiply $\\mathbf{a}$ by ${p} first.` }] : []), { text: `$${col(r[1], r[0])}$`, why: "Keep top with top and bottom with bottom." }].filter((o, i, ar) => ar.findIndex((x) => x.text === o.text) === i)),
+    explain: `Work component by component: top $${p === 1 ? "" : `${p} \\times `}${zb(a[0])} ${sub ? "-" : "+"} ${zb(b[0])} = ${z(r[0])}$, bottom $${p === 1 ? "" : `${p} \\times `}${zb(a[1])} ${sub ? "-" : "+"} ${zb(b[1])} = ${z(r[1])}$.` };
+}});
+def({ id: "vector-magnitude", name: "Magnitude and direction", concept: "vectors", gen: (lv) => {
+  if (lv === 3 && Math.random() < 0.5) { const x = rnd(1, 9), y = rnd(1, 9), ang = Math.round((Math.atan2(y, x) * 1800) / Math.PI) / 10;
+    return { kind: "numeric", concept: "vectors", difficulty: lv, answer: ang, tolerance: 0.051, unit: "°", prompt: `Find the angle that $${col(x, y)}$ makes with the positive $x$-axis, to 1 d.p.`,
+      mistakes: [{ value: Math.round((Math.atan2(x, y) * 1800) / Math.PI) / 10, why: "$\\tan\\theta = \\frac{y}{x}$: up over across." }].filter((m) => Math.abs(m.value - ang) > 0.05), explain: `$\\tan\\theta = \\frac{${y}}{${x}}$, so $\\theta = \\tan^{-1}\\left(\\frac{${y}}{${x}}\\right) \\approx ${ang}°$.` }; }
+  const [p, q, r] = pick(TRIPLES.slice(0, 4)), k = rnd(1, 2), sx = pick([1, -1]), sy = pick([1, -1]);
+  return { kind: "numeric", concept: "vectors", difficulty: lv, answer: r * k, prompt: `Find the magnitude of $${col(sx * p * k, sy * q * k)}$.`,
+    mistakes: [{ value: (p + q) * k, why: "Use Pythagoras: square, add, square root." }], explain: `$\\sqrt{${zb(sx * p * k)}^2 + ${zb(sy * q * k)}^2} = \\sqrt{${(r * k) ** 2}} = ${r * k}$.` };
+}});
+def({ id: "resultant", name: "Resultant forces and displacements", concept: "vectors", gen: (lv) => {
+  const [p, q, r] = pick(TRIPLES.slice(0, 4)), k = pick([1, 2, 10]), form = pick(["force", "walk"]);
+  if (form === "force") return { kind: "numeric", concept: "vectors", difficulty: lv, answer: r * k, unit: "N", prompt: `Two forces act on a box: ${p * k} N east and ${q * k} N north. What is the size of the resultant force?`,
+    mistakes: [{ value: (p + q) * k, why: "Forces at right angles combine with Pythagoras, not by adding." }], explain: `$\\sqrt{${p * k}^2 + ${q * k}^2} = ${r * k}$ N.` };
+  return { kind: "numeric", concept: "vectors", difficulty: lv, answer: r * k, unit: "m", prompt: `Esi walks ${p * k} m east, then ${q * k} m north. How far is she from where she started, in a straight line?`,
+    mistakes: [{ value: (p + q) * k, why: "That's the distance walked. Displacement is the straight line: use Pythagoras." }], explain: `Displacement $= \\sqrt{${p * k}^2 + ${q * k}^2} = ${r * k}$ m.` };
+}});
+
 export function generate(skill: string, count: number, level: 1 | 2 | 3 = 1): Question[] {
   const s = SKILLS[skill]; if (!s) return [];
   const out: Question[] = []; const seen = new Set<string>();

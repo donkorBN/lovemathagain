@@ -20,13 +20,14 @@ import { exponentials } from "./18-exponentials";
 import { p1 } from "./p1-foundations";
 import { p2 } from "./p2-prealgebra";
 import { p3 } from "./p3-algebra";
+import { p4 } from "./p4-geometry";
 import { SKILLS } from "@/lib/course/skills";
 import curriculum from "@/content/curriculum.json";
 import written from "./written.json";
 import { PLACEMENT, PHASE_STYLE } from "./placement";
 
 /** Where lessons were first written, grouped loosely by topic. The path itself follows the curriculum. */
-const SOURCES: Module[] = [numbers, arithmetic, fractions, reasoning, algebra, negatives, powers, ratio, expressions, graphs, shape, simultaneous, quadratics, angles, pythagoras, trigonometry, functions, exponentials, p1, p2, p3];
+const SOURCES: Module[] = [numbers, arithmetic, fractions, reasoning, algebra, negatives, powers, ratio, expressions, graphs, shape, simultaneous, quadratics, angles, pythagoras, trigonometry, functions, exponentials, p1, p2, p3, p4];
 const BY_ID = new Map(SOURCES.flatMap((m) => m.lessons).map((l) => [l.id, l] as const));
 const WRITTEN = new Set<string>(written as string[]);
 
@@ -98,7 +99,7 @@ export const CONCEPT_NAMES: Record<string, string> = {
   units: "Units and conversions", area: "Area", circles: "Circles", volume: "Volume",
   simultaneous: "Simultaneous equations", factorising: "Factorising", quadratics: "Quadratics",
   angles: "Angle facts", "parallel-lines": "Angles in parallel lines", triangles: "Angles in triangles", polygons: "Angles in polygons",
-  pythagoras: "Pythagoras' theorem", polynomials: "Polynomials", surds: "Surds",
+  pythagoras: "Pythagoras' theorem", polynomials: "Polynomials", surds: "Surds", transformations: "Transformations", vectors: "Vectors",
   "trig-ratios": "Sin, cos and tan", "trig-sides": "Finding sides with trigonometry", "trig-angles": "Finding angles with trigonometry", "exact-trig": "Exact trig values",
   functions: "Function notation", "inverse-functions": "Inverse functions", "composite-functions": "Composite functions", "function-graphs": "Shapes of graphs",
   exponentials: "Exponential growth and decay", logarithms: "Logarithms", "log-laws": "Laws of logarithms",

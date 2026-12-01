@@ -316,9 +316,9 @@ export function Grid({ range = 6, points = [], lines = [], curves = [], arrows =
           return pieces.filter((p) => p.length > 1).map((p, j) => <polyline key={`c${i}-${j}`} points={p.join(" ")} fill="none" strokeWidth={2.6} strokeLinejoin="round" clipPath="url(#gridclip)" className={STROKES[(lines.length + i) % 3]} />);
         })}
         {explore && <circle cx={X(0)} cy={Y(c)} r={5} className="fill-gold" />}
-        <defs><marker id="vhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" className="fill-accent" /></marker>
-          <marker id="vhead2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" className="fill-gold" /></marker>
-          <marker id="vhead3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" className="fill-ok" /></marker></defs>
+        <defs><marker id="vhead" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" className="fill-accent" /></marker>
+          <marker id="vhead2" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" className="fill-gold" /></marker>
+          <marker id="vhead3" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" className="fill-ok" /></marker></defs>
         {arrows.map((a, i) => {
           const [x1, y1, x2, y2] = [X(a.from[0]), Y(a.from[1]), X(a.to[0]), Y(a.to[1])], len = Math.hypot(x2 - x1, y2 - y1) || 1;
           const nx = -(y2 - y1) / len, ny = (x2 - x1) / len;
@@ -361,10 +361,12 @@ export function Grid({ range = 6, points = [], lines = [], curves = [], arrows =
 
 /* ---------------- Geometry figure ---------------- */
 
-export function Figure({ polygons = [], segments = [], arcs = [], right = [], labels = [] }: {
+export function Figure({ polygons = [], segments = [], arcs = [], right = [], labels = [], circles = [], dots = [] }: {
   polygons?: Pt[][]; segments?: { from: Pt; to: Pt; parallel?: number }[]; arcs?: { at: Pt; a: Pt; b: Pt; label?: string }[]; right?: { at: Pt; a: Pt; b: Pt }[]; labels?: { at: Pt; text: string }[];
+  circles?: { at: Pt; r: number }[]; dots?: Pt[];
 }) {
-  const all: Pt[] = [...polygons.flat(), ...segments.flatMap((s) => [s.from, s.to]), ...labels.map((l) => l.at)];
+  const all: Pt[] = [...polygons.flat(), ...segments.flatMap((s) => [s.from, s.to]), ...labels.map((l) => l.at), ...dots,
+    ...circles.flatMap((c) => [[c.at[0] - c.r, c.at[1] - c.r], [c.at[0] + c.r, c.at[1] + c.r]] as Pt[])];
   if (!all.length) return null;
   const minX = Math.min(...all.map((p) => p[0])), maxX = Math.max(...all.map((p) => p[0])), minY = Math.min(...all.map((p) => p[1])), maxY = Math.max(...all.map((p) => p[1]));
   const span = Math.max(maxX - minX, maxY - minY, 1), pad = span * 0.12;
@@ -375,6 +377,7 @@ export function Figure({ polygons = [], segments = [], arcs = [], right = [], la
   const r = Math.min(span * 0.11, 1.2);
   return (
     <svg viewBox={`0 0 ${W.toFixed(1)} ${H.toFixed(1)}`} className="w-full max-w-[400px] mx-auto block select-none" role="img" aria-label="Diagram">
+      {circles.map((c, i) => { const [cx, cy] = P(c.at); return <circle key={"c" + i} cx={cx} cy={cy} r={c.r * k} fill="none" className="stroke-ink" strokeWidth={2} />; })}
       {polygons.map((poly, i) => <polygon key={i} points={poly.map((p) => P(p).join(",")).join(" ")} className="fill-[#eef2ff] stroke-ink" strokeWidth={2} strokeLinejoin="round" />)}
       {segments.map((s, i) => {
         const [x1, y1] = P(s.from), [x2, y2] = P(s.to);
@@ -408,6 +411,7 @@ export function Figure({ polygons = [], segments = [], arcs = [], right = [], la
           </g>
         );
       })}
+      {dots.map((d, i) => { const [x, y] = P(d); return <circle key={"d" + i} cx={x} cy={y} r={4} className="fill-ink" />; })}
       {labels.map((l, i) => { const [x, y] = P(l.at); return <text key={i} x={x} y={y + 5} textAnchor="middle" className={"text-[15px] font-semibold " + (/^[a-zθ?]$/.test(l.text) ? "fill-gold italic" : "fill-ink")}>{l.text}</text>; })}
     </svg>
   );
@@ -431,6 +435,6 @@ export function WidgetView({ w }: { w: Widget }) {
     case "placechart": return <PlaceChart value={w.value} />;
     case "sieve": return <Sieve max={w.max} />;
     case "grid": return <Grid range={w.range} points={w.points} lines={w.lines} curves={w.curves} arrows={w.arrows} areas={w.areas} tangent={w.tangent} explore={w.explore} />;
-    case "figure": return <Figure polygons={w.polygons} segments={w.segments} arcs={w.arcs} right={w.right} labels={w.labels} />;
+    case "figure": return <Figure polygons={w.polygons} segments={w.segments} arcs={w.arcs} right={w.right} labels={w.labels} circles={w.circles} dots={w.dots} />;
   }
 }
