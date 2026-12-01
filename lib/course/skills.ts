@@ -47,6 +47,7 @@ export interface Skill { id: string; name: string; concept: string; gen: (level:
 export const SKILLS: Record<string, Skill> = {};
 /** Registers a skill. Any listed 'mistake' that happens to equal the answer is dropped. */
 const def = (s: Skill) => {
+  if (SKILLS[s.id]) throw new Error(`Skill "${s.id}" is defined twice`);
   SKILLS[s.id] = { ...s, gen: (lv) => {
     const q = s.gen(lv);
     if (q.kind === "numeric" && q.mistakes) q.mistakes = q.mistakes.filter((m) => Math.abs(m.value - q.answer) > 1e-9);
@@ -2152,6 +2153,234 @@ def({ id: "resultant", name: "Resultant forces and displacements", concept: "vec
     mistakes: [{ value: (p + q) * k, why: "Forces at right angles combine with Pythagoras, not by adding." }], explain: `$\\sqrt{${p * k}^2 + ${q * k}^2} = ${r * k}$ N.` };
   return { kind: "numeric", concept: "vectors", difficulty: lv, answer: r * k, unit: "m", prompt: `Esi walks ${p * k} m east, then ${q * k} m north. How far is she from where she started, in a straight line?`,
     mistakes: [{ value: (p + q) * k, why: "That's the distance walked. Displacement is the straight line: use Pythagoras." }], explain: `Displacement $= \\sqrt{${p * k}^2 + ${q * k}^2} = ${r * k}$ m.` };
+}});
+
+/* ---------------- Phase 5 extras: Algebra II & functions ---------------- */
+
+const r2d = (x: number) => Math.round(x * 100) / 100;
+/** Complex number for maths mode: 3 + 2i, 3 - i, 2i, -4. */
+const cx = (a: number, b: number) => (b === 0 ? z(a) : a === 0 ? (b === 1 ? "i" : b === -1 ? "-i" : `${z(b)}i`) : `${z(a)} ${b < 0 ? "-" : "+"} ${Math.abs(b) === 1 ? "" : Math.abs(b)}i`);
+const choose = (n: number, k: number): number => (k < 0 || k > n ? 0 : k === 0 || k === n ? 1 : choose(n - 1, k - 1) + choose(n - 1, k));
+
+def({ id: "graph-shift", name: "Graph translations", concept: "function-graphs", gen: (lv) => {
+  const a = nz(-5, 5), b = nz(-5, 5), base = pick(["x^2", "x^3", "\\sqrt{x}", "\\frac{1}{x}"]);
+  const inner = base === "x^2" ? `(${expr([[1, "x"], [-a, ""]])})^2` : base === "x^3" ? `(${expr([[1, "x"], [-a, ""]])})^3` : base === "\\sqrt{x}" ? `\\sqrt{${expr([[1, "x"], [-a, ""]])}}` : `\\frac{1}{${expr([[1, "x"], [-a, ""]])}}`;
+  const eq = `y = ${inner} ${b > 0 ? "+" : "-"} ${Math.abs(b)}`;
+  return { kind: "mcq", concept: "function-graphs", difficulty: lv, prompt: `How is $${eq}$ related to $y = ${base}$?`,
+    options: shuffle([{ text: `Translated by $${col(a, b)}$`, correct: true }, { text: `Translated by $${col(-a, b)}$`, why: `Inside the function, $${expr([[1, "x"], [-a, ""]])}$ shifts the graph **${a > 0 ? "right" : "left"}** by ${Math.abs(a)}: the opposite of what the sign suggests.` }, { text: `Translated by $${col(b, a)}$`, why: "Changes inside the function move it sideways; changes outside move it up or down." }, { text: `Translated by $${col(a, -b)}$`, why: "Adding outside the function moves the graph **up** by that amount." }].filter((o, i, ar) => ar.findIndex((p) => p.text === o.text) === i)),
+    explain: `$y = f(x - a) + b$ is $y = f(x)$ moved ${Math.abs(a)} ${a > 0 ? "right" : "left"} and ${Math.abs(b)} ${b > 0 ? "up" : "down"}: the vector $${col(a, b)}$.` };
+}});
+
+def({ id: "graph-stretch", name: "Stretches and reflections", concept: "function-graphs", gen: (lv) => {
+  const k = rnd(2, 4), items: [string, string, string][] = [
+    [`y = ${k}f(x)`, `Vertical stretch, scale factor ${k}`, "Multiplying the whole function stretches **vertically**."],
+    [`y = f(${k}x)`, `Horizontal stretch, scale factor $\\frac{1}{${k}}$`, `Inside the function, $${k}x$ **squashes** the graph horizontally, by $\\frac{1}{${k}}$.`],
+    ["y = -f(x)", "Reflection in the $x$-axis", "A minus outside flips every $y$-value: reflection in the $x$-axis."],
+    ["y = f(-x)", "Reflection in the $y$-axis", "A minus inside flips every $x$-value: reflection in the $y$-axis."],
+  ];
+  const [eq, right, why] = pick(items), wrong = shuffle(items.filter((x) => x[1] !== right)).slice(0, 2).map((x) => x[1]).concat([`Horizontal stretch, scale factor ${k}`]);
+  return { kind: "mcq", concept: "function-graphs", difficulty: lv, prompt: `What transformation maps $y = f(x)$ onto $${eq}$?`,
+    options: shuffle([{ text: right, correct: true }, ...wrong.filter((w) => w !== right).map((w) => ({ text: w, why }))]), explain: `${why} So: ${right.toLowerCase()}.` };
+}});
+
+def({ id: "piecewise", name: "Piecewise functions", concept: "functions", gen: (lv) => {
+  const c = rnd(-2, 3), a = nz(-4, 4), b = rnd(-5, 5), p = rnd(1, 3), q = rnd(-6, 6), x = pick([c - rnd(1, 3), c, c + rnd(1, 3)]);
+  const ans = x < c ? a * x + b : p * x * x + q;
+  return { kind: "numeric", concept: "functions", difficulty: lv, answer: ans, prompt: `$f(x) = \\begin{cases} ${expr([[a, "x"], [b, ""]])} & x < ${z(c)} \\\\ ${expr([[p, "x^2"], [q, ""]])} & x \\ge ${z(c)} \\end{cases}$. Find $f(${z(x)})$.`,
+    mistakes: [{ value: x < c ? p * x * x + q : a * x + b, why: `Check which rule applies: is ${z(x)} less than ${z(c)}?` }].filter((m) => m.value !== ans),
+    explain: `$${z(x)} ${x < c ? "<" : "\\ge"} ${z(c)}$, so use $${x < c ? expr([[a, "x"], [b, ""]]) : expr([[p, "x^2"], [q, ""]])}$: $f(${z(x)}) = ${z(ans)}$.` };
+}});
+
+def({ id: "even-odd-func", name: "Even and odd functions", concept: "functions", gen: (lv) => {
+  const items: [string, string][] = [["x^2 + 3", "Even"], ["x^4 - x^2", "Even"], ["5", "Even"], ["x^3", "Odd"], ["x^3 - 2x", "Odd"], ["\\frac{1}{x}", "Odd"], ["x^2 + x", "Neither"], ["x^3 + 1", "Neither"], ["2x + 3", "Neither"], ["|x|", "Even"], ["\\cos x", "Even"], ["\\sin x", "Odd"]];
+  const [f, ans] = pick(items);
+  return { kind: "mcq", concept: "functions", difficulty: lv, prompt: `Is $f(x) = ${f}$ even, odd or neither?`,
+    options: ["Even", "Odd", "Neither"].map((k) => ({ text: k, correct: k === ans, why: k === ans ? undefined : "Work out $f(-x)$. Even: $f(-x) = f(x)$ (mirror in the $y$-axis). Odd: $f(-x) = -f(x)$ (180° rotation)." })),
+    explain: `Replace $x$ with $-x$. ${ans === "Even" ? "Nothing changes: even." : ans === "Odd" ? "Every sign flips: odd." : "Some terms change sign and some don't: neither."}` };
+}});
+
+def({ id: "end-behaviour", name: "End behaviour of polynomials", concept: "polynomials", gen: (lv) => {
+  const n = rnd(2, 5), a = nz(-4, 4), dir = pick(["+", "-"]);
+  const up = dir === "+" ? a > 0 : (n % 2 === 0) === (a > 0);
+  const poly0 = `${expr([[a, `x^${n}`]])} ${pick(["+ 3x", "- x^2", "+ 7", "- 5x + 1"])}`;
+  return { kind: "mcq", concept: "polynomials", difficulty: lv, prompt: `For $y = ${poly0}$, as $x \\to ${dir === "+" ? "+\\infty" : "-\\infty"}$, what happens to $y$?`,
+    options: [{ text: "$y \\to +\\infty$", correct: up, why: up ? undefined : "Only the leading term matters for huge $x$. Check its sign there." }, { text: "$y \\to -\\infty$", correct: !up, why: !up ? undefined : "Only the leading term matters for huge $x$. Check its sign there." }],
+    explain: `For large $|x|$ the leading term $${expr([[a, `x^${n}`]])}$ dominates. ${n % 2 === 0 ? "Even power: both ends go the same way" : "Odd power: the ends go opposite ways"}, and a ${a > 0 ? "positive" : "negative"} coefficient sets the direction: $y \\to ${up ? "+" : "-"}\\infty$.` };
+}});
+
+def({ id: "poly-divide", name: "Polynomial division", concept: "polynomials", gen: (lv) => {
+  const a = nz(-4, 4), q = [1, nz(-5, 5), nz(-6, 6)], rem = lv === 3 ? nz(-5, 5) : 0;
+  const top = [q[0], q[1] - a * q[0], q[2] - a * q[1], -a * q[2] + rem];
+  return { kind: "mcq", concept: "polynomials", difficulty: lv, prompt: `Divide $${poly(top)}$ by $(${expr([[1, "x"], [-a, ""]])})$. What is the quotient?${rem ? " (There is a remainder.)" : ""}`,
+    options: shuffle([{ text: `$${poly(q)}$`, correct: true }, { text: `$${poly([1, q[1] + 2 * a, q[2]])}$`, why: "Check the sign when you subtract each line." }, { text: `$${poly([1, top[1], top[2]])}$`, why: "That just drops the last term. Divide step by step." }].filter((o, i, ar) => ar.findIndex((p) => p.text === o.text) === i)),
+    explain: `Long division (or synthetic division with ${z(a)}) gives quotient $${poly(q)}$${rem ? `, remainder ${z(rem)}` : ""}. Check: $(${expr([[1, "x"], [-a, ""]])})(${poly(q)})${rem ? ` ${rem > 0 ? "+" : "-"} ${Math.abs(rem)}` : ""}$ expands to the original.` };
+}});
+
+def({ id: "remainder-theorem", name: "Remainder and factor theorems", concept: "polynomials", gen: (lv) => {
+  const cs = [1, nz(-6, 6), nz(-9, 9), nz(-12, 12)], a = nz(-3, 3), f = (x: number) => cs[0] * x ** 3 + cs[1] * x * x + cs[2] * x + cs[3];
+  if (Math.random() < 0.5) return { kind: "numeric", concept: "polynomials", difficulty: lv, answer: f(a), prompt: `Find the remainder when $${poly(cs)}$ is divided by $(${expr([[1, "x"], [-a, ""]])})$.`,
+    mistakes: [{ value: f(-a), why: `Use $f(${z(a)})$: the root of $x ${a > 0 ? "-" : "+"} ${Math.abs(a)} = 0$.` }].filter((m) => m.value !== f(a)),
+    explain: `Remainder theorem: the remainder is $f(${z(a)}) = ${z(f(a))}$.` };
+  const r1 = nz(-3, 3), r2 = nz(-4, 4), r3 = nz(-5, 5), c = [1, -(r1 + r2 + r3), r1 * r2 + r1 * r3 + r2 * r3, -r1 * r2 * r3];
+  const wrongs = shuffle([-r1, r1 + 1, r1 - 1, r1 + 2, r1 - 2, -r1 + 1, -r1 - 1, 6, -6]).filter((v, i, a) => v !== 0 && ![r1, r2, r3].includes(v) && a.indexOf(v) === i);
+  return { kind: "mcq", concept: "polynomials", difficulty: lv, prompt: `Which of these is a factor of $${poly(c)}$?`,
+    options: shuffle([{ text: `$(${expr([[1, "x"], [-r1, ""]])})$`, correct: true }, ...wrongs.slice(0, 3).map((w) => ({ text: `$(${expr([[1, "x"], [-w, ""]])})$`, why: `Test $f(${z(w)})$: it isn't zero.` }))]),
+    explain: `Factor theorem: $(x - a)$ is a factor if $f(a) = 0$. $f(${z(r1)}) = 0$ ✓` };
+}});
+
+def({ id: "solve-cubic", name: "Solve cubic equations", concept: "polynomials", gen: (lv) => {
+  const rs = new Set<number>(); while (rs.size < 3) rs.add(nz(-5, 5)); const [r1, r2, r3] = [...rs].sort((u, v) => u - v);
+  const c = [1, -(r1 + r2 + r3), r1 * r2 + r1 * r3 + r2 * r3, -r1 * r2 * r3], sol = (xs: number[]) => `$x = ${xs.map(z).join(",\\ ")}$`;
+  return { kind: "mcq", concept: "polynomials", difficulty: lv, prompt: `Solve $${poly(c)} = 0$. (Hint: try small whole numbers to find a first root.)`,
+    options: shuffle([{ text: sol([r1, r2, r3]), correct: true }, { text: sol([-r3, -r2, -r1]), why: "The roots solve $x - a = 0$: watch the signs." }, { text: sol([r1, r2]), why: "A cubic has up to **three** roots: factorise the quadratic fully." }].filter((o, i, ar) => ar.findIndex((p) => p.text === o.text) === i)),
+    explain: `$f(${z(r1)}) = 0$, so $(${expr([[1, "x"], [-r1, ""]])})$ is a factor. Divide, factorise the quadratic: $(${expr([[1, "x"], [-r1, ""]])})(${expr([[1, "x"], [-r2, ""]])})(${expr([[1, "x"], [-r3, ""]])}) = 0$.` };
+}});
+
+def({ id: "asymptotes", name: "Rational functions and asymptotes", concept: "functions", gen: (lv) => {
+  const a = nz(-4, 4), b = nz(-6, 6), c = nz(-5, 5); if (b === -a * c) return SKILLS.asymptotes.gen(lv);
+  const ask = pick(["v", "h"]), f = `y = \\dfrac{${expr([[a, "x"], [b, ""]])}}{${expr([[1, "x"], [-c, ""]])}}`;
+  if (ask === "v") return { kind: "mcq", concept: "functions", difficulty: lv, prompt: `What is the vertical asymptote of $${f}$?`,
+    options: shuffle([{ text: `$x = ${z(c)}$`, correct: true }, { text: `$x = ${z(-c)}$`, why: "Where is the bottom zero? Solve it." }, { text: `$y = ${z(a)}$`, why: "That's the horizontal asymptote." }]), explain: `The bottom is zero at $x = ${z(c)}$: the graph shoots off to $\\pm\\infty$ there.` };
+  return { kind: "mcq", concept: "functions", difficulty: lv, prompt: `What is the horizontal asymptote of $${f}$?`,
+    options: shuffle([{ text: `$y = ${z(a)}$`, correct: true }, { text: `$y = ${z(b)}$`, why: "For huge $x$, only the $x$ terms matter: $\\frac{" + a + "x}{x}$." }, { text: `$x = ${z(c)}$`, why: "That's the vertical asymptote." }].filter((o, i, ar) => ar.findIndex((p) => p.text === o.text) === i)), explain: `For very large $x$, $y \\approx \\frac{${a}x}{x} = ${a}$.` };
+}});
+
+def({ id: "half-life", name: "Exponential decay and half-life", concept: "exponentials", gen: (lv) => {
+  const h = pick([2, 5, 8, 10, 30]), k = rnd(1, 4), end = rnd(2, 20) * 5, start = end * 2 ** k, pct = lv === 3 && Math.random() < 0.5;
+  if (pct) { const P0 = pick([1000, 5000, 2000]), r = pick([10, 20, 5]), t = rnd(2, 4), v = r2d(P0 * (1 - r / 100) ** t);
+    return { kind: "numeric", concept: "exponentials", difficulty: lv, answer: v, tolerance: 0.011, prompt: `A population of ${nt(P0)} falls by ${r}% each year. How many after ${t} years? (2 d.p.)`, mistakes: [{ value: P0 - (P0 * r * t) / 100, why: "It falls by a percentage of the **current** amount each year: multiply by " + (1 - r / 100) + " each time." }],
+      explain: `$${nt(P0)} \\times ${1 - r / 100}^{${t}} = ${v}$.` }; }
+  return { kind: "numeric", concept: "exponentials", difficulty: lv, answer: end, unit: "g", prompt: `A sample of ${start} g has a half-life of ${h} years. How much is left after ${h * k} years?`,
+    mistakes: [{ value: start / (2 * k), why: "It halves ${k} times: divide by $2^" + k + "$, not by " + 2 * k + "." }], explain: `${h * k} years is ${k} half-lives: $${start} \\times \\left(\\frac{1}{2}\\right)^{${k}} = ${end}$ g.` };
+}});
+
+def({ id: "number-e", name: "The number e", concept: "exponentials", gen: (lv) => {
+  if (lv === 1) { const k = pick([1, 2, 3, -1, 0.5]), v = r2d(Math.exp(k)); return { kind: "numeric", concept: "exponentials", difficulty: lv, answer: v, tolerance: 0.011, prompt: `Work out $e^{${k}}$ to 2 decimal places.`, explain: `$e \\approx 2.718$, so $e^{${k}} \\approx ${v}$.` }; }
+  const P = pick([1000, 500, 2000, 100]), r = pick([0.03, 0.05, 0.08, 0.1, 0.12]), t = rnd(2, 10), v = r2d(P * Math.exp(r * t));
+  return { kind: "numeric", concept: "exponentials", difficulty: lv, answer: v, tolerance: 0.011, prompt: `GH₵ ${nt(P)} grows continuously at ${Math.round(r * 100)}% a year: $A = ${P}e^{${r}t}$. Find $A$ after ${t} years, to 2 d.p.`,
+    mistakes: [{ value: r2d(P * (1 + r) ** t), why: "That's annual compounding. Continuous growth uses $e^{rt}$." }], explain: `$A = ${P}e^{${r} \\times ${t}} = ${P}e^{${r2d(r * t)}} \\approx ${v}$.` };
+}});
+
+def({ id: "ln-solve", name: "Natural logarithms", concept: "logarithms", gen: (lv) => {
+  if (Math.random() < 0.4) { const items: [string, string, string[]][] = [["\\ln e", "1", ["0", "e", "10"]], ["\\ln 1", "0", ["1", "e", "-1"]], ["\\ln e^5", "5", ["e^5", "1", "5e"]], ["e^{\\ln 7}", "7", ["\\ln 7", "e^7", "1"]], ["\\ln(e^2) + \\ln(e^3)", "5", ["6", "e^5", "1"]]];
+    const [q, a, w] = pick(items); return { kind: "mcq", concept: "logarithms", difficulty: lv, prompt: `Simplify $${q}$`, options: shuffle([{ text: `$${a}$`, correct: true }, ...w.map((x) => ({ text: `$${x}$`, why: "$\\ln$ and $e^x$ undo each other: $\\ln e^x = x$ and $e^{\\ln x} = x$." }))]), explain: `$\\ln$ is $\\log_e$, the inverse of $e^x$. So $${q} = ${a}$.` }; }
+  const N = rnd(2, 50), k = lv === 3 ? rnd(2, 4) : 1, x = r2d(Math.log(N) / k);
+  return { kind: "numeric", concept: "logarithms", difficulty: lv, answer: x, tolerance: 0.011, prompt: `Solve $e^{${k === 1 ? "" : k}x} = ${N}$, to 2 decimal places.`,
+    mistakes: [{ value: r2d(Math.log10(N) / k), why: "Use $\\ln$ (natural log, base $e$), not $\\log_{10}$." }], explain: `Take $\\ln$ of both sides: $${k === 1 ? "" : k}x = \\ln ${N}$, so $x = ${k === 1 ? "" : `\\frac{1}{${k}}`}\\ln ${N} \\approx ${x}$.` };
+}});
+
+def({ id: "log-scales", name: "Log scales: decibels and pH", concept: "logarithms", gen: (lv) => {
+  const form = pick(["db", "ph", "richter"]);
+  if (form === "db") { const d = pick([10, 20, 30, 40]); return { kind: "numeric", concept: "logarithms", difficulty: lv, answer: 10 ** (d / 10), prompt: `A sound is ${d} dB louder than another. How many times more intense is it?`,
+    mistakes: [{ value: d / 10, why: "Each 10 dB multiplies intensity by 10: so " + d + " dB is $10^{" + d / 10 + "}$." }, { value: d, why: "Decibels are logarithmic: +10 dB is ×10 intensity." }], explain: `Each +10 dB is ×10. So +${d} dB is $10^{${d / 10}} = ${nt(10 ** (d / 10))}$ times.` }; }
+  if (form === "ph") { const p = rnd(1, 13); return { kind: "numeric", concept: "logarithms", difficulty: lv, answer: p, prompt: `pH $= -\\log_{10}[\\text{H}^+]$. A solution has $[\\text{H}^+] = 10^{-${p}}$ mol/l. What is its pH?`,
+    mistakes: [{ value: -p, why: "The minus sign in the formula makes pH positive." }], explain: `$-\\log_{10} 10^{-${p}} = -(-${p}) = ${p}$.` }; }
+  const d = rnd(1, 3); return { kind: "numeric", concept: "logarithms", difficulty: lv, answer: 10 ** d, prompt: `On the Richter scale, each step up is 10 times the ground shaking. How many times more shaking is a magnitude ${5 + d} quake than a magnitude 5?`,
+    mistakes: [{ value: d, why: "It's logarithmic: each step multiplies by 10." }, { value: 10 * d, why: "Multiply by 10 for **each** step: $10^{" + d + "}$." }], explain: `${d} step${d > 1 ? "s" : ""} up: $10^{${d}} = ${nt(10 ** d)}$ times.` };
+}});
+
+/* sequences & series */
+def({ id: "seq-term", name: "Sequences and notation", concept: "sequences", gen: (lv) => {
+  const form = pick(["formula", "recur"]);
+  if (form === "formula") { const a = nz(-3, 4), b = rnd(-5, 5), c = rnd(-6, 6), n0 = rnd(2, 8), sq = lv > 1;
+    const val = sq ? a * n0 * n0 + b * n0 + c : a * n0 + c; const f = sq ? poly([a, b, c]).replace(/x/g, "n") : expr([[a, "n"], [c, ""]]);
+    return { kind: "numeric", concept: "sequences", difficulty: lv, answer: val, prompt: `$u_n = ${f}$. Find $u_{${n0}}$.`, explain: `Substitute $n = ${n0}$: $u_{${n0}} = ${z(val)}$.` }; }
+  const m = rnd(2, 3), c = nz(-4, 4), u1 = rnd(1, 5); let u = u1; for (let i = 1; i < 4; i++) u = m * u + c;
+  return { kind: "numeric", concept: "sequences", difficulty: lv, answer: u, prompt: `$u_1 = ${u1}$ and $u_{n+1} = ${m}u_n ${c > 0 ? "+" : "-"} ${Math.abs(c)}$. Find $u_4$.`, explain: `Apply the rule three times from $u_1$: $u_4 = ${z(u)}$.` };
+}});
+def({ id: "arith-seq", name: "Arithmetic sequences", concept: "sequences", gen: (lv) => {
+  const a = rnd(-10, 20), d = nz(-6, 8), terms = [0, 1, 2, 3].map((i) => a + i * d);
+  if (Math.random() < 0.5) { const n0 = rnd(10, 60); return { kind: "numeric", concept: "sequences", difficulty: lv, answer: a + (n0 - 1) * d, prompt: `Find the ${n0}th term of $${terms.map(z).join(",\\ ")},\\ \\ldots$`,
+    mistakes: [{ value: a + n0 * d, why: `The ${n0}th term adds the difference ${n0} − 1 times, not ${n0} times.` }], explain: `$u_n = a + (n - 1)d = ${z(a)} + ${n0 - 1} \\times ${zb(d)} = ${z(a + (n0 - 1) * d)}$.` }; }
+  const c0 = a - d;
+  return { kind: "mcq", concept: "sequences", difficulty: lv, prompt: `Find the $n$th term of $${terms.map(z).join(",\\ ")},\\ \\ldots$`,
+    options: shuffle([{ text: `$${expr([[d, "n"], [c0, ""]])}$`, correct: true }, { text: `$${expr([[d, "n"], [a, ""]])}$`, why: `Check with $n = 1$: it should give ${z(a)}.` }, { text: `$${expr([[a, "n"], [d, ""]])}$`, why: "The common difference multiplies $n$." }].filter((o, i, ar) => ar.findIndex((p) => p.text === o.text) === i)),
+    explain: `The difference is ${z(d)}, so $${z(d)}n$; then adjust so $n = 1$ gives ${z(a)}: $${expr([[d, "n"], [c0, ""]])}$.` };
+}});
+def({ id: "arith-sum", name: "Arithmetic series", concept: "series", gen: (lv) => {
+  const a = rnd(1, 20), d = rnd(1, 9) * (lv === 3 ? pick([1, -1]) : 1), n0 = rnd(8, 40), S = (n0 / 2) * (2 * a + (n0 - 1) * d);
+  return { kind: "numeric", concept: "series", difficulty: lv, answer: S, prompt: `Find the sum of the first ${n0} terms of $${[0, 1, 2].map((i) => z(a + i * d)).join(" + ")} + \\ldots$`,
+    mistakes: [{ value: n0 * (a + (n0 - 1) * d), why: "Average the first and last terms, then multiply by $n$: $S_n = \\frac{n}{2}(a + l)$." }],
+    explain: `$S_n = \\frac{n}{2}[2a + (n - 1)d] = \\frac{${n0}}{2}[${2 * a} + ${n0 - 1} \\times ${zb(d)}] = ${nt(S)}$.` };
+}});
+def({ id: "geo-seq", name: "Geometric sequences", concept: "sequences", gen: (lv) => {
+  const r = pick(lv === 1 ? [2, 3] : [2, 3, -2, 0.5]), a = r === 0.5 ? pick([64, 96, 160]) : pick([1, 2, 3, 5, 4]), n0 = rnd(4, r === 0.5 ? 6 : 8), v = a * r ** (n0 - 1);
+  const terms = [0, 1, 2, 3].map((i) => a * r ** i);
+  return { kind: "numeric", concept: "sequences", difficulty: lv, answer: v, prompt: `Find the ${n0}th term of $${terms.map((t) => (Number.isInteger(t) ? z(t) : String(t))).join(",\\ ")},\\ \\ldots$`,
+    mistakes: [{ value: a * r ** n0, why: `Multiply by the ratio ${n0} − 1 times: $ar^{n-1}$.` }, { value: a + (n0 - 1) * (terms[1] - terms[0]), why: "It's geometric (multiplying), not arithmetic (adding)." }],
+    explain: `Ratio $r = ${r}$. $u_n = ar^{n-1} = ${a} \\times ${r < 0 ? `(${r})` : r}^{${n0 - 1}} = ${v}$.` };
+}});
+def({ id: "geo-sum", name: "Geometric series", concept: "series", gen: (lv) => {
+  const a = pick([1, 2, 3, 5]), r = pick([2, 3]), n0 = rnd(4, 8), S = (a * (r ** n0 - 1)) / (r - 1);
+  return { kind: "numeric", concept: "series", difficulty: lv, answer: S, prompt: `Find the sum of the first ${n0} terms of $${[0, 1, 2].map((i) => a * r ** i).join(" + ")} + \\ldots$`,
+    mistakes: [{ value: a * r ** (n0 - 1), why: "That's the last term. Add them all: $S_n = \\frac{a(r^n - 1)}{r - 1}$." }], explain: `$S_n = \\frac{a(r^n - 1)}{r - 1} = \\frac{${a}(${r}^{${n0}} - 1)}{${r - 1}} = ${nt(S)}$.` };
+}});
+def({ id: "geo-infinite", name: "Infinite geometric series", concept: "series", gen: (lv) => {
+  const [p, q] = pick([[1, 2], [1, 3], [2, 3], [1, 4], [3, 4], [1, 5]]), a = (q - p) * rnd(1, 6) * q, S = (a * q) / (q - p), neg = lv === 3 && Math.random() < 0.4;
+  const rStr = `${neg ? "-" : ""}\\frac{${p}}{${q}}`, Sv = neg ? (a * q) / (q + p) : S;
+  if (!Number.isInteger(Sv * 100)) return SKILLS["geo-infinite"].gen(lv);
+  return { kind: "numeric", concept: "series", difficulty: lv, answer: r2d(Sv), tolerance: 0.011, prompt: `A geometric series has first term ${a} and common ratio $${rStr}$. Find its sum to infinity.`,
+    mistakes: [{ value: r2d((a * q) / p), why: "$S_\\infty = \\frac{a}{1 - r}$: divide by $1 - r$, not by $r$." }], explain: `$|r| < 1$, so it converges: $S_\\infty = \\frac{a}{1 - r} = \\frac{${a}}{1 - (${rStr})} = ${r2d(Sv)}$.` };
+}});
+def({ id: "sigma", name: "Sigma notation", concept: "series", gen: (lv) => {
+  const a = rnd(1, 5), b = rnd(-4, 6), n0 = rnd(4, 10), S = (a * n0 * (n0 + 1)) / 2 + b * n0;
+  return { kind: "numeric", concept: "series", difficulty: lv, answer: S, prompt: `Evaluate $\\displaystyle\\sum_{k=1}^{${n0}} (${expr([[a, "k"], [b, ""]])})$`,
+    mistakes: [{ value: a * n0 + b, why: "That's only the last term. Sigma means add up every term from $k = 1$ to " + n0 + "." }], explain: `It's arithmetic: first term ${z(a + b)}, last term ${z(a * n0 + b)}, ${n0} terms. Sum $= \\frac{${n0}}{2}(${z(a + b)} + ${z(a * n0 + b)}) = ${S}$.` };
+}});
+def({ id: "binomial", name: "Binomial expansion", concept: "series", gen: (lv) => {
+  const n0 = rnd(3, lv === 1 ? 5 : 8), k = rnd(1, n0 - 1), b = lv === 1 ? 1 : nz(-3, 3), coef = choose(n0, k) * b ** k;
+  return { kind: "numeric", concept: "series", difficulty: lv, answer: coef, prompt: `Find the coefficient of $x^{${k}}$ in the expansion of $(1 ${b < 0 ? "-" : "+"} ${Math.abs(b) === 1 ? "" : Math.abs(b)}x)^{${n0}}$.`,
+    mistakes: [{ value: choose(n0, k), why: `Don't forget to raise ${z(b)} to the power ${k} too.` }, { value: choose(n0, k) * b, why: `The term is $\\binom{${n0}}{${k}}(${b}x)^{${k}}$: the ${b} is raised to the power ${k}.` }].filter((m) => m.value !== coef),
+    explain: `The $x^{${k}}$ term is $\\binom{${n0}}{${k}}(${z(b)}x)^{${k}} = ${choose(n0, k)} \\times ${zb(b)}^{${k}}x^{${k}}$: coefficient $${z(coef)}$. ($\\binom{${n0}}{${k}}$ is row ${n0} of Pascal's triangle.)` };
+}});
+def({ id: "induction", name: "Proof by induction", concept: "reasoning", gen: (lv) => {
+  const items: [string, string, string[]][] = [
+    ["What is the first step of a proof by induction?", "Show the statement is true for $n = 1$", ["Assume it's true for all $n$", "Check it for $n = 100$", "Prove it for $n = k + 1$ only"]],
+    ["In the inductive step, what do you assume?", "That it's true for $n = k$", ["That it's true for all $n$", "That it's false for $n = k$", "That it's true for $n = k + 1$"]],
+    ["In the inductive step, what must you then show?", "That it's true for $n = k + 1$", ["That it's true for $n = 1$", "That it's true for $n = k - 1$", "That it's false for $n = k + 1$"]],
+    ["Why does induction prove the statement for every $n$?", "True for 1, and each case gives the next, like dominoes", ["Because we checked enough examples", "Because we assumed it at the start", "Because $k$ can be any number"]],
+  ];
+  const [q, a, w] = pick(items);
+  return { kind: "mcq", concept: "reasoning", difficulty: lv, prompt: q, options: shuffle([{ text: a, correct: true }, ...w.map((x) => ({ text: x, why: "Induction: base case ($n = 1$), assume for $n = k$, prove for $n = k + 1$." }))]), explain: `${a}.` };
+}});
+
+/* complex numbers */
+def({ id: "complex-i", name: "The imaginary unit i", concept: "complex", gen: (lv) => {
+  if (Math.random() < 0.5) { const p = rnd(2, lv === 1 ? 8 : 60), v = [["1", 0], ["i", 1], ["-1", 2], ["-i", 3]][p % 4][0] as string;
+    return { kind: "mcq", concept: "complex", difficulty: lv, prompt: `Simplify $i^{${p}}$`, options: ["1", "i", "-1", "-i"].map((o) => ({ text: `$${o}$`, correct: o === v, why: o === v ? undefined : "Powers of $i$ cycle every 4: $i, -1, -i, 1$. Use the remainder of the power ÷ 4." })),
+      explain: `$${p} \\div 4$ leaves remainder ${p % 4}, so $i^{${p}} = i^{${p % 4}} = ${v}$.` }; }
+  const k = rnd(2, 12);
+  return { kind: "mcq", concept: "complex", difficulty: lv, prompt: `Simplify $\\sqrt{-${k * k}}$`, options: shuffle([{ text: `$${k}i$`, correct: true }, { text: `$-${k}$`, why: "No real number squares to a negative. $\\sqrt{-1} = i$." }, { text: `$${k * k}i$`, why: `$\\sqrt{${k * k}} = ${k}$.` }]),
+    explain: `$\\sqrt{-${k * k}} = \\sqrt{${k * k}} \\times \\sqrt{-1} = ${k}i$.` };
+}});
+def({ id: "complex-arith", name: "Add and multiply complex numbers", concept: "complex", gen: (lv) => {
+  const a = nz(-6, 6), b = nz(-6, 6), c = nz(-6, 6), d = nz(-6, 6), mul = lv > 1 && Math.random() < 0.6;
+  const [re, im] = mul ? [a * c - b * d, a * d + b * c] : [a + c, b + d];
+  return { kind: "mcq", concept: "complex", difficulty: lv, prompt: `Simplify $(${cx(a, b)})${mul ? "" : " + "}(${cx(c, d)})$`,
+    options: shuffle([{ text: `$${cx(re, im)}$`, correct: true }, ...(mul ? [{ text: `$${cx(a * c + b * d, a * d + b * c)}$`, why: "$i^2 = -1$, so $bi \\times di = -bd$." }, { text: `$${cx(a * c, b * d)}$`, why: "Expand fully: every term times every term." }] : [{ text: `$${cx(a * c, b * d)}$`, why: "Add real parts and imaginary parts separately." }, { text: `$${cx(a + d, b + c)}$`, why: "Real with real, imaginary with imaginary." }])].filter((o, i, ar) => ar.findIndex((p) => p.text === o.text) === i)),
+    explain: mul ? `Expand: $${z(a * c)} + ${zb(a * d)}i + ${zb(b * c)}i + ${zb(b * d)}i^2$. With $i^2 = -1$: $${cx(re, im)}$.` : `Real parts: $${z(a)} + ${zb(c)} = ${z(re)}$. Imaginary: $${z(b)} + ${zb(d)} = ${z(im)}$.` };
+}});
+def({ id: "complex-divide", name: "Conjugates and division", concept: "complex", gen: (lv) => {
+  const c = nz(-4, 4), d = nz(-4, 4), x = nz(-4, 4), y = nz(-4, 4), a = c * x - d * y, b = c * y + d * x; // (a + bi)/(c + di) = x + yi
+  if (Math.random() < 0.4) return { kind: "mcq", concept: "complex", difficulty: lv, prompt: `What is the conjugate of $${cx(c, d)}$?`,
+    options: shuffle([{ text: `$${cx(c, -d)}$`, correct: true }, { text: `$${cx(-c, d)}$`, why: "Only the imaginary part changes sign." }, { text: `$${cx(-c, -d)}$`, why: "That's the negative. The conjugate flips only the imaginary part." }]), explain: `Flip the sign of the imaginary part: $${cx(c, -d)}$. And $z \\bar{z} = ${c * c + d * d}$, a real number.` };
+  return { kind: "mcq", concept: "complex", difficulty: lv, prompt: `Simplify $\\dfrac{${cx(a, b)}}{${cx(c, d)}}$`,
+    options: shuffle([{ text: `$${cx(x, y)}$`, correct: true }, { text: `$${cx(x, -y)}$`, why: "Multiply top and bottom by the conjugate, and watch the sign of $i^2$." }, { text: `$${cx(y, x)}$`, why: "Keep real and imaginary parts in their places." }].filter((o, i, ar) => ar.findIndex((p) => p.text === o.text) === i)),
+    explain: `Multiply top and bottom by $${cx(c, -d)}$. The bottom becomes $${c * c + d * d}$; the top becomes $${cx(x * (c * c + d * d), y * (c * c + d * d))}$. Divide: $${cx(x, y)}$.` };
+}});
+def({ id: "argand", name: "The Argand diagram", concept: "complex", gen: (lv) => {
+  const a = nz(-5, 5); let b = nz(-5, 5); while (Math.abs(b) === Math.abs(a)) b = nz(-5, 5);
+  return { kind: "mcq", concept: "complex", difficulty: lv, prompt: "Which complex number does the point $z$ represent? (Real axis across, imaginary axis up.)", widget: { kind: "grid", range: 6, points: [{ x: a, y: b, label: "z" }] },
+    options: shuffle([{ text: `$${cx(a, b)}$`, correct: true }, { text: `$${cx(b, a)}$`, why: "Real part across, imaginary part up." }, { text: `$${cx(a, -b)}$`, why: "Check the sign of the imaginary part: up is positive." }, { text: `$${cx(-a, b)}$`, why: "Check the sign of the real part: right is positive." }]),
+    explain: `${Math.abs(a)} ${a > 0 ? "right" : "left"} (real part ${z(a)}) and ${Math.abs(b)} ${b > 0 ? "up" : "down"} (imaginary part ${z(b)}): $${cx(a, b)}$.` };
+}});
+def({ id: "mod-arg", name: "Modulus and argument", concept: "complex", gen: (lv) => {
+  if (lv < 3 || Math.random() < 0.5) { const [p, q, r] = pick(TRIPLES.slice(0, 4)), sx = pick([1, -1]), sy = pick([1, -1]);
+    return { kind: "numeric", concept: "complex", difficulty: lv, answer: r, prompt: `Find $|${cx(sx * p, sy * q)}|$.`, mistakes: [{ value: p + q, why: "Modulus is the distance from 0: Pythagoras." }], explain: `$\\sqrt{${p}^2 + ${q}^2} = ${r}$.` }; }
+  const a = nz(-6, 6), b = nz(-6, 6), arg = Math.round((Math.atan2(b, a) * 1800) / Math.PI) / 10;
+  return { kind: "numeric", concept: "complex", difficulty: lv, answer: arg, tolerance: 0.051, unit: "°", prompt: `Find $\\arg(${cx(a, b)})$ in degrees, between $-180°$ and $180°$, to 1 d.p.`,
+    mistakes: [{ value: Math.round((Math.atan(b / a) * 1800) / Math.PI) / 10, why: "Check the quadrant: $\\tan^{-1}$ alone only gives angles between $-90°$ and $90°$." }].filter((m) => Math.abs(m.value - arg) > 0.05),
+    explain: `Plot it: it's in the ${a > 0 ? (b > 0 ? "first" : "fourth") : b > 0 ? "second" : "third"} quadrant. $\\arg z \\approx ${arg}°$.` };
 }});
 
 export function generate(skill: string, count: number, level: 1 | 2 | 3 = 1): Question[] {
