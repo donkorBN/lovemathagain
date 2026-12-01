@@ -26,6 +26,16 @@ A free, interactive way to learn mathematics from counting to calculus, one shor
 | Mathematical Reasoning | factors and multiples, primes, HCF and LCM, your first proof |
 | Introduction to Algebra | variables, equations as balances, two-step equations |
 
+### Written notes (`/notes`)
+
+Long-form lessons in the style of a textbook: the idea, worked examples, 10 practice questions with hidden answers, a practice set per unit and a checkpoint test per phase.
+
+| Phase | Status |
+|---|---|
+| 1. Number foundations | ✅ 42 lessons, 6 unit sets, checkpoint |
+| 2. Fractions, decimals & integers | ✅ 49 lessons, 7 unit sets, checkpoint |
+| 3–10. Algebra → university physics maths | outlined, being written |
+
 ## Running it
 
 ```bash
