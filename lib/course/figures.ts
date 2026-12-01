@@ -52,3 +52,21 @@ export function journeyGraph(pts: Pt[], xName: string, yName: string, xMax: numb
       ...pts.slice(1).map((p, k) => ({ at: (k % 2 === 0 ? [P(p)[0] - 0.75, P(p)[1] + 0.45] : [P(p)[0] + 0.85, P(p)[1] - 0.5]) as Pt, text: `(${p[0]}, ${p[1]})` }))],
   };
 }
+
+/** Points along a parametric curve (x(t), y(t)) for t from t0 to t1. */
+export function param(fx: (t: number) => number, fy: (t: number) => number, t0: number, t1: number, steps = 160): Pt[] {
+  return Array.from({ length: steps + 1 }, (_, k) => { const t = t0 + ((t1 - t0) * k) / steps; return [+fx(t).toFixed(3), +fy(t).toFixed(3)] as Pt; });
+}
+/** Conics centred on the origin, sized for a grid of the given range. */
+export const ellipse = (a: number, b: number) => [{ pts: param((t) => a * Math.cos(t), (t) => b * Math.sin(t), 0, 2 * Math.PI), closed: true }];
+export const hyperbola = (a: number, b: number, range: number) => {
+  const T = Math.acosh(Math.max(1.01, (range * 1.2) / a));
+  const R = range * 1.5;
+  return [{ pts: param((t) => a * Math.cosh(t), (t) => b * Math.sinh(t), -T, T), tone: 0 }, { pts: param((t) => -a * Math.cosh(t), (t) => b * Math.sinh(t), -T, T), tone: 0 },
+    { pts: [[-R, (-R * b) / a], [R, (R * b) / a]] as Pt[], dashed: true, tone: 1 }, { pts: [[-R, (R * b) / a], [R, (-R * b) / a]] as Pt[], dashed: true, tone: 1 }];
+};
+/** y² = 4ax (opens right) or x² = 4ay (opens up). */
+export const parabola = (a: number, opens: "x" | "y", range: number) => {
+  const T = Math.sqrt((range * 1.5) / Math.abs(a));
+  return [{ pts: opens === "x" ? param((t) => a * t * t, (t) => 2 * a * t, -T, T) : param((t) => 2 * a * t, (t) => a * t * t, -T, T) }];
+};

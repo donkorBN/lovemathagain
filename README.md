@@ -18,7 +18,7 @@ A free, interactive way to learn mathematics from counting to calculus, one shor
 
 ### The path: the whole curriculum, 399 lessons
 
-`/learn` follows the full curriculum in `content/curriculum.json`: 10 phases, 57 units, 399 lessons, from counting to university maths for physics. Every lesson is on the path in order. **257 are interactive so far**; the rest show as locked, with a link to the written notes where those exist, and unlock as they're built.
+`/learn` follows the full curriculum in `content/curriculum.json`: 10 phases, 57 units, 399 lessons, from counting to university maths for physics. Every lesson is on the path in order. **288 are interactive so far**; the rest show as locked, with a link to the written notes where those exist, and unlock as they're built.
 
 | Phase | Interactive so far |
 |---|---|
@@ -28,7 +28,8 @@ A free, interactive way to learn mathematics from counting to calculus, one shor
 | 4. Geometry | ✅ all 39 |
 | 5. Algebra II & functions | ✅ all 33 |
 | 6. Trigonometry | ✅ all 26 |
-| 7–10. Vectors and precalculus, calculus I and II, university maths for physics | 0 of 146 |
+| 7. Vectors, matrices & precalculus | ✅ all 31 |
+| 8–10. Calculus I and II, university maths for physics | 0 of 115 |
 
 Interactive lessons are written in `content/course/*.ts` and placed into the curriculum by `content/course/placement.ts`. Each lesson's closing card is generated from the real course order, so it always names what actually comes next.
 

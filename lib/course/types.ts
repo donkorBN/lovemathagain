@@ -20,7 +20,9 @@ export type Widget =
       curves?: Curve[];
       /** Vectors drawn as arrows. */ arrows?: { from: Pt; to: Pt; label?: string }[];
       /** Shade the area between a curve and the x-axis, from x = from to x = to. */ areas?: (Curve & { from: number; to: number })[];
-      /** Explorer: slide a point along this curve and see its tangent and gradient. */ tangent?: Curve }
+      /** Explorer: slide a point along this curve and see its tangent and gradient. */ tangent?: Curve;
+      /** Any shape as a list of points: conics, parametric curves, transformed squares. closed joins the last point to the first. */
+      paths?: { pts: Pt[]; label?: string; closed?: boolean; dashed?: boolean; /** 0 blue, 1 orange, 2 green. */ tone?: number }[] }
   /** A geometry diagram in its own units (y up). Arcs mark angles between the directions to a and b, seen from 'at'. */
   | { kind: "figure"; polygons?: Pt[][]; segments?: { from: Pt; to: Pt; parallel?: number }[];
       arcs?: { at: Pt; a: Pt; b: Pt; label?: string }[]; right?: { at: Pt; a: Pt; b: Pt }[]; labels?: { at: Pt; text: string }[];

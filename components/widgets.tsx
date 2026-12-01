@@ -255,9 +255,10 @@ const curveFn = (q: Curve) => (x: number) => (q.cubic ?? 0) * x ** 3 + (q.a ?? 0
   + (q.recip ? q.recip / x : 0) + (q.expBase ? (q.expCoef ?? 1) * q.expBase ** x : 0) + (q.logBase ? Math.log(x) / Math.log(q.logBase) : 0)
   + (q.trig ? (q.amp ?? 1) * Math[q.trig]((q.freq ?? 1) * x + (q.phase ?? 0)) : 0);
 
-export function Grid({ range = 6, points = [], lines = [], curves = [], arrows = [], areas = [], tangent, explore }: {
+export function Grid({ range = 6, points = [], lines = [], curves = [], arrows = [], areas = [], tangent, explore, paths = [] }: {
   range?: number; points?: { x: number; y: number; label?: string }[]; lines?: { m: number; c: number; label?: string }[]; curves?: Curve[];
   arrows?: { from: Pt; to: Pt; label?: string }[]; areas?: (Curve & { from: number; to: number })[]; tangent?: Curve; explore?: boolean;
+  paths?: { pts: Pt[]; label?: string; closed?: boolean; dashed?: boolean; tone?: number }[];
 }) {
   const [m, setM] = useState(1), [c, setC] = useState(0), [x0, setX0] = useState(1);
   if (tangent) {
@@ -316,6 +317,11 @@ export function Grid({ range = 6, points = [], lines = [], curves = [], arrows =
           }
           return pieces.filter((p) => p.length > 1).map((p, j) => <polyline key={`c${i}-${j}`} points={p.join(" ")} fill="none" strokeWidth={2.6} strokeLinejoin="round" clipPath="url(#gridclip)" className={STROKES[(lines.length + i) % 3]} />);
         })}
+        {paths.map((p, i) => {
+          const pts = p.pts.map(([x, y]) => `${X(x).toFixed(1)},${Y(Math.max(-3 * range, Math.min(3 * range, y))).toFixed(1)}`).join(" "), cls = STROKES[(p.tone ?? lines.length + curves.length + i) % 3];
+          return p.closed ? <polygon key={"p" + i} points={pts} strokeWidth={2.6} strokeLinejoin="round" strokeDasharray={p.dashed ? "6 5" : undefined} clipPath="url(#gridclip)" className={cls + " fill-none"} />
+            : <polyline key={"p" + i} points={pts} fill="none" strokeWidth={2.6} strokeLinejoin="round" strokeDasharray={p.dashed ? "6 5" : undefined} clipPath="url(#gridclip)" className={cls} />;
+        })}
         {explore && <circle cx={X(0)} cy={Y(c)} r={5} className="fill-gold" />}
         <defs><marker id="vhead" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" className="fill-accent" /></marker>
           <marker id="vhead2" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" className="fill-gold" /></marker>
@@ -337,8 +343,8 @@ export function Grid({ range = 6, points = [], lines = [], curves = [], arrows =
           </g>
         ))}
       </svg>
-      {!explore && [...lines, ...curves].some((l) => l.label) && (
-        <p className="text-center text-sm text-muted">{[...lines, ...curves].map((l, i) => l.label ? <span key={i} className={"mx-2 font-semibold " + TEXTS[i % 3]}>{l.label}</span> : null)}</p>
+      {!explore && [...lines, ...curves, ...paths].some((l) => l.label) && (
+        <p className="text-center text-sm text-muted">{[...lines, ...curves, ...paths].map((l, i) => l.label ? <span key={i} className={"mx-2 font-semibold " + TEXTS[i % 3]}>{l.label}</span> : null)}</p>
       )}
       {tangent && (
         <div className="max-w-[380px] mx-auto space-y-2">
@@ -435,7 +441,7 @@ export function WidgetView({ w }: { w: Widget }) {
     case "dots": return <Dots count={w.count} groupSize={w.groupSize} />;
     case "placechart": return <PlaceChart value={w.value} />;
     case "sieve": return <Sieve max={w.max} />;
-    case "grid": return <Grid range={w.range} points={w.points} lines={w.lines} curves={w.curves} arrows={w.arrows} areas={w.areas} tangent={w.tangent} explore={w.explore} />;
+    case "grid": return <Grid range={w.range} points={w.points} lines={w.lines} curves={w.curves} arrows={w.arrows} areas={w.areas} tangent={w.tangent} explore={w.explore} paths={w.paths} />;
     case "figure": return <Figure polygons={w.polygons} segments={w.segments} arcs={w.arcs} right={w.right} labels={w.labels} circles={w.circles} dots={w.dots} />;
   }
 }

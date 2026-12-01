@@ -1,7 +1,7 @@
 // Practice generators. Every question here is built from random numbers and its answer is
 // computed, never typed in, so generated practice can't contain a wrong answer.
 import type { Question, McqOption, Pt } from "./types";
-import { at, rad, triangle, rightTriangle, trigTriangle, journeyGraph } from "./figures";
+import { at, rad, triangle, rightTriangle, trigTriangle, journeyGraph, param, ellipse, hyperbola, parabola } from "./figures";
 
 const rnd = (a: number, b: number) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)];
@@ -2555,6 +2555,330 @@ def({ id: "de-moivre", name: "De Moivre's theorem", concept: "complex", gen: (lv
   const argN = (th * n0) % 360;
   if (ask === "mod") return { kind: "numeric", concept: "complex", difficulty: lv, answer: r ** n0, prompt: `$z = ${r}(\\cos ${th}° + i\\sin ${th}°)$. Find $|z^{${n0}}|$.`, mistakes: [{ value: r * n0, why: "Raise the modulus to the power: $r^n$." }], explain: `De Moivre: $z^n = r^n(\\cos n\\theta + i\\sin n\\theta)$. $|z^{${n0}}| = ${r}^{${n0}} = ${r ** n0}$.` };
   return { kind: "numeric", concept: "complex", difficulty: lv, answer: argN, unit: "°", prompt: `$z = ${r}(\\cos ${th}° + i\\sin ${th}°)$. Find the argument of $z^{${n0}}$ (between $0°$ and $360°$).`, mistakes: [{ value: th ** n0 % 360, why: "Multiply the angle by $n$; don't raise it to the power." }].filter((m) => m.value !== argN), explain: `De Moivre: multiply the argument by ${n0}: $${n0} \\times ${th}° = ${th * n0}°${th * n0 >= 360 ? ` \\equiv ${argN}°` : ""}$.` };
+}});
+
+/* ---------------- Phase 7: 3D vectors, matrices, conics, parametrics, statistics ---------------- */
+const mat = (m: number[][]) => `\\begin{pmatrix} ${m.map((r) => r.map(z).join(" & ")).join(" \\\\ ")} \\end{pmatrix}`;
+const col3 = (v: number[]) => mat(v.map((x) => [x]));
+const ijk = (v: number[]) => expr([[v[0], "\\mathbf{i}"], [v[1], "\\mathbf{j}"], [v[2], "\\mathbf{k}"]]);
+const v3 = (lo = -6, hi = 6) => [nz(lo, hi), nz(lo, hi), nz(lo, hi)];
+const dot3 = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross3 = (a: number[], b: number[]) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const P3 = (p: number[]) => `(${p.map(z).join(", ")})`;
+const r4 = (x: number) => Math.round(x * 1e4) / 1e4;
+/** a² + b² + c² = d² */
+const QUADS: [number, number, number, number][] = [[1, 2, 2, 3], [2, 3, 6, 7], [1, 4, 8, 9], [4, 4, 7, 9], [2, 6, 9, 11], [6, 6, 7, 11], [3, 4, 12, 13], [2, 10, 11, 15]];
+const signs = (v: number[]) => v.map((x) => x * pick([1, -1]));
+const vecMcq = (concept: string, lv: 1 | 2 | 3, prompt: string, right: number[], wrong: { v: number[]; why: string }[], explain: string, show = col3): Question =>
+  ({ kind: "mcq", concept, difficulty: lv, prompt, options: shuffle([{ text: `$${show(right)}$`, correct: true }, ...wrong.map((w) => ({ text: `$${show(w.v)}$`, why: w.why }))]), explain });
+
+def({ id: "coords-3d", name: "3D coordinates", concept: "vectors-3d", gen: (lv) => {
+  if (lv === 1 || Math.random() < 0.3) { const A = v3(-8, 8), B = A.map((x) => x + 2 * rnd(-4, 4)), M = A.map((x, i) => (x + B[i]) / 2), k = rnd(0, 2), ax = "xyz"[k];
+    return { kind: "numeric", concept: "vectors-3d", difficulty: lv, answer: M[k], prompt: `Find the $${ax}$-coordinate of the midpoint of $A${P3(A)}$ and $B${P3(B)}$.`,
+      mistakes: [{ value: (B[k] - A[k]) / 2, why: "Midpoint: **add** the coordinates and halve." }], explain: `Midpoint ${ax}-coordinate: $\\frac{${z(A[k])} + ${zb(B[k])}}{2} = ${z(M[k])}$. The whole midpoint is $${P3(M)}$.` }; }
+  const [p, q, r, d] = pick(QUADS), s = shuffle(signs([p, q, r])), A = v3(-5, 5), B = A.map((x, i) => x + s[i]);
+  return { kind: "numeric", concept: "vectors-3d", difficulty: lv, answer: d, prompt: `Find the distance between $A${P3(A)}$ and $B${P3(B)}$.`,
+    mistakes: [{ value: p + q + r, why: "Square the differences, add them, then square root: Pythagoras in 3D." }, { value: d * d, why: "Remember the square root at the end." }],
+    explain: `$AB = \\sqrt{${s.map((x) => `${zb(x)}^2`).join(" + ")}} = \\sqrt{${d * d}} = ${d}$.` };
+}});
+
+def({ id: "vector-3d", name: "Vectors in 3D", concept: "vectors-3d", gen: (lv) => {
+  const a = v3(), b = v3(), k = pick([2, 3, -2, 4, -3]), form = pick(lv === 1 ? ["add", "scale"] : lv === 2 ? ["add", "sub", "scale"] : ["sub", "comb"]);
+  const add = (u: number[], v: number[], m = 1) => u.map((x, i) => x + m * v[i]), A = `\\mathbf{a} = ${col3(a)}`, B = `\\mathbf{b} = ${col3(b)}`;
+  if (form === "scale") return vecMcq("vectors-3d", lv, `$${A}$. Find $${k}\\mathbf{a}$.`, a.map((x) => k * x), [{ v: [k * a[0], a[1], a[2]], why: "Multiply **every** component by the scalar." }, { v: a.map((x) => x + k), why: "Scalar multiplication multiplies; it doesn't add." }, { v: a.map((x) => -k * x), why: "Watch the sign of the scalar." }], `Multiply each component by ${k}.`);
+  if (form === "add") return vecMcq("vectors-3d", lv, `$${A}$ and $${B}$. Find $\\mathbf{a} + \\mathbf{b}$.`, add(a, b), [{ v: add(a, b, -1), why: "That's $\\mathbf{a} - \\mathbf{b}$." }, { v: [a[0] + b[0], a[1] + b[1], a[2] - b[2]], why: "Check the signs in each component." }, { v: [a[0] + b[1], a[1] + b[0], a[2] + b[2]], why: "Add matching components: $x$ with $x$, $y$ with $y$." }], `Add component by component: $${col3(add(a, b))}$.`);
+  if (form === "sub") return vecMcq("vectors-3d", lv, `$${A}$ and $${B}$. Find $\\mathbf{a} - \\mathbf{b}$.`, add(a, b, -1), [{ v: add(b, a, -1), why: "That's $\\mathbf{b} - \\mathbf{a}$: the other way round." }, { v: add(a, b), why: "That's $\\mathbf{a} + \\mathbf{b}$." }, { v: [a[0] - b[0], a[1] + b[1], a[2] - b[2]], why: "Subtracting a negative adds: check each sign." }], `Subtract component by component: $${col3(add(a, b, -1))}$.`);
+  const m = rnd(2, 3);
+  return vecMcq("vectors-3d", lv, `$${A}$ and $${B}$. Find $${m}\\mathbf{a} - \\mathbf{b}$.`, add(a.map((x) => m * x), b, -1), [{ v: add(a, b, -1).map((x) => m * x), why: `Only $\\mathbf{a}$ is multiplied by ${m}.` }, { v: add(a.map((x) => m * x), b), why: "It's minus $\\mathbf{b}$." }, { v: add(a, b.map((x) => m * x), -1), why: `The ${m} goes with $\\mathbf{a}$.` }], `$${m}\\mathbf{a} = ${col3(a.map((x) => m * x))}$; then subtract $\\mathbf{b}$.`);
+}});
+
+def({ id: "ijk", name: "Unit vectors i, j, k", concept: "vectors-3d", gen: (lv) => {
+  const [p, q, r, d] = pick(QUADS), v = shuffle(signs([p, q, r])), form = pick(lv === 1 ? ["write", "mag"] : ["write", "mag", "unit"]);
+  if (form === "write") return vecMcq("vectors-3d", lv, `Write $${col3(v)}$ using $\\mathbf{i}$, $\\mathbf{j}$ and $\\mathbf{k}$.`, v, [{ v: [v[1], v[0], v[2]], why: "$\\mathbf{i}$ goes with $x$ (top), $\\mathbf{j}$ with $y$, $\\mathbf{k}$ with $z$." }, { v: [v[2], v[1], v[0]], why: "Top component is $\\mathbf{i}$, bottom is $\\mathbf{k}$." }, { v: v.map((x) => -x), why: "Keep each sign." }], `$${col3(v)} = ${ijk(v)}$.`, ijk);
+  if (form === "mag") return { kind: "numeric", concept: "vectors-3d", difficulty: lv, answer: d, prompt: `Find $|${ijk(v)}|$.`, mistakes: [{ value: p + q + r, why: "$|\\mathbf{v}| = \\sqrt{x^2 + y^2 + z^2}$." }, { value: d * d, why: "Square root at the end." }], explain: `$\\sqrt{${v.map((x) => `${zb(x)}^2`).join(" + ")}} = \\sqrt{${d * d}} = ${d}$.` };
+  const V = `(${ijk(v)})`;
+  return { kind: "mcq", concept: "vectors-3d", difficulty: lv, prompt: `Find the unit vector in the direction of $${ijk(v)}$.`,
+    options: shuffle([{ text: `$\\frac{1}{${d}}${V}$`, correct: true }, { text: `$\\frac{1}{${d * d}}${V}$`, why: "Divide by the magnitude, not its square." }, { text: `$\\frac{1}{${p + q + r}}${V}$`, why: "The magnitude is $\\sqrt{x^2 + y^2 + z^2}$, not the sum of the components." }, { text: `$${ijk(v)}$`, why: "A unit vector has length 1: divide by the magnitude." }]),
+    explain: `The magnitude is ${d}, so the unit vector is $\\frac{1}{${d}}${V}$.` };
+}});
+
+def({ id: "dot-product", name: "The dot product", concept: "vectors-3d", gen: (lv) => {
+  const a = v3(lv === 1 ? 1 : -6, 6), b = v3(lv === 1 ? 1 : -6, 6), d = dot3(a, b), useIjk = lv === 3;
+  return { kind: "numeric", concept: "vectors-3d", difficulty: lv, answer: d, prompt: useIjk ? `Find $(${ijk(a)}) \\cdot (${ijk(b)})$.` : `Find $${col3(a)} \\cdot ${col3(b)}$.`,
+    mistakes: [{ value: a[0] * b[0] + a[1] * b[1], why: "Include all three components: $a_1b_1 + a_2b_2 + a_3b_3$." }, { value: a.reduce((s, x) => s + x, 0) * b.reduce((s, x) => s + x, 0), why: "Multiply **matching** components, then add." }],
+    explain: `$${a.map((x, i) => `${zb(x)}${"\\times"}${zb(b[i])}`).join(" + ")} = ${z(d)}$. The dot product is a number, not a vector.` };
+}});
+
+def({ id: "vector-angle", name: "Angle between vectors", concept: "vectors-3d", gen: (lv) => {
+  if (lv >= 2 && Math.random() < 0.4) { const k = nz(-5, 5), a0 = pick([1, -1, 2, -2]), a1 = nz(-4, 4), b1 = nz(-4, 4), a2 = pick([1, -1]), b2 = -(a0 * k + a1 * b1) / a2;
+    return { kind: "numeric", concept: "vectors-3d", difficulty: lv, answer: k, prompt: `$\\mathbf{a} = ${col3([a0, a1, a2])}$ and $\\mathbf{b} = \\begin{pmatrix} p \\\\ ${z(b1)} \\\\ ${z(b2)} \\end{pmatrix}$ are perpendicular. Find $p$.`,
+      mistakes: [{ value: -k, why: "Set $\\mathbf{a} \\cdot \\mathbf{b} = 0$ and solve, carefully with signs." }], explain: `Perpendicular means $\\mathbf{a} \\cdot \\mathbf{b} = 0$: $${z(a0)}p + ${zb(a1 * b1)} + ${zb(a2 * b2)} = 0$, so $p = ${z(k)}$.` }; }
+  const a = v3(-4, 4), b = v3(-4, 4), d = dot3(a, b), ma = Math.hypot(...a), mb = Math.hypot(...b);
+  if (Math.abs(d / (ma * mb)) > 0.999) return SKILLS["vector-angle"].gen(lv);
+  const ang = r1d(deg(Math.acos(d / (ma * mb))));
+  return { kind: "numeric", concept: "vectors-3d", difficulty: lv, answer: ang, tolerance: 0.051, unit: "°", prompt: `Find the angle between $${col3(a)}$ and $${col3(b)}$. (1 d.p.)`,
+    mistakes: [{ value: r1d(180 - ang), why: `Keep the sign of the dot product: here it's ${z(d)}.` }],
+    explain: `$\\cos\\theta = \\frac{\\mathbf{a} \\cdot \\mathbf{b}}{|\\mathbf{a}||\\mathbf{b}|} = \\frac{${z(d)}}{\\sqrt{${dot3(a, a)}}\\sqrt{${dot3(b, b)}}}$, so $\\theta \\approx ${ang}°$.` };
+}});
+
+def({ id: "work-done", name: "Work done", concept: "vectors-3d", gen: (lv) => {
+  if (lv === 3) { const F = v3(-5, 8), d = v3(-3, 6), W = dot3(F, d);
+    return { kind: "numeric", concept: "vectors-3d", difficulty: lv, answer: W, unit: "J", prompt: `A force $\\mathbf{F} = ${col3(F)}$ N moves an object through $\\mathbf{d} = ${col3(d)}$ m. Find the work done.`, mistakes: [{ value: F[0] * d[0] + F[1] * d[1], why: "Use all three components." }], explain: `$W = \\mathbf{F} \\cdot \\mathbf{d} = ${F.map((x, i) => `${zb(x)}${"\\times"}${zb(d[i])}`).join(" + ")} = ${z(W)}$ J.` }; }
+  const F = rnd(5, 50) * 2, d = rnd(2, 20), th = lv === 1 ? pick([0, 30, 60, 90]) : rnd(1, 17) * 5, W = r1d(F * d * cosD(th));
+  return { kind: "numeric", concept: "vectors-3d", difficulty: lv, answer: W, tolerance: 0.051, unit: "J", prompt: `A ${F} N force pulls a box ${d} m along the floor. The force acts at $${th}°$ to the floor. How much work does it do?${th % 30 ? " (1 d.p.)" : ""}`,
+    mistakes: [{ value: F * d, why: "Only the component **along** the motion does work: multiply by $\\cos\\theta$." }, { value: r1d(F * d * sinD(th)), why: "The component along the motion is $F\\cos\\theta$, not $F\\sin\\theta$." }],
+    explain: `$W = Fd\\cos\\theta = ${F} \\times ${d} \\times \\cos ${th}° ${th === 90 ? "= 0" : `\\approx ${W}`}$ J.${th === 90 ? " A force at right angles to the motion does no work." : ""}` };
+}});
+
+def({ id: "cross-product", name: "The cross product", concept: "vectors-3d", gen: (lv) => {
+  const a = v3(-3, lv === 1 ? 3 : 5), b = v3(-3, lv === 1 ? 3 : 5), c = cross3(a, b);
+  if (c.filter((x) => x !== 0).length < 2) return SKILLS["cross-product"].gen(lv);
+  return vecMcq("vectors-3d", lv, `Find $${col3(a)} \\times ${col3(b)}$.`, c, [{ v: c.map((x) => -x), why: "Order matters: $\\mathbf{b} \\times \\mathbf{a} = -(\\mathbf{a} \\times \\mathbf{b})$." }, { v: [c[0], -c[1], c[2]], why: "Check the middle component: $a_3b_1 - a_1b_3$. The sign is easy to flip." }, { v: [a[0] * b[0], a[1] * b[1], a[2] * b[2]], why: "That multiplies matching components. The cross product mixes them." }, { v: [c[0], c[1], -c[2]], why: "Check the last component: $a_1b_2 - a_2b_1$." }],
+    `$\\begin{pmatrix} ${z(a[1])}(${z(b[2])}) - ${zb(a[2])}(${z(b[1])}) \\\\ ${z(a[2])}(${z(b[0])}) - ${zb(a[0])}(${z(b[2])}) \\\\ ${z(a[0])}(${z(b[1])}) - ${zb(a[1])}(${z(b[0])}) \\end{pmatrix} = ${col3(c)}$. It's perpendicular to both vectors.`);
+}});
+
+def({ id: "torque", name: "Torque", concept: "vectors-3d", gen: (lv) => {
+  const r = pick([0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.8, 1, 1.2, 1.5]);
+  if (Math.random() < 0.35) { const F = rnd(4, 40) * 5, T = Math.round(r * F * 100) / 100;
+    return { kind: "numeric", concept: "vectors-3d", difficulty: lv, answer: F, unit: "N", prompt: `A torque of ${T} N m is needed to undo a nut. The spanner is ${r} m long and you push at right angles. What force do you need?`, mistakes: [{ value: r2(T * r), why: "$\\tau = rF$, so $F = \\frac{\\tau}{r}$." }], explain: `$F = \\frac{\\tau}{r} = \\frac{${T}}{${r}} = ${F}$ N. A longer spanner needs less force.` }; }
+  const F = rnd(2, 30) * 5, th = lv === 1 ? 90 : pick([30, 45, 60, 120, 150, rnd(4, 16) * 5]), T = r1d(r * F * sinD(th));
+  return { kind: "numeric", concept: "vectors-3d", difficulty: lv, answer: T, tolerance: 0.051, unit: "N m", prompt: `A force of ${F} N is applied ${r} m from a pivot, at $${th}°$ to the lever. Find the size of the torque.${th === 90 || th === 30 || th === 150 ? "" : " (1 d.p.)"}`,
+    mistakes: [{ value: r1d(r * F * cosD(th)), why: "$|\\boldsymbol{\\tau}| = rF\\sin\\theta$: it's the part of the force **perpendicular** to the lever that turns." }, { value: r1d(r * F), why: "Multiply by $\\sin\\theta$ unless the force is at $90°$." }],
+    explain: `$\\tau = rF\\sin\\theta = ${r} \\times ${F} \\times \\sin ${th}° ${th === 90 || th === 30 || th === 150 ? "=" : "\\approx"} ${T}$ N m. (As a vector: $\\boldsymbol{\\tau} = \\mathbf{r} \\times \\mathbf{F}$.)` };
+}});
+
+def({ id: "vector-line", name: "Vector equation of a line", concept: "vectors-3d", gen: (lv) => {
+  const a = v3(-5, 5), d = v3(-3, 3), t = pick([-3, -2, -1, 2, 3, 4]), P = a.map((x, i) => x + t * d[i]), L = `\\mathbf{r} = ${col3(a)} + t${col3(d)}`;
+  if (lv >= 2 && Math.random() < 0.5) return { kind: "numeric", concept: "vectors-3d", difficulty: lv, answer: t, prompt: `The point $${P3(P)}$ lies on the line $${L}$. Find $t$.`, mistakes: [{ value: -t, why: "Solve $${z(a[0])} + ${zb(d[0])}t = ${z(P[0])}$: check the sign." }], explain: `From the $x$-components: $${z(a[0])} + ${zb(d[0])}t = ${z(P[0])}$, so $t = ${z(t)}$. (The $y$ and $z$ components agree.)` };
+  return { kind: "mcq", concept: "vectors-3d", difficulty: lv, prompt: `Find the point on $${L}$ where $t = ${t}$.`, options: shuffle([{ text: `$${P3(P)}$`, correct: true }, { text: `$${P3(a.map((x, i) => x + d[i]))}$`, why: `Multiply the direction by $t = ${t}$.` }, { text: `$${P3(a.map((x, i) => t * x + d[i]))}$`, why: "$t$ multiplies the **direction**, not the starting point." }, { text: `$${P3(a.map((x, i) => x - t * d[i]))}$`, why: "It's $+t\\mathbf{d}$." }]),
+    explain: `$${col3(a)} + ${zb(t)}${col3(d)} = ${col3(P)}$: the point $${P3(P)}$.` };
+}});
+
+def({ id: "plane-eq", name: "Equation of a plane", concept: "vectors-3d", gen: (lv) => {
+  const nv = v3(-5, 5), A = v3(-4, 4), d = dot3(nv, A), eq = `${expr([[nv[0], "x"], [nv[1], "y"], [nv[2], "z"]])} = ${z(d)}`;
+  if (lv === 1 || Math.random() < 0.4) return vecMcq("vectors-3d", lv, `Which vector is normal (perpendicular) to the plane $${eq}$?`, nv, [{ v: [nv[0], nv[1], d], why: "The normal comes from the coefficients of $x$, $y$ and $z$ only." }, { v: [nv[0], nv[1], -nv[2]], why: "Keep each coefficient's sign." }, { v: A, why: "That's a point on the plane, not its normal." }], `For $ax + by + cz = d$ the normal is $${col3(["a", "b", "c"].map((_, i) => nv[i]))}$: just read off the coefficients.`);
+  return { kind: "numeric", concept: "vectors-3d", difficulty: lv, answer: d, prompt: `A plane passes through $${P3(A)}$ with normal $${col3(nv)}$. Its equation is $${expr([[nv[0], "x"], [nv[1], "y"], [nv[2], "z"]])} = d$. Find $d$.`,
+    mistakes: [{ value: nv[0] * A[0] + nv[1] * A[1], why: "Use all three coordinates: $d = \\mathbf{n} \\cdot \\mathbf{a}$." }], explain: `Substitute the point: $d = ${nv.map((x, i) => `${zb(x)}${"\\times"}${zb(A[i])}`).join(" + ")} = ${z(d)}$.` };
+}});
+
+/* Matrices */
+const rmat = (r: number, c: number, lo = -9, hi = 9) => Array.from({ length: r }, () => Array.from({ length: c }, () => rnd(lo, hi)));
+const mmul = (A: number[][], B: number[][]) => A.map((row) => B[0].map((_, j) => row.reduce((s, x, k) => s + x * B[k][j], 0)));
+const madd = (A: number[][], B: number[][], m = 1) => A.map((r, i) => r.map((x, j) => x + m * B[i][j]));
+const tr = (A: number[][]) => A[0].map((_, j) => A.map((r) => r[j]));
+const matMcq = (concept: string, lv: 1 | 2 | 3, prompt: string, right: number[][], wrong: { v: number[][]; why: string }[], explain: string): Question =>
+  ({ kind: "mcq", concept, difficulty: lv, prompt, options: shuffle([{ text: `$${mat(right)}$`, correct: true }, ...wrong.map((w) => ({ text: `$${mat(w.v)}$`, why: w.why }))]), explain });
+
+def({ id: "matrix-notation", name: "Matrix notation", concept: "matrices", gen: (lv) => {
+  let r = rnd(1, 4), c = rnd(1, 4); while (r === c) c = rnd(1, 4);
+  if (lv === 1 || Math.random() < 0.4) { const M = rmat(r, c);
+    return { kind: "mcq", concept: "matrices", difficulty: lv, prompt: `What is the order of $${mat(M)}$?`, options: shuffle([{ text: `$${r} \\times ${c}$`, correct: true }, { text: `$${c} \\times ${r}$`, why: "Rows first, then columns." }, { text: `$${r * c}$`, why: `That's the number of entries. The order is rows $\\times$ columns.` }, { text: `$${r + c}$`, why: "The order is rows $\\times$ columns." }]),
+      explain: `${r} row${r > 1 ? "s" : ""} and ${c} column${c > 1 ? "s" : ""}: a $${r} \\times ${c}$ matrix.` }; }
+  r = rnd(2, 3); c = rnd(2, 3); const M = rmat(r, c), i = rnd(0, Math.min(r, c) - 1); let j = rnd(0, Math.min(r, c) - 1); while (j === i || M[i][j] === M[j][i]) { if (M[i][j] === M[j][i]) M[i][j] += 1; j = rnd(0, Math.min(r, c) - 1); if (Math.min(r, c) < 2) break; }
+  return { kind: "numeric", concept: "matrices", difficulty: lv, answer: M[i][j], prompt: `$A = ${mat(M)}$. Find $a_{${i + 1}${j + 1}}$.`, mistakes: [{ value: M[j][i], why: "$a_{ij}$ is row $i$, column $j$: row first." }], explain: `Row ${i + 1}, column ${j + 1}: $a_{${i + 1}${j + 1}} = ${z(M[i][j])}$.` };
+}});
+
+def({ id: "matrix-add", name: "Add and scale matrices", concept: "matrices", gen: (lv) => {
+  const c = lv === 3 ? rnd(2, 3) : 2, A = rmat(2, c, -6, 9), B = rmat(2, c, -6, 9), k = pick([2, 3, -2, 5]), form = pick(lv === 1 ? ["add", "scale"] : lv === 2 ? ["add", "sub", "scale"] : ["sub", "comb"]);
+  const P = `$A = ${mat(A)}$ and $B = ${mat(B)}$.`;
+  if (form === "add") return matMcq("matrices", lv, `${P} Find $A + B$.`, madd(A, B), [{ v: madd(A, B, -1), why: "That's $A - B$." }, { v: madd(B, A, -1), why: "Add the entries in the same position." }, { v: [madd(A, B)[0], A[1]], why: "Add **every** pair of entries." }], `Add entries in matching positions: $${mat(madd(A, B))}$.`);
+  if (form === "sub") return matMcq("matrices", lv, `${P} Find $A - B$.`, madd(A, B, -1), [{ v: madd(B, A, -1), why: "That's $B - A$." }, { v: madd(A, B), why: "That's $A + B$." }, { v: [madd(A, B, -1)[0], madd(A, B)[1]], why: "Subtract in **every** position." }], `Subtract entries in matching positions: $${mat(madd(A, B, -1))}$.`);
+  if (form === "scale") return matMcq("matrices", lv, `$A = ${mat(A)}$. Find $${k}A$.`, A.map((r) => r.map((x) => k * x)), [{ v: [A[0].map((x) => k * x), A[1]], why: "Multiply **every** entry by the scalar." }, { v: A.map((r) => r.map((x) => x + k)), why: "Scalar multiplication multiplies each entry; it doesn't add." }, { v: A.map((r) => r.map((x) => -k * x)), why: "Watch the sign." }], `Multiply every entry by ${k}.`);
+  return matMcq("matrices", lv, `${P} Find $2A - B$.`, madd(A.map((r) => r.map((x) => 2 * x)), B, -1), [{ v: madd(A, B, -1).map((r) => r.map((x) => 2 * x)), why: "Only $A$ is doubled." }, { v: madd(A.map((r) => r.map((x) => 2 * x)), B), why: "It's minus $B$." }, { v: madd(A, B.map((r) => r.map((x) => 2 * x)), -1), why: "The 2 goes with $A$." }], `Double $A$, then subtract $B$ entry by entry.`);
+}});
+
+def({ id: "matrix-multiply", name: "Matrix multiplication", concept: "matrices", gen: (lv) => {
+  for (;;) { const q = matMult(lv); if (q.kind === "mcq" && new Set(q.options.map((o) => o.text)).size >= 3) return q; }
+}});
+function matMult(lv: 1 | 2 | 3): Question {
+  const lo = lv === 1 ? 1 : -5, A = rmat(2, 2, lo, 5);
+  if (lv === 1) { const v = rmat(2, 1, lo, 6), R = mmul(A, v);
+    return matMcq("matrices", lv, `Find $${mat(A)}${mat(v)}$.`, R, [{ v: mmul(tr(A), v), why: "Go **along** each row of the matrix, down the column vector." }, { v: [[A[0][0] * v[0][0]], [A[1][1] * v[1][0]]], why: "Multiply across the whole row and add the products." }, { v: [R[1], R[0]], why: "The **top** row of the matrix gives the top entry." }, { v: [[A[0][0] + v[0][0] + A[0][1] + v[1][0]], [A[1][0] + v[0][0] + A[1][1] + v[1][0]]], why: "Multiply each pair, then add the products." }],
+      `Row 1: $${z(A[0][0])}(${z(v[0][0])}) + ${zb(A[0][1])}(${z(v[1][0])}) = ${z(R[0][0])}$. Row 2: $${z(A[1][0])}(${z(v[0][0])}) + ${zb(A[1][1])}(${z(v[1][0])}) = ${z(R[1][0])}$.`); }
+  const B = rmat(2, 2, lo, 5), R = mmul(A, B);
+  return matMcq("matrices", lv, `$A = ${mat(A)}$ and $B = ${mat(B)}$. Find $AB$.`, R, [{ v: A.map((r, i) => r.map((x, j) => x * B[i][j])), why: "Not entry by entry: each entry is a **row** of $A$ times a **column** of $B$." }, { v: mmul(B, A), why: "That's $BA$. Order matters: usually $AB \\ne BA$." }, { v: mmul(A, tr(B)), why: "Use the **columns** of $B$, not its rows." }, { v: madd(A, B), why: "That's $A + B$." }],
+    `Entry (row $i$, column $j$) = row $i$ of $A$ · column $j$ of $B$. Top left: $${z(A[0][0])}(${z(B[0][0])}) + ${zb(A[0][1])}(${z(B[1][0])}) = ${z(R[0][0])}$. Result: $${mat(R)}$.`);
+}
+
+def({ id: "det-2x2", name: "2×2 determinants", concept: "matrices", gen: (lv) => {
+  if (lv === 3 && Math.random() < 0.5) { const k = nz(-6, 6), d = nz(-5, 5), P = k * d, divs = Array.from({ length: 2 * Math.abs(P) }, (_, i) => i - Math.abs(P)).filter((x) => x !== 0 && P % x === 0), b = pick(divs), c = P / b;
+    return { kind: "numeric", concept: "matrices", difficulty: lv, answer: k, prompt: `$${mat([[0, b], [c, d]]).replace(" 0 &", " k &")}$ is singular (it has no inverse). Find $k$.`, mistakes: [{ value: -k, why: "Singular means $kd - bc = 0$: solve carefully." }], explain: `Singular means the determinant is 0: $${z(d)}k - (${z(b)})(${z(c)}) = 0$, so $k = \\frac{${z(b * c)}}{${z(d)}} = ${z(k)}$.` }; }
+  const lo = lv === 1 ? 0 : -9, [a, b, c, d] = [rnd(lo, 9), rnd(lo, 9), rnd(lo, 9), rnd(lo, 9)], D = a * d - b * c;
+  return { kind: "numeric", concept: "matrices", difficulty: lv, answer: D, prompt: `Find the determinant of $${mat([[a, b], [c, d]])}$.`,
+    mistakes: [{ value: a * d + b * c, why: "It's $ad - bc$: **subtract** the second diagonal." }, { value: b * c - a * d, why: "Leading diagonal first: $ad - bc$." }, { value: a * b - c * d, why: "Multiply along the **diagonals**, not the rows." }],
+    explain: `$\\det = ad - bc = (${z(a)})(${z(d)}) - (${z(b)})(${z(c)}) = ${z(D)}$.` };
+}});
+
+def({ id: "inverse-2x2", name: "Inverse of a 2×2 matrix", concept: "matrices", gen: (lv) => {
+  let a = 0, b = 0, c = 0, d = 0, D = 0;
+  do { [a, b, c, d] = [rnd(-6, 7), nz(-6, 7), nz(-6, 7), rnd(-6, 7)]; D = a * d - b * c; } while (D === 0 || Math.abs(D) > (lv === 1 ? 1 : 12));
+  const pre = (x: number) => (x === 1 ? "" : x === -1 ? "-" : `${x < 0 ? "-" : ""}\\frac{1}{${Math.abs(x)}}`), show = (x: number, m: number[][]) => `$${pre(x)}${mat(m)}$`;
+  return { kind: "mcq", concept: "matrices", difficulty: lv, prompt: `Find the inverse of $${mat([[a, b], [c, d]])}$.`,
+    options: shuffle([{ text: show(D, [[d, -b], [-c, a]]), correct: true }, { text: show(D, [[a, -b], [-c, d]]), why: "Swap $a$ and $d$." }, { text: show(D, [[d, b], [c, a]]), why: "Change the signs of $b$ and $c$." }, { text: show(a * d + b * c || 1, [[d, -b], [-c, a]]), why: "Divide by the determinant, $ad - bc$." }]),
+    explain: `$\\det = ${z(D)}$. Swap $a$ and $d$, negate $b$ and $c$, divide by the determinant: ${show(D, [[d, -b], [-c, a]])}.` };
+}});
+
+def({ id: "matrix-solve", name: "Solve systems with matrices", concept: "matrices", gen: (lv) => {
+  let a = 0, b = 0, c = 0, d = 0, D = 0;
+  do { [a, b, c, d] = [nz(-5, 6), nz(-5, 6), nz(-5, 6), nz(-5, 6)]; D = a * d - b * c; } while (D === 0);
+  const x = nz(-6, 6), y = nz(-6, 6), e = a * x + b * y, f = c * x + d * y, ask = pick(["x", "y"]);
+  return { kind: "numeric", concept: "matrices", difficulty: lv, answer: ask === "x" ? x : y, prompt: `Solve $${mat([[a, b], [c, d]])}\\begin{pmatrix} x \\\\ y \\end{pmatrix} = ${mat([[e], [f]])}$. Find $${ask}$.`,
+    mistakes: [{ value: ask === "x" ? y : x, why: `That's $${ask === "x" ? "y" : "x"}$.` }],
+    explain: `The equations are $${expr([[a, "x"], [b, "y"]])} = ${z(e)}$ and $${expr([[c, "x"], [d, "y"]])} = ${z(f)}$. Using $M^{-1} = \\frac{1}{${z(D)}}${mat([[d, -b], [-c, a]])}$: $x = ${z(x)}$, $y = ${z(y)}$.` };
+}});
+
+const TRANSFORMS: [number[][], string][] = [[[[0, -1], [1, 0]], "Rotation $90°$ anticlockwise"], [[[0, 1], [-1, 0]], "Rotation $90°$ clockwise"], [[[-1, 0], [0, -1]], "Rotation $180°$"], [[[1, 0], [0, -1]], "Reflection in the $x$-axis"], [[[-1, 0], [0, 1]], "Reflection in the $y$-axis"], [[[0, 1], [1, 0]], "Reflection in $y = x$"], [[[2, 0], [0, 2]], "Enlargement, scale factor 2"], [[[2, 0], [0, 1]], "Stretch, factor 2, parallel to the $x$-axis"]];
+def({ id: "matrix-transform", name: "Matrices as transformations", concept: "matrices", gen: (lv) => {
+  const [M, name] = pick(TRANSFORMS), shape: Pt[] = [[0, 0], [2, 0], [0, 1]], img = shape.map(([x, y]) => [M[0][0] * x + M[0][1] * y, M[1][0] * x + M[1][1] * y] as Pt);
+  const widget = { kind: "grid" as const, range: 5, paths: [{ pts: shape, closed: true, dashed: true, label: "before" }, { pts: img, closed: true, label: "after" }] };
+  if (lv >= 2 && Math.random() < 0.5) { const p = [nz(-4, 4), nz(-4, 4)]; while (Math.abs(p[0]) === Math.abs(p[1])) p[1] = nz(-4, 4); const q = [M[0][0] * p[0] + M[0][1] * p[1], M[1][0] * p[0] + M[1][1] * p[1]];
+    return { kind: "mcq", concept: "matrices", difficulty: lv, prompt: `Find the image of $(${z(p[0])}, ${z(p[1])})$ under $${mat(M)}$.`, options: shuffle([{ text: PT(q[0], q[1]), correct: true }, { text: PT(M[0][0] * p[0] + M[1][0] * p[1], M[0][1] * p[0] + M[1][1] * p[1]), why: "Multiply the matrix by the column $\\binom{x}{y}$: rows of the matrix." }, { text: PT(p[0], p[1]), why: "The matrix moves the point: multiply it out." }, { text: PT(-q[0], -q[1]), why: "Check the signs." }, { text: PT(q[1], q[0]), why: "Top entry is $x$, bottom is $y$." }]),
+      explain: `$${mat(M)}${mat([[p[0]], [p[1]]])} = ${mat([[q[0]], [q[1]]])}$. (${name}.)` }; }
+  return { kind: "mcq", concept: "matrices", difficulty: lv, prompt: `Which transformation does $${mat(M)}$ represent? (The dashed triangle is mapped to the solid one.)`, widget,
+    options: shuffle([{ text: name, correct: true }, ...shuffle(TRANSFORMS.filter((t) => t[1] !== name)).slice(0, 3).map((t) => ({ text: t[1], why: "Track where $(1, 0)$ and $(0, 1)$ go: they become the matrix's **columns**." }))]),
+    explain: `The columns show where $(1, 0)$ and $(0, 1)$ land: $(${z(M[0][0])}, ${z(M[1][0])})$ and $(${z(M[0][1])}, ${z(M[1][1])})$. That's: ${name.toLowerCase()}.` };
+}});
+
+def({ id: "det-3x3", name: "3×3 determinants", concept: "matrices", gen: (lv) => {
+  const M = rmat(3, 3, lv === 1 ? 0 : -3, lv === 1 ? 3 : 4); if (lv === 1) { M[0][rnd(0, 2)] = 0; }
+  const [[a, b, c], [d, e, f], [g, h, i]] = M, m1 = e * i - f * h, m2 = d * i - f * g, m3 = d * h - e * g, D = a * m1 - b * m2 + c * m3;
+  return { kind: "numeric", concept: "matrices", difficulty: lv, answer: D, prompt: `Find the determinant of $${mat(M)}$.`,
+    mistakes: [{ value: a * m1 + b * m2 + c * m3, why: "The signs go $+\\ -\\ +$ along the top row: subtract the middle term." }, { value: a * m1, why: "Use all three entries of the top row, each times its minor." }],
+    explain: `Expand along the top row: $${z(a)}(${z(m1)}) - ${zb(b)}(${z(m2)}) + ${zb(c)}(${z(m3)}) = ${z(D)}$. Each bracket is the $2 \\times 2$ determinant left when you cover that entry's row and column.` };
+}});
+
+/* Conic sections */
+def({ id: "parabola", name: "Parabolas", concept: "conics", gen: (lv) => {
+  const a = lv === 1 ? rnd(1, 3) : nz(-3, 3), opens = lv === 3 ? pick(["x", "y"] as const) : "x", ask = pick(["focus", "directrix"]);
+  const eq = opens === "x" ? `y^2 = ${z(4 * a)}x` : `x^2 = ${z(4 * a)}y`, v = opens === "x" ? "x" : "y", ans = ask === "focus" ? a : -a;
+  return { kind: "numeric", concept: "conics", difficulty: lv, answer: ans, prompt: ask === "focus" ? `The parabola $${eq}$ has its focus on the $${v}$-axis. Find the focus's $${v}$-coordinate.` : `The parabola $${eq}$ has directrix $${v} = d$. Find $d$.`,
+    widget: { kind: "grid", range: 6, paths: parabola(a, opens, 6), points: [{ x: opens === "x" ? a : 0, y: opens === "x" ? 0 : a, label: "focus" }] },
+    mistakes: [{ value: ask === "focus" ? 4 * a : -4 * a, why: `Compare with $${opens === "x" ? "y^2 = 4ax" : "x^2 = 4ay"}$: $4a = ${z(4 * a)}$, so $a = ${z(a)}$.` }, { value: -ans, why: "The focus is at $a$; the directrix is at $-a$, on the other side of the vertex." }],
+    explain: `$${eq}$ matches $${opens === "x" ? "y^2 = 4ax" : "x^2 = 4ay"}$ with $a = ${z(a)}$. Focus $${opens === "x" ? `(${z(a)}, 0)` : `(0, ${z(a)})`}$; directrix $${v} = ${z(-a)}$. Every point on the curve is the same distance from both.` };
+}});
+
+def({ id: "ellipse", name: "Ellipses", concept: "conics", gen: (lv) => {
+  const [A, B, C] = pick([[5, 4, 3], [5, 3, 4], [10, 6, 8], [10, 8, 6]]), ask = pick(lv === 1 ? ["major", "intercept"] : ["major", "focus", "ecc"]);
+  const eq = `\\frac{x^2}{${A * A}} + \\frac{y^2}{${B * B}} = 1`, widget = { kind: "grid" as const, range: A + 1, paths: ellipse(A, B) };
+  if (ask === "ecc") return { ...fracMcq("conics", lv, `Find the eccentricity of $${eq}$.`, [C, A], [{ v: [B, A], why: "$e = \\frac{c}{a}$, where $c = \\sqrt{a^2 - b^2}$ is the focus distance." }, { v: [A, C], why: "$e = \\frac{c}{a}$, which is less than 1 for an ellipse." }, { v: [C, B], why: "Divide by $a$, the semi-major axis." }], `$c = \\sqrt{${A * A} - ${B * B}} = ${C}$, so $e = \\frac{c}{a} = \\frac{${C}}{${A}}$.`, false), widget };
+  const ans = ask === "major" ? 2 * A : ask === "intercept" ? A : C;
+  return { kind: "numeric", concept: "conics", difficulty: lv, answer: ans, widget, prompt: ask === "major" ? `Find the length of the major axis of $${eq}$.` : ask === "intercept" ? `$${eq}$ crosses the positive $x$-axis at $(p, 0)$. Find $p$.` : `The foci of $${eq}$ are at $(\\pm c, 0)$. Find $c$.`,
+    mistakes: ask === "major" ? [{ value: A, why: "That's the semi-major axis. The full axis is $2a$." }, { value: A * A, why: "$a^2 = " + A * A + "$, so $a = " + A + "$." }] : ask === "intercept" ? [{ value: A * A, why: `Put $y = 0$: $x^2 = ${A * A}$, so $x = ${A}$.` }] : [{ value: C * C, why: "$c^2 = a^2 - b^2$: take the square root." }, { value: A - B, why: "$c = \\sqrt{a^2 - b^2}$." }],
+    explain: `$a = ${A}$, $b = ${B}$. Major axis $2a = ${2 * A}$; $x$-intercepts $\\pm ${A}$; foci at $c = \\sqrt{a^2 - b^2} = \\sqrt{${A * A - B * B}} = ${C}$.` };
+}});
+
+def({ id: "hyperbola", name: "Hyperbolas", concept: "conics", gen: (lv) => {
+  const [A, B, C] = pick([[3, 4, 5], [4, 3, 5], [6, 8, 10], [8, 6, 10]]), ask = pick(lv === 1 ? ["vertex", "asym"] : ["vertex", "focus", "asym"]);
+  const eq = `\\frac{x^2}{${A * A}} - \\frac{y^2}{${B * B}} = 1`, R = A + 3, widget = { kind: "grid" as const, range: R, paths: hyperbola(A, B, R) };
+  if (ask === "asym") return { ...fracMcq("conics", lv, `The asymptotes of $${eq}$ are $y = \\pm mx$. Find $m$.`, [B, A], [{ v: [A, B], why: "$m = \\frac{b}{a}$: the $y$-number over the $x$-number." }, { v: [B * B, A * A], why: "Use $a$ and $b$, not their squares." }, { v: [C, A], why: "That's the eccentricity, $\\frac{c}{a}$." }], `For $\\frac{x^2}{a^2} - \\frac{y^2}{b^2} = 1$ the asymptotes are $y = \\pm\\frac{b}{a}x = \\pm\\frac{${B}}{${A}}x$.`, false), widget };
+  const ans = ask === "vertex" ? A : C;
+  return { kind: "numeric", concept: "conics", difficulty: lv, answer: ans, widget, prompt: ask === "vertex" ? `$${eq}$ crosses the positive $x$-axis at $(p, 0)$. Find $p$.` : `The foci of $${eq}$ are at $(\\pm c, 0)$. Find $c$.`,
+    mistakes: ask === "vertex" ? [{ value: A * A, why: `Put $y = 0$: $x^2 = ${A * A}$.` }, { value: B, why: "The curve crosses the $x$-axis at $\\pm a$." }] : [{ value: C * C, why: "Take the square root." }, { value: A + B, why: "$c = \\sqrt{a^2 + b^2}$." }],
+    explain: `$a = ${A}$, $b = ${B}$. Vertices $(\\pm ${A}, 0)$. For a hyperbola $c^2 = a^2 + b^2$ (plus, unlike the ellipse), so $c = ${C}$.` };
+}});
+
+def({ id: "orbits", name: "Orbits as conics", concept: "conics", gen: (lv) => {
+  if (lv === 1 || Math.random() < 0.4) { const e = pick([0, 0.017, 0.2, 0.6, 0.97, 1, 1.4, 3]), name = e === 0 ? "Circle" : e < 1 ? "Ellipse" : e === 1 ? "Parabola" : "Hyperbola";
+    return { kind: "mcq", concept: "conics", difficulty: lv, prompt: `An orbit has eccentricity $e = ${e}$. What shape is it?`, options: shuffle(["Circle", "Ellipse", "Parabola", "Hyperbola"].map((s) => (s === name ? { text: s, correct: true } : { text: s, why: "$e = 0$ circle; $0 < e < 1$ ellipse; $e = 1$ parabola; $e > 1$ hyperbola." }))),
+      explain: `${name}. ${e < 1 ? "Closed orbits (planets, moons) have $e < 1$." : "With $e \\ge 1$ the object escapes and never comes back."}` }; }
+  const [body, a, unit] = pick([["Earth", 150, "million km"], ["Mars", 228, "million km"], ["a comet", 18, "AU"], ["a satellite", 8000, "km"]] as [string, number, string][]), e = pick([0.1, 0.2, 0.25, 0.4, 0.5, 0.6]), ask = pick(["peri", "apo"]), ans = r2(a * (ask === "peri" ? 1 - e : 1 + e));
+  return { kind: "numeric", concept: "conics", difficulty: lv, answer: ans, unit, prompt: `An orbit (for ${body}) has semi-major axis ${nt(a)} ${unit} and eccentricity ${e}. Find the ${ask === "peri" ? "closest" : "furthest"} distance from the focus (the star or planet).`,
+    mistakes: [{ value: r2(a * (ask === "peri" ? 1 + e : 1 - e)), why: `Closest: $a(1 - e)$. Furthest: $a(1 + e)$.` }, { value: r2(a * e), why: "$ae$ is the distance from the centre to the focus." }],
+    explain: `${ask === "peri" ? `Closest $= a(1 - e) = ${n(a)}(1 - ${e})` : `Furthest $= a(1 + e) = ${n(a)}(1 + ${e})`} = ${n(ans)}$ ${unit}.` };
+}});
+
+/* Parametric equations */
+def({ id: "parametric", name: "Parametric equations", concept: "parametric", gen: (lv) => {
+  const p = nz(-3, 3), q = rnd(-4, 4), r = nz(-2, 2), s = rnd(-5, 5), t = nz(-3, 3);
+  const X = (u: number) => p * u + q, Y = (u: number) => r * u * u + s, xs = `x = ${expr([[p, "t"], [q, ""]])}`, ys = `y = ${expr([[r, "t^2"], [s, ""]])}`;
+  const widget = { kind: "grid" as const, range: 8, paths: [{ pts: param(X, Y, -4, 4) }] };
+  if (lv === 1) { const ask = pick(["x", "y"]);
+    return { kind: "numeric", concept: "parametric", difficulty: lv, answer: ask === "x" ? X(t) : Y(t), widget, prompt: `A curve has $${xs}$, $${ys}$. Find $${ask}$ when $t = ${t}$.`, mistakes: ask === "y" ? [{ value: r * t * 2 + s, why: "$t^2$ means $t \\times t$." }] : [], explain: `Substitute $t = ${t}$: $x = ${X(t)}$, $y = ${Y(t)}$. The point is $(${z(X(t))}, ${z(Y(t))})$.` }; }
+  return { kind: "numeric", concept: "parametric", difficulty: lv, answer: Y(t), widget, prompt: `A curve has $${xs}$, $${ys}$. Find $y$ at the point where $x = ${z(X(t))}$.`,
+    mistakes: [{ value: r * X(t) ** 2 + s, why: "Find $t$ from the $x$ equation first, then put that $t$ into $y$." }], explain: `$${expr([[p, "t"], [q, ""]])} = ${z(X(t))}$ gives $t = ${z(t)}$. Then $y = ${r === 1 ? "" : r === -1 ? "-" : z(r)}(${z(t)})^2 ${s < 0 ? "-" : "+"} ${Math.abs(s)} = ${z(Y(t))}$.` };
+}});
+
+def({ id: "projectile-param", name: "Projectiles in parametric form", concept: "parametric", gen: (lv) => {
+  const k = rnd(1, 5), vyy = r1d(4.9 * k), vx = rnd(3, 15), ask = pick(lv === 1 ? ["flight", "x"] : ["flight", "range", "height"]);
+  const P = `A ball's position after $t$ seconds is $x = ${vx}t$, $y = ${vyy}t - 4.9t^2$ (metres).`;
+  if (ask === "x") { const t = rnd(1, 4); return { kind: "numeric", concept: "parametric", difficulty: lv, answer: vx * t, unit: "m", prompt: `${P} How far has it travelled horizontally after ${t} s?`, explain: `$x = ${vx} \\times ${t} = ${vx * t}$ m. Horizontal motion is steady: no force acts sideways.` }; }
+  if (ask === "flight") return { kind: "numeric", concept: "parametric", difficulty: lv, answer: k, unit: "s", prompt: `${P} When does it land ($y = 0$, $t > 0$)?`, mistakes: [{ value: k / 2, why: "That's when it's at the top. It takes as long to come down." }], explain: `$t(${vyy} - 4.9t) = 0$, so $t = \\frac{${vyy}}{4.9} = ${k}$ s.` };
+  if (ask === "range") return { kind: "numeric", concept: "parametric", difficulty: lv, answer: vx * k, unit: "m", prompt: `${P} How far away does it land?`, mistakes: [{ value: vx * k / 2, why: "Use the time it lands, not the time at the top." }], explain: `It lands at $t = ${k}$ s (when $y = 0$). Then $x = ${vx} \\times ${k} = ${vx * k}$ m.` };
+  const H = r4(4.9 * k * k / 4);
+  return { kind: "numeric", concept: "parametric", difficulty: lv, answer: H, tolerance: 0.051, unit: "m", prompt: `${P} What is its maximum height? (It's highest halfway through the flight.)`, mistakes: [{ value: r4(4.9 * k * k / 2), why: `The top is at $t = ${k / 2}$, halfway through the ${k} s flight.` }], explain: `It lands at $t = ${k}$, so the top is at $t = ${k / 2}$: $y = ${vyy}(${k / 2}) - 4.9(${k / 2})^2 = ${H}$ m.` };
+}});
+
+def({ id: "eliminate-param", name: "Eliminating the parameter", concept: "parametric", gen: (lv) => {
+  const form = pick(lv === 1 ? ["linear"] : ["linear", "square", "circle"]);
+  const opts = (right: string, wrong: [string, string][]) => shuffle([{ text: `$${right}$`, correct: true }, ...wrong.map(([t, why]) => ({ text: `$${t}$`, why }))]);
+  if (form === "circle") { const r = rnd(2, 6);
+    return { kind: "mcq", concept: "parametric", difficulty: lv, prompt: `Eliminate $t$: $x = ${r}\\cos t$, $y = ${r}\\sin t$.`, widget: { kind: "grid", range: 7, paths: ellipse(r, r) }, options: opts(`x^2 + y^2 = ${r * r}`, [[`x + y = ${r}`, "Square both: $\\cos^2 t + \\sin^2 t = 1$ is the key."], [`x^2 + y^2 = ${r}`, `$x^2 + y^2 = ${r}^2(\\cos^2 t + \\sin^2 t)$.`], [`x^2 - y^2 = ${r * r}`, "It's $\\cos^2 + \\sin^2 = 1$: a plus."]]), explain: `$x^2 + y^2 = ${r * r}(\\cos^2 t + \\sin^2 t) = ${r * r}$: a circle of radius ${r}.` }; }
+  const a = nz(-4, 4);
+  if (form === "square") return { kind: "mcq", concept: "parametric", difficulty: lv, prompt: `Eliminate $t$: $x = ${expr([[1, "t"], [a, ""]])}$, $y = t^2$.`, options: opts(`y = ${fac(-a)}^2`, [[`y = ${fac(a)}^2`, `From the first equation $t = x ${a > 0 ? "-" : "+"} ${Math.abs(a)}$.`], [`y = x^2`, "Substitute $t$ in terms of $x$, not $t = x$."], [`y = x^2 ${a > 0 ? "-" : "+"} ${Math.abs(a)}`, "Square the whole bracket."]]), explain: `$t = ${expr([[1, "x"], [-a, ""]])}$, so $y = ${fac(-a)}^2$.` };
+  const b = nz(-4, 4), c = rnd(-5, 5);
+  return { kind: "mcq", concept: "parametric", difficulty: lv, prompt: `Eliminate $t$: $x = ${expr([[1, "t"], [a, ""]])}$, $y = ${expr([[b, "t"], [c, ""]])}$.`, options: opts(`y = ${expr([[b, "x"], [c - a * b, ""]])}`, [[`y = ${expr([[b, "x"], [c, ""]])}`, `Substitute $t = ${expr([[1, "x"], [-a, ""]])}$, not $t = x$.`], [`y = ${expr([[b, "x"], [c + a * b, ""]])}`, `$t = ${expr([[1, "x"], [-a, ""]])}$: watch the sign.`], [`y = ${expr([[1, "x"], [c - a, ""]])}`, `Multiply by ${b} too.`]]),
+    explain: `$t = ${expr([[1, "x"], [-a, ""]])}$, so $y = ${z(b)}(${expr([[1, "x"], [-a, ""]])}) ${c < 0 ? "-" : "+"} ${Math.abs(c)} = ${expr([[b, "x"], [c - a * b, ""]])}$: a straight line.` };
+}});
+
+/* Statistics and probability */
+def({ id: "averages", name: "Mean, median, mode, range", concept: "statistics", gen: (lv) => {
+  const ask = pick(["mean", "median", "mode", "range"]), size = ask === "mean" ? pick([4, 5, 8, 10]) : rnd(5, 9), top = lv === 1 ? 20 : 60;
+  const base = shuffle(Array.from({ length: top }, (_, i) => i + 1)).slice(0, size - 1), data = shuffle([...base, pick(base)]);
+  const s = [...data].sort((x, y) => x - y), sum = data.reduce((a, x) => a + x, 0), mean = sum / size, med = size % 2 ? s[(size - 1) / 2] : (s[size / 2 - 1] + s[size / 2]) / 2;
+  const mode = s.find((x, i) => s.indexOf(x) !== i)!, range = s[size - 1] - s[0], ans = { mean, median: med, mode, range }[ask]!;
+  const rawMid = size % 2 ? data[(size - 1) / 2] : (data[size / 2 - 1] + data[size / 2]) / 2;
+  return { kind: "numeric", concept: "statistics", difficulty: lv, answer: ans, prompt: `Find the **${ask}** of: ${data.join(", ")}.`,
+    mistakes: ask === "mean" ? [{ value: sum / (size - 1), why: `Divide by how many values there are: ${size}.` }, { value: sum, why: "Divide the total by how many values there are." }] : ask === "median" ? [{ value: rawMid, why: "Put the values **in order** first, then take the middle." }, { value: mean, why: "That's the mean. The median is the middle value." }] : ask === "range" ? [{ value: s[size - 1], why: "Range = largest − smallest." }, { value: Math.abs(data[size - 1] - data[0]), why: "Use the largest and smallest values, not the first and last." }] : [{ value: size, why: "The mode is the most common **value**." }],
+    explain: `In order: ${s.join(", ")}. Mean $= \\frac{${sum}}{${size}} = ${n(r4(mean))}$${Number.isInteger(mean * 1e4) ? "" : "…"}; median $= ${n(med)}$; mode $= ${mode}$; range $= ${s[size - 1]} - ${s[0]} = ${range}$.` };
+}});
+
+def({ id: "std-dev", name: "Standard deviation", concept: "statistics", gen: (lv) => {
+  const data = Array.from({ length: 5 }, () => rnd(1, lv === 1 ? 10 : 30)), S = data.reduce((a, x) => a + x, 0), Q = data.reduce((a, x) => a + x * x, 0);
+  const vr = r4((5 * Q - S * S) / 25), sd = r1d(Math.sqrt(vr)), mean = S / 5, ask = lv === 1 ? "var" : pick(["var", "sd"]);
+  if (vr === 0) return SKILLS["std-dev"].gen(lv);
+  return { kind: "numeric", concept: "statistics", difficulty: lv, answer: ask === "var" ? vr : sd, tolerance: ask === "sd" ? 0.051 : undefined, prompt: `Find the ${ask === "var" ? "variance" : "standard deviation (1 d.p.)"} of: ${data.join(", ")}. (Treat it as the whole population.)`,
+    mistakes: ask === "var" ? [{ value: r4(Q / 5), why: "Subtract the mean squared: $\\frac{\\sum x^2}{n} - \\bar{x}^2$." }, { value: r4((5 * Q - S * S) / 20), why: "For a population divide by $n$, not $n - 1$." }] : [{ value: r1d(vr), why: "The standard deviation is the **square root** of the variance." }, { value: r1d(Math.sqrt((5 * Q - S * S) / 20)), why: "For a population divide by $n$, not $n - 1$." }],
+    explain: `Mean $\\bar{x} = \\frac{${S}}{5} = ${n(mean)}$. Variance $= \\frac{\\sum x^2}{n} - \\bar{x}^2 = \\frac{${Q}}{5} - ${n(mean)}^2 = ${n(vr)}$. Standard deviation $= \\sqrt{${n(vr)}} \\approx ${sd}$.` };
+}});
+
+def({ id: "probability", name: "Basic probability", concept: "probability", gen: (lv) => {
+  if (Math.random() < 0.4) { const ev = pick([["an even number", [2, 4, 6]], ["a prime number", [2, 3, 5]], ["more than 4", [5, 6]], ["a multiple of 3", [3, 6]], ["less than 3", [1, 2]], ["a 6", [6]]] as [string, number[]][]), not = lv >= 2 && Math.random() < 0.5, k = not ? 6 - ev[1].length : ev[1].length;
+    return fracMcq("probability", lv, `A fair dice is rolled. What is the probability of ${not ? "**not** getting " : "getting "}${ev[0]}?`, [k, 6], [{ v: [6 - k, 6], why: not ? "That's the probability of getting it." : "That's the probability of **not** getting it." }, { v: [1, k], why: "Probability = favourable outcomes ÷ all outcomes." }, { v: [k, 5], why: "A dice has 6 outcomes." }], `${not ? `$P(\\text{not}) = 1 - \\frac{${6 - k}}{6}$, i.e. ` : ""}${k} of the 6 outcomes work: $\\frac{${k}}{6}$${gcd(k, 6) > 1 ? ` $= ${fx(k, 6)}$` : ""}.`); }
+  const [r, b, g] = [rnd(1, 9), rnd(1, 9), rnd(1, 9)], t = r + b + g, c = pick([["red", r], ["blue", b], ["green", g]] as [string, number][]);
+  return fracMcq("probability", lv, `A bag has ${r} red, ${b} blue and ${g} green counters. One is taken at random. Find $P(\\text{${c[0]}})$.`, [c[1], t], [{ v: [c[1], t - c[1]], why: "Divide by the **total** number of counters." }, { v: [1, 3], why: "The three colours aren't equally likely: count the counters." }, { v: [t - c[1], t], why: `That's $P(\\text{not ${c[0]}})$.` }], `${c[1]} of the ${t} counters are ${c[0]}: $\\frac{${c[1]}}{${t}}$${gcd(c[1], t) > 1 ? ` $= ${fx(c[1], t)}$` : ""}.`);
+}});
+
+def({ id: "tree-diagram", name: "Combined events", concept: "probability", gen: (lv) => {
+  const form = pick(lv === 1 ? ["and"] : lv === 2 ? ["and", "least"] : ["least", "norep"]);
+  if (form === "norep") { const r = rnd(2, 6), b = rnd(2, 6), t = r + b;
+    return fracMcq("probability", lv, `A bag has ${r} red and ${b} blue sweets. Two are taken **without replacement**. Find $P(\\text{both red})$.`, [r * (r - 1), t * (t - 1)], [{ v: [r * r, t * t], why: "Without replacement, the second pick has one fewer red and one fewer in total." }, { v: [2 * r - 1, 2 * t - 1], why: "Multiply along the branches; don't add." }, { v: [r * (r - 1), t * t], why: "The total drops by one for the second pick too." }], `$\\frac{${r}}{${t}} \\times \\frac{${r - 1}}{${t - 1}} = \\frac{${r * (r - 1)}}{${t * (t - 1)}} = ${fx(r * (r - 1), t * (t - 1), false)}$.`, false); }
+  const q1 = pick([2, 3, 4, 5, 10]), p1 = rnd(1, q1 - 1), q2 = pick([2, 3, 4, 5, 6, 10]), p2 = rnd(1, q2 - 1), [A, B] = pick([["it rains on Monday", "it rains on Tuesday"], ["Ama passes maths", "Ama passes physics"], ["the first bus is late", "the second bus is late"]]);
+  const P = `$P(\\text{${A}}) = ${F(p1, q1)}$ and $P(\\text{${B}}) = ${F(p2, q2)}$, independently.`;
+  if (form === "and") return fracMcq("probability", lv, `${P} Find the probability that both happen.`, [p1 * p2, q1 * q2], [{ v: [p1 * q2 + p2 * q1, q1 * q2], why: "For **and**, multiply along the branches; don't add." }, { v: [(q1 - p1) * (q2 - p2), q1 * q2], why: "That's the probability that **neither** happens." }, { v: [p1 + p2, q1 + q2], why: "Multiply the fractions." }], `$${F(p1, q1)} \\times ${F(p2, q2)} = ${fx(p1 * p2, q1 * q2, false)}$.`, false);
+  return fracMcq("probability", lv, `${P} Find the probability that **at least one** happens.`, [q1 * q2 - (q1 - p1) * (q2 - p2), q1 * q2], [{ v: [p1 * p2, q1 * q2], why: "That's both. At least one = 1 − P(neither)." }, { v: [(q1 - p1) * (q2 - p2), q1 * q2], why: "That's P(neither). Subtract it from 1." }, { v: [p1 * q2 + p2 * q1, q1 * q2], why: "Adding counts 'both' twice. Use 1 − P(neither)." }], `$P(\\text{neither}) = ${F(q1 - p1, q1)} \\times ${F(q2 - p2, q2)} = ${fx((q1 - p1) * (q2 - p2), q1 * q2, false)}$, so $P(\\text{at least one}) = 1 - ${fx((q1 - p1) * (q2 - p2), q1 * q2, false)} = ${fx(q1 * q2 - (q1 - p1) * (q2 - p2), q1 * q2, false)}$.`, false);
+}});
+
+const fact = (k: number): number => (k <= 1 ? 1 : k * fact(k - 1));
+def({ id: "perm-comb", name: "Permutations and combinations", concept: "probability", gen: (lv) => {
+  const form = pick(lv === 1 ? ["arrange", "perm"] : lv === 2 ? ["arrange", "perm", "comb"] : ["comb", "word"]);
+  if (form === "word") { const w = pick(["GHANA", "ACCRA", "TAMALE", "KUMASI", "LEGON", "VOLTA", "AKOSOMBO", "BOLGATANGA"]), counts = Object.values([...w].reduce((m, ch) => ({ ...m, [ch]: (m[ch] ?? 0) + 1 }), {} as Record<string, number>)), ans = counts.reduce((a, c) => a / fact(c), fact(w.length));
+    return { kind: "numeric", concept: "probability", difficulty: lv, answer: ans, prompt: `How many different arrangements are there of the letters of **${w}**?`, mistakes: [{ value: fact(w.length), why: "Repeated letters: divide by the factorial of each repeat count." }], explain: `$${w.length}!${counts.filter((c) => c > 1).map((c) => ` \\div ${c}!`).join("")} = ${n(ans)}$.${counts.some((c) => c > 1) ? " Swapping identical letters doesn't make a new arrangement." : ""}` }; }
+  const N = rnd(4, lv === 1 ? 7 : 10), r = rnd(2, Math.min(4, N - 1)), P = fact(N) / fact(N - r), C = P / fact(r);
+  if (form === "arrange") { const m = rnd(3, 7); return { kind: "numeric", concept: "probability", difficulty: lv, answer: fact(m), prompt: `In how many orders can ${m} different books be arranged on a shelf?`, mistakes: [{ value: m * m, why: `${m} choices for the first spot, ${m - 1} for the next, and so on: $${m}!$.` }], explain: `$${m}! = ${Array.from({ length: m }, (_, i) => m - i).join(" \\times ")} = ${n(fact(m))}$.` }; }
+  if (form === "perm") return { kind: "numeric", concept: "probability", difficulty: lv, answer: P, prompt: `${N} runners race. In how many ways can ${r === 2 ? "1st and 2nd places" : r === 3 ? "1st, 2nd and 3rd places" : "1st, 2nd, 3rd and 4th places"} be filled?`,
+    mistakes: [{ value: C, why: "Order matters here (gold ≠ silver): use permutations." }, { value: N * r, why: `${N} choices for 1st, then ${N - 1}, …: multiply.` }], explain: `Order matters: $^{${N}}P_{${r}} = ${Array.from({ length: r }, (_, i) => N - i).join(" \\times ")} = ${n(P)}$.` };
+  return { kind: "numeric", concept: "probability", difficulty: lv, answer: C, prompt: `How many ways can a team of ${r} be chosen from ${N} people?`, mistakes: [{ value: P, why: `Order doesn't matter in a team: divide by $${r}!$.` }], explain: `Order doesn't matter: $\\binom{${N}}{${r}} = \\frac{${N}!}{${r}!\\,${N - r}!} = ${n(C)}$.` };
+}});
+
+def({ id: "uncertainty", name: "Measurement uncertainty", concept: "statistics", gen: (lv) => {
+  const form = pick(lv === 1 ? ["pct", "sum"] : ["pct", "sum", "diff", "product"]);
+  if (form === "pct") { const v = pick([20, 25, 40, 50, 80, 100, 125, 200, 250]), u = pick([0.5, 1, 2, 0.1, 0.2]), p = r4((u / v) * 100), unit = pick(["cm", "g", "s", "mm"]);
+    return { kind: "numeric", concept: "statistics", difficulty: lv, answer: p, unit: "%", prompt: `A measurement is ${v} ± ${u} ${unit}. Find the percentage uncertainty.`, mistakes: [{ value: r4(u / v), why: "Multiply by 100 for a percentage." }, { value: r4((v / u) * 100), why: "Uncertainty ÷ value, not value ÷ uncertainty." }], explain: `$\\frac{${u}}{${v}} \\times 100 = ${n(p)}\\%$.` }; }
+  if (form === "product") { const p1 = pick([1, 2, 0.5, 1.5, 3]), p2 = pick([1, 2, 0.5, 2.5, 4]), ans = r4(p1 + p2);
+    return { kind: "numeric", concept: "statistics", difficulty: lv, answer: ans, unit: "%", prompt: `A rectangle's length has a ${p1}% uncertainty and its width a ${p2}% uncertainty. What is the percentage uncertainty in its area?`, mistakes: [{ value: r4(p1 * p2), why: "When you multiply quantities, **add** their percentage uncertainties." }], explain: `Multiplying: percentage uncertainties add. $${p1}\\% + ${p2}\\% = ${n(ans)}\\%$.` }; }
+  const a = rnd(20, 90) / 10 + 10, b = rnd(10, 80) / 10, ua = pick([0.1, 0.2, 0.5]), ub = pick([0.1, 0.2, 0.3]), ans = r4(ua + ub), op = form === "diff" ? "−" : "+";
+  return { kind: "numeric", concept: "statistics", difficulty: lv, answer: ans, unit: "cm", prompt: `Find the absolute uncertainty in $(${n(r1d(a))} \\pm ${ua}) ${op === "−" ? "-" : "+"} (${n(r1d(b))} \\pm ${ub})$ cm.`, mistakes: [{ value: r4(Math.abs(ua - ub)), why: `When you ${form === "diff" ? "subtract" : "add"} quantities, absolute uncertainties always **add**.` }, { value: r4(ua * ub), why: "Absolute uncertainties add." }],
+    explain: `${form === "diff" ? "Even when subtracting, " : ""}absolute uncertainties add: $${ua} + ${ub} = ${n(ans)}$ cm. The result is $${n(r1d(form === "diff" ? a - b : a + b))} \\pm ${n(ans)}$ cm.` };
 }});
 
 export function generate(skill: string, count: number, level: 1 | 2 | 3 = 1): Question[] {

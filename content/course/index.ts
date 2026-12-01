@@ -23,13 +23,14 @@ import { p3 } from "./p3-algebra";
 import { p4 } from "./p4-geometry";
 import { p5 } from "./p5-functions";
 import { p6 } from "./p6-trigonometry";
+import { p7 } from "./p7-precalculus";
 import { SKILLS } from "@/lib/course/skills";
 import curriculum from "@/content/curriculum.json";
 import written from "./written.json";
 import { PLACEMENT, PHASE_STYLE } from "./placement";
 
 /** Where lessons were first written, grouped loosely by topic. The path itself follows the curriculum. */
-const SOURCES: Module[] = [numbers, arithmetic, fractions, reasoning, algebra, negatives, powers, ratio, expressions, graphs, shape, simultaneous, quadratics, angles, pythagoras, trigonometry, functions, exponentials, p1, p2, p3, p4, p5, p6];
+const SOURCES: Module[] = [numbers, arithmetic, fractions, reasoning, algebra, negatives, powers, ratio, expressions, graphs, shape, simultaneous, quadratics, angles, pythagoras, trigonometry, functions, exponentials, p1, p2, p3, p4, p5, p6, p7];
 const BY_ID = new Map(SOURCES.flatMap((m) => m.lessons).map((l) => [l.id, l] as const));
 const WRITTEN = new Set<string>(written as string[]);
 
@@ -101,7 +102,7 @@ export const CONCEPT_NAMES: Record<string, string> = {
   units: "Units and conversions", area: "Area", circles: "Circles", volume: "Volume",
   simultaneous: "Simultaneous equations", factorising: "Factorising", quadratics: "Quadratics",
   angles: "Angle facts", "parallel-lines": "Angles in parallel lines", triangles: "Angles in triangles", polygons: "Angles in polygons",
-  pythagoras: "Pythagoras' theorem", polynomials: "Polynomials", surds: "Surds", transformations: "Transformations", vectors: "Vectors", series: "Series and sums", complex: "Complex numbers", "trig-graphs": "Trig functions and graphs", "trig-identities": "Trig identities", polar: "Polar coordinates",
+  pythagoras: "Pythagoras' theorem", polynomials: "Polynomials", surds: "Surds", transformations: "Transformations", vectors: "Vectors", series: "Series and sums", complex: "Complex numbers", "trig-graphs": "Trig functions and graphs", "trig-identities": "Trig identities", polar: "Polar coordinates", "vectors-3d": "Vectors in 3D", matrices: "Matrices", conics: "Conic sections", parametric: "Parametric equations", statistics: "Statistics", probability: "Probability",
   "trig-ratios": "Sin, cos and tan", "trig-sides": "Finding sides with trigonometry", "trig-angles": "Finding angles with trigonometry", "exact-trig": "Exact trig values",
   functions: "Function notation", "inverse-functions": "Inverse functions", "composite-functions": "Composite functions", "function-graphs": "Shapes of graphs",
   exponentials: "Exponential growth and decay", logarithms: "Logarithms", "log-laws": "Laws of logarithms",
