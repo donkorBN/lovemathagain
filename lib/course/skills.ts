@@ -1005,6 +1005,239 @@ def({ id: "exp-solve", name: "Solve exponential equations", concept: "logarithms
     explain: `$${n(b ** k)} = ${b}^{${k}}$, so ${c ? `$${expr([[1, "x"], [c, ""]])} = ${k}$ and ` : ""}$x = ${z(x)}$.` };
 }});
 
+/* ---------------- Phase 1 extras: number foundations in depth ---------------- */
+
+const ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
+const TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+function under1000(x: number): string {
+  const h = Math.floor(x / 100), r = x % 100, t = r < 20 ? ONES[r] : TENS[Math.floor(r / 10)] + (r % 10 ? "-" + ONES[r % 10] : "");
+  return h ? `${ONES[h]} hundred${r ? " and " + t : ""}` : t;
+}
+/** British English number words: 2 305 060 → "two million, three hundred and five thousand and sixty". */
+export function words(x: number): string {
+  if (x === 0) return "zero";
+  const parts: string[] = []; const groups: [number, string][] = [[1e9, "billion"], [1e6, "million"], [1e3, "thousand"]];
+  for (const [g, name] of groups) if (x >= g) { parts.push(`${under1000(Math.floor(x / g))} ${name}`); x %= g; }
+  if (x) parts.push((parts.length && x < 100 ? "and " : "") + under1000(x));
+  return parts.join(", ").replace(/, and /g, " and ");
+}
+
+def({ id: "read-number", name: "Read and write large numbers", concept: "place-value", gen: (lv) => {
+  const digits = lv === 1 ? rnd(4, 5) : lv === 2 ? rnd(6, 7) : rnd(7, 9);
+  // Numbers with some zeros inside: the hard part of reading big numbers.
+  let s = String(rnd(1, 9)); for (let i = 1; i < digits; i++) s += Math.random() < 0.4 ? "0" : String(rnd(1, 9));
+  const x = +s, toWords = Math.random() < 0.5;
+  const dropZero = (() => { const t = s.replace(/0(?=[1-9])/, ""); return +t !== x && t.length > 1 ? +t : x * 10; })();
+  if (toWords) return { kind: "mcq", concept: "place-value", difficulty: lv, prompt: `Which is $${n(x)}$ in words?`,
+    options: shuffle([{ text: words(x), correct: true }, { text: words(dropZero), why: "Check each group of three digits, zeros included." }, { text: words(x + (x >= 1e6 ? 1e6 : 1e3)), why: "Read the biggest group again." }].filter((o, i, a) => a.findIndex((p) => p.text === o.text) === i)),
+    explain: `Split into groups of three from the right: $${n(x)}$. Read each group, then its name (million, thousand).` };
+  return { kind: "mcq", concept: "place-value", difficulty: lv, prompt: `Write in digits: **${words(x)}**`,
+    options: shuffle([{ text: `$${n(x)}$`, correct: true }, { text: `$${n(dropZero)}$`, why: "A zero is needed to hold an empty place." }, { text: `$${n(x * 10)}$`, why: "Too many digits: count the groups of three again." }].filter((o, i, a) => a.findIndex((p) => p.text === o.text) === i)),
+    explain: `Each group (millions, thousands, ones) gets three digits, with zeros in empty places: $${n(x)}$.` };
+}});
+
+def({ id: "add-mental", name: "Mental addition", concept: "addition", gen: (lv) => {
+  const form = pick(lv === 1 ? ["bridge", "tens"] : ["bridge", "near", "tens"]);
+  if (form === "near") { const a = rnd(120, 880), k = pick([99, 98, 199, 49]), r = Math.ceil(k / 50) * 50; return { kind: "numeric", concept: "addition", difficulty: lv, answer: a + k, prompt: `Work out in your head: $${a} + ${k}$`,
+    hint: `Add ${r}, then take ${r - k} back.`, explain: `$${a} + ${r} = ${a + r}$, then take ${r - k} back: $${a + k}$.` }; }
+  if (form === "tens") { const a = rnd(2, 9) * 10 + rnd(1, 9), b = rnd(2, 9) * 10; return { kind: "numeric", concept: "addition", difficulty: lv, answer: a + b, prompt: `Work out in your head: $${a} + ${b}$`,
+    explain: `Only the tens change: $${a} + ${b} = ${a + b}$.` }; }
+  const a = rnd(15, 89), b = rnd(12, 79), toTen = (10 - (a % 10)) % 10;
+  return { kind: "numeric", concept: "addition", difficulty: lv, answer: a + b, prompt: `Work out in your head: $${a} + ${b}$`,
+    hint: "Add the tens first, then the ones.", mistakes: [{ value: noCarryAdd(a, b), why: "The ones made more than 10. Carry the extra ten." }],
+    explain: `Tens first: $${a} + ${Math.floor(b / 10) * 10} = ${a + Math.floor(b / 10) * 10}$. Then the ones: $+ ${b % 10} = ${a + b}$.${toTen ? ` (Or make ten: ${a} needs ${toTen} to reach ${a + toTen}.)` : ""}` };
+}});
+
+def({ id: "sub-mental", name: "Mental subtraction", concept: "subtraction", gen: (lv) => {
+  if (lv > 1 && Math.random() < 0.5) { const a = pick([100, 200, 300, 500, 1000]), b = rnd(Math.floor(a / 5), a - 7);
+    return { kind: "numeric", concept: "subtraction", difficulty: lv, answer: a - b, prompt: `Work out in your head: $${n(a)} - ${b}$`, hint: `Count up from ${b} to ${n(a)}.`,
+      mistakes: [{ value: smallerFromLarger(a, b), why: "Taking the smaller digit from the larger in each column doesn't work. Count up instead." }],
+      explain: `Count up: from ${b} to the next ten is ${(10 - (b % 10)) % 10}, then on to ${n(a)}. Altogether $${a - b}$.` }; }
+  const a = rnd(41, 99), b = rnd(12, a - 10);
+  return { kind: "numeric", concept: "subtraction", difficulty: lv, answer: a - b, prompt: `Work out in your head: $${a} - ${b}$`,
+    mistakes: [{ value: smallerFromLarger(a, b), why: "Borrow when the ones won't go; don't just swap the digits." }],
+    explain: `Take the tens first: $${a} - ${Math.floor(b / 10) * 10} = ${a - Math.floor(b / 10) * 10}$. Then the ones: $- ${b % 10} = ${a - b}$.` };
+}});
+
+def({ id: "add-sub-large", name: "Adding and subtracting large numbers", concept: "addition", gen: (lv) => {
+  const d = lv === 1 ? 5 : 6, a = rnd(10 ** (d - 1), 10 ** d - 1), b = rnd(10 ** (d - 2), 10 ** d - 1), sub = Math.random() < 0.5;
+  const [x, y] = sub ? [Math.max(a, b), Math.min(a, b)] : [a, b], ans = sub ? x - y : x + y;
+  return { kind: "numeric", concept: sub ? "subtraction" : "addition", difficulty: lv, answer: ans, prompt: `$$${n(x)} ${sub ? "-" : "+"} ${n(y)}$$`,
+    mistakes: [{ value: sub ? smallerFromLarger(x, y) : noCarryAdd(x, y), why: sub ? "Borrow when the top digit is smaller." : "A carry got dropped somewhere." }],
+    explain: `Line up the ones and work right to left: $${n(ans)}$. Check: ${sub ? `$${n(ans)} + ${n(y)} = ${n(x)}$` : `$${n(ans)} - ${n(y)} = ${n(x)}$`}.` };
+}});
+
+def({ id: "estimate", name: "Estimate to check", concept: "rounding", gen: (lv) => {
+  const op = pick(lv === 1 ? ["+", "-"] : ["+", "-", "×"]);
+  const a = op === "×" ? rnd(21, 99) : rnd(1000, 9999), b = op === "×" ? rnd(11, 49) : rnd(1000, a > 2000 ? a - 500 : 9999);
+  const r = (v: number) => { const p = 10 ** (String(v).length - 1); return Math.round(v / p) * p; };
+  const est = op === "+" ? r(a) + r(b) : op === "-" ? r(a) - r(b) : r(a) * r(b);
+  if (op === "-" && est <= 0) return SKILLS.estimate.gen(lv);
+  const exact = op === "+" ? a + b : op === "-" ? a - b : a * b;
+  const opts = [{ text: `$${n(est)}$`, correct: true }, { text: `$${n(est * 10)}$`, why: "Count the zeros: that's ten times too big." }, { text: `$${n(Math.max(1, Math.round(est / 10)))}$`, why: "That's ten times too small." }];
+  return { kind: "mcq", concept: "rounding", difficulty: lv, prompt: `Round each number to 1 significant figure to estimate $${n(a)} ${op === "×" ? "\\times" : op} ${n(b)}$.`, options: shuffle(opts),
+    explain: `$${n(r(a))} ${op === "×" ? "\\times" : op} ${n(r(b))} = ${n(est)}$. (The exact answer is $${n(exact)}$, close enough to trust.)` };
+}});
+
+const NAMES = ["Ama", "Kofi", "Esi", "Yaw", "Abena", "Kwame", "Akosua", "Kojo", "Efua", "Mensah"];
+def({ id: "word-add-sub", name: "Add and subtract word problems", concept: "addition", gen: (lv) => {
+  const who = pick(NAMES), t = pick(["left", "total", "more", "change"]);
+  if (t === "left") { const a = rnd(200, 2000), b = rnd(50, a - 20); return { kind: "numeric", concept: "subtraction", difficulty: lv, answer: a - b, prompt: `${who} had GH₵ $${n(a)}$ and spent GH₵ $${n(b)}$. How much is left?`, unit: "GH₵",
+    mistakes: [{ value: a + b, why: "Spending takes money away: subtract." }], explain: `$${n(a)} - ${n(b)} = ${n(a - b)}$.` }; }
+  if (t === "total") { const a = rnd(120, 900), b = rnd(120, 900), c = rnd(100, 900); return { kind: "numeric", concept: "addition", difficulty: lv, answer: a + b + c, prompt: `A shop sold ${a} loaves on Monday, ${b} on Tuesday and ${c} on Wednesday. How many altogether?`,
+    explain: `$${a} + ${b} + ${c} = ${n(a + b + c)}$.` }; }
+  if (t === "more") { const a = rnd(1200, 9000), b = rnd(500, a - 100); return { kind: "numeric", concept: "subtraction", difficulty: lv, answer: a - b, prompt: `One stadium holds $${n(a)}$ people and another holds $${n(b)}$. How many more does the first hold?`,
+    mistakes: [{ value: a + b, why: "\"How many more\" asks for the difference: subtract." }], explain: `Difference: $${n(a)} - ${n(b)} = ${n(a - b)}$.` }; }
+  const price = rnd(12, 95), note = pick([100, 200]); return { kind: "numeric", concept: "subtraction", difficulty: lv, answer: note - price, unit: "GH₵", prompt: `${who} buys shoes for GH₵ ${price} and pays with GH₵ ${note}. How much change?`,
+    explain: `Count up from ${price} to ${note}: $${note} - ${price} = ${note - price}$.` };
+}});
+
+for (const [id, lo, hi, name] of [["tables-1-5", 1, 5, "Times tables 1 to 5"], ["tables-6-9", 6, 9, "Times tables 6 to 9"], ["tables-10-12", 10, 12, "Times tables 10 to 12"]] as const) {
+  def({ id, name, concept: "times-tables", gen: (lv) => {
+    const a = rnd(lo, hi), b = rnd(lo === 1 ? 2 : 2, 12), missing = lv > 1 && Math.random() < 0.4;
+    if (missing) return { kind: "numeric", concept: "times-tables", difficulty: lv, answer: b, prompt: `$$${a} \\times \\square = ${a * b}$$`,
+      mistakes: [{ value: a * b - a, why: "Find the number that multiplies by " + a + "." }], explain: `$${a} \\times ${b} = ${a * b}$, so the box is ${b}.` };
+    return { kind: "numeric", concept: "times-tables", difficulty: lv, answer: a * b, prompt: Math.random() < 0.5 ? `$$${a} \\times ${b}$$` : `$$${b} \\times ${a}$$`,
+      mistakes: [{ value: a + b, why: "That's the sum, not the product." }, { value: a * b + a, why: `One ${a} too many: count again.` }, { value: a * b - a, why: `One ${a} too few: count again.` }],
+      explain: a === 9 ? `$9 \\times ${b} = ${9 * b}$. Trick: $10 \\times ${b} - ${b} = ${9 * b}$.` : a === 11 && b < 10 ? `$11 \\times ${b} = ${11 * b}$: the digit repeats.` : `$${a} \\times ${b} = ${a * b}$.` };
+  }});
+}
+
+def({ id: "distributive", name: "Split to multiply", concept: "multiplication", gen: (lv) => {
+  const a = rnd(3, 9), t = rnd(1, 9) * 10, o = rnd(1, 9), form = lv === 1 ? "split" : pick(["split", "near", "property"]);
+  if (form === "property") {
+    const props = [["Commutative", `$${a} \\times ${t + o} = ${t + o} \\times ${a}$`], ["Associative", `$(${a} \\times 2) \\times 5 = ${a} \\times (2 \\times 5)$`], ["Distributive", `$${a} \\times ${t + o} = ${a} \\times ${t} + ${a} \\times ${o}$`]];
+    const [nm, eq] = pick(props);
+    return { kind: "mcq", concept: "multiplication", difficulty: lv, prompt: `Which property does this show? ${eq}`, options: props.map(([p]) => ({ text: p, correct: p === nm, why: p === nm ? undefined : "Commutative: swap the order. Associative: regroup. Distributive: split a number and multiply each part." })),
+      explain: `${nm}. Commutative swaps the order, associative moves the brackets, distributive splits one number into parts.` };
+  }
+  if (form === "near") { const k = rnd(2, 9), m = pick([19, 29, 39, 49, 99]); return { kind: "numeric", concept: "multiplication", difficulty: lv, answer: k * m, prompt: `Work out $${k} \\times ${m}$ by rounding ${m} up and adjusting.`,
+    explain: `$${k} \\times ${m + 1} = ${k * (m + 1)}$, then take away one ${k}: $${k * m}$.` }; }
+  return { kind: "numeric", concept: "multiplication", difficulty: lv, answer: a * (t + o), prompt: `Use $${a} \\times ${t} + ${a} \\times ${o}$ to work out $${a} \\times ${t + o}$.`,
+    mistakes: [{ value: a * t + o, why: `Multiply **both** parts by ${a}, including the ${o}.` }], explain: `$${a} \\times ${t} = ${a * t}$ and $${a} \\times ${o} = ${a * o}$. Total: $${a * (t + o)}$.` };
+}});
+
+def({ id: "times-10", name: "Multiply and divide by 10, 100, 1000", concept: "multiplication", gen: (lv) => {
+  const p = pick([10, 100, 1000]), z0 = String(p).length - 1, div = lv > 1 && Math.random() < 0.5;
+  if (div) { const q = rnd(2, 999), a = q * p; return { kind: "numeric", concept: "multiplication", difficulty: lv, answer: q, prompt: `$$${n(a)} \\div ${n(p)}$$`,
+    mistakes: [{ value: a * p, why: "Dividing makes the number smaller: digits move to the right." }], explain: `Each digit moves ${z0} place${z0 > 1 ? "s" : ""} to the right: $${n(q)}$.` }; }
+  const a = rnd(3, lv === 1 ? 99 : 4999); return { kind: "numeric", concept: "multiplication", difficulty: lv, answer: a * p, prompt: `$$${n(a)} \\times ${n(p)}$$`,
+    mistakes: [{ value: a * p * 10, why: `${n(p)} has ${z0} zero${z0 > 1 ? "s" : ""}: move ${z0} place${z0 > 1 ? "s" : ""}, no more.` }], explain: `Each digit moves ${z0} place${z0 > 1 ? "s" : ""} to the left, and zeros fill the gaps: $${n(a * p)}$.` };
+}});
+
+def({ id: "long-multiply", name: "Long multiplication", concept: "multiplication", gen: (lv) => {
+  const a = lv === 1 ? rnd(21, 99) : lv === 2 ? rnd(101, 999) : rnd(1001, 4999), b = lv === 3 ? rnd(21, 99) : rnd(12, 99);
+  const lo = b % 10, hi = Math.floor(b / 10);
+  return { kind: "numeric", concept: "multiplication", difficulty: lv, answer: a * b, prompt: `$$${n(a)} \\times ${b}$$`,
+    hint: `Two lines: $${n(a)} \\times ${lo}$, and $${n(a)} \\times ${hi * 10}$. Then add.`,
+    mistakes: [{ value: a * lo + a * hi, why: `The tens line needs a 0: you're multiplying by ${hi * 10}, not ${hi}.` }],
+    explain: `$${n(a)} \\times ${lo} = ${n(a * lo)}$ and $${n(a)} \\times ${hi * 10} = ${n(a * hi * 10)}$. Add: $${n(a * b)}$. Estimate: $${n(Math.round(a / 10 ** (String(a).length - 1)) * 10 ** (String(a).length - 1))} \\times ${Math.round(b / 10) * 10}$ is close.` };
+}});
+
+def({ id: "word-multiply", name: "Multiplication word problems", concept: "multiplication", gen: (lv) => {
+  const t = pick(["rows", "price", "weeks"]);
+  if (t === "rows") { const r = rnd(12, 45), c = rnd(12, 38); return { kind: "numeric", concept: "multiplication", difficulty: lv, answer: r * c, prompt: `A hall has ${r} rows of ${c} chairs. How many chairs?`, explain: `$${r} \\times ${c} = ${n(r * c)}$.` }; }
+  if (t === "price") { const p = rnd(15, 85), k = rnd(12, 48); return { kind: "numeric", concept: "multiplication", difficulty: lv, answer: p * k, unit: "GH₵", prompt: `A school buys ${k} textbooks at GH₵ ${p} each. Total cost?`, explain: `$${k} \\times ${p} = ${n(p * k)}$.` }; }
+  const d = rnd(25, 120); return { kind: "numeric", concept: "multiplication", difficulty: lv, answer: d * 52, unit: "km", prompt: `Kwame drives ${d} km every week. How far is that in a year (52 weeks)?`, explain: `$${d} \\times 52 = ${n(d * 52)}$ km.` };
+}});
+
+def({ id: "div-facts", name: "Division facts", concept: "division", gen: (lv) => {
+  const b = rnd(2, lv === 1 ? 9 : 12), q = rnd(2, 12);
+  return { kind: "numeric", concept: "division", difficulty: lv, answer: q, prompt: `$$${b * q} \\div ${b}$$`,
+    mistakes: [{ value: b * q - b, why: "Ask: how many " + b + "s make " + b * q + "?" }], explain: `$${q} \\times ${b} = ${b * q}$, so $${b * q} \\div ${b} = ${q}$.` };
+}});
+
+def({ id: "short-division", name: "Short division", concept: "division", gen: (lv) => {
+  const b = rnd(3, 9), q = rnd(lv === 1 ? 21 : 101, lv === 1 ? 99 : 999), r = lv === 3 ? rnd(1, b - 1) : 0, a = b * q + r;
+  if (r) return { kind: "fill", concept: "division", difficulty: lv, prompt: `Work out $${n(a)} \\div ${b}$ with a remainder.`, template: `${n(a)} ÷ ${b} = {${q}} remainder {${r}}`,
+    explain: `$${b} \\times ${n(q)} = ${n(b * q)}$, and $${n(a)} - ${n(b * q)} = ${r}$ left over.` };
+  return { kind: "numeric", concept: "division", difficulty: lv, answer: q, prompt: `$$${n(a)} \\div ${b}$$`, hint: "Divide each digit from the left, carrying any remainder to the next digit.",
+    explain: `$${n(a)} \\div ${b} = ${n(q)}$. Check: $${n(q)} \\times ${b} = ${n(a)}$.` };
+}});
+
+def({ id: "long-division", name: "Long division", concept: "division", gen: (lv) => {
+  const b = rnd(lv === 1 ? 11 : 13, lv === 1 ? 19 : 48), q = rnd(lv === 1 ? 12 : 21, lv === 3 ? 399 : 99), r = lv === 3 ? rnd(1, b - 1) : 0, a = b * q + r;
+  if (r) return { kind: "fill", concept: "division", difficulty: lv, prompt: `Work out $${n(a)} \\div ${b}$ with a remainder.`, template: `${n(a)} ÷ ${b} = {${q}} remainder {${r}}`,
+    explain: `$${b} \\times ${q} = ${n(b * q)}$; $${n(a)} - ${n(b * q)} = ${r}$.` };
+  return { kind: "numeric", concept: "division", difficulty: lv, answer: q, prompt: `$$${n(a)} \\div ${b}$$`, hint: `Write out the ${b} times table first: ${b}, ${2 * b}, ${3 * b}, …`,
+    explain: `$${n(a)} \\div ${b} = ${q}$. Check: $${q} \\times ${b} = ${n(a)}$.` };
+}});
+
+def({ id: "remainders", name: "Interpret remainders", concept: "division", gen: (lv) => {
+  const t = pick(["up", "down", "left"]);
+  if (t === "up") { const cap = pick([12, 15, 18, 25, 32]), people = cap * rnd(3, 9) + rnd(1, cap - 1), ans = Math.ceil(people / cap);
+    return { kind: "numeric", concept: "division", difficulty: lv, answer: ans, prompt: `${people} students go on a trip. Each bus holds ${cap}. How many buses are needed?`,
+      mistakes: [{ value: ans - 1, why: "The leftover students still need a bus: round **up**." }], explain: `$${people} \\div ${cap} = ${ans - 1}$ remainder ${people - (ans - 1) * cap}. Those ${people - (ans - 1) * cap} still need a seat, so ${ans} buses.` }; }
+  if (t === "down") { const box = pick([6, 8, 10, 12]), eggs = box * rnd(4, 15) + rnd(1, box - 1), ans = Math.floor(eggs / box);
+    return { kind: "numeric", concept: "division", difficulty: lv, answer: ans, prompt: `A farmer has ${eggs} eggs and packs them in trays of ${box}. How many **full** trays?`,
+      mistakes: [{ value: ans + 1, why: "The last tray isn't full, so it doesn't count: round **down**." }], explain: `$${eggs} \\div ${box} = ${ans}$ remainder ${eggs - ans * box}. Only ${ans} trays are full.` }; }
+  const k = rnd(3, 8), sweets = k * rnd(5, 15) + rnd(1, k - 1);
+  return { kind: "numeric", concept: "division", difficulty: lv, answer: sweets % k, prompt: `${sweets} sweets are shared equally between ${k} children. How many are left over?`,
+    explain: `$${sweets} \\div ${k} = ${Math.floor(sweets / k)}$ remainder ${sweets % k}. The remainder is what's left.` };
+}});
+
+def({ id: "word-divide", name: "Division word problems", concept: "division", gen: (lv) => {
+  const t = pick(["share", "rate", "groups"]);
+  if (t === "share") { const k = rnd(3, 12), each = rnd(25, 400), tot = k * each; return { kind: "numeric", concept: "division", difficulty: lv, answer: each, unit: "GH₵", prompt: `GH₵ $${n(tot)}$ is shared equally among ${k} people. How much each?`, explain: `$${n(tot)} \\div ${k} = ${each}$.` }; }
+  if (t === "rate") { const per = rnd(12, 45), h = rnd(4, 15); return { kind: "numeric", concept: "division", difficulty: lv, answer: per, prompt: `A machine makes ${n(per * h)} bottles in ${h} hours. How many per hour?`, explain: `$${n(per * h)} \\div ${h} = ${per}$.` }; }
+  const sz = rnd(4, 12), g = rnd(8, 40); return { kind: "numeric", concept: "division", difficulty: lv, answer: g, prompt: `${sz * g} students are split into teams of ${sz}. How many teams?`, explain: `$${sz * g} \\div ${sz} = ${g}$.` };
+}});
+
+def({ id: "nested-brackets", name: "Brackets and nested brackets", concept: "order-of-operations", gen: (lv) => {
+  const a = rnd(2, 6), b = rnd(10, 20), c = rnd(5, 9), d = rnd(1, c - 1), form = lv === 1 ? 0 : pick([0, 1, 2]);
+  if (form === 0) return { kind: "numeric", concept: "order-of-operations", difficulty: lv, answer: a * (b - (c - d)), prompt: `$$${a} \\times [${b} - (${c} - ${d})]$$`,
+    mistakes: [{ value: a * (b - c - d), why: `$-(${c} - ${d})$ takes away ${c - d}, not ${c + d}. Work out the inner bracket first.` }],
+    explain: `Innermost first: $${c} - ${d} = ${c - d}$. Then $${b} - ${c - d} = ${b - (c - d)}$. Then $${a} \\times ${b - (c - d)} = ${a * (b - (c - d))}$.` };
+  if (form === 1) { const e = rnd(2, 5); return { kind: "numeric", concept: "order-of-operations", difficulty: lv, answer: a * (e + c * d), prompt: `$$${a} \\times (${e} + ${c} \\times ${d})$$`,
+    mistakes: [{ value: a * (e + c) * d, why: "Inside the bracket, multiplication still comes before addition." }], explain: `Inside: $${c} \\times ${d} = ${c * d}$, $${e} + ${c * d} = ${e + c * d}$. Then $\\times ${a} = ${a * (e + c * d)}$.` }; }
+  const x = rnd(2, 5), y = rnd(2, 4); return { kind: "numeric", concept: "order-of-operations", difficulty: lv, answer: (x + y) ** 2 - b, prompt: `$$(${x} + ${y})^2 - ${b}$$`,
+    mistakes: [{ value: x * x + y * y - b, why: `Add inside the bracket first, then square: $${x + y}^2$.` }], explain: `$(${x + y})^2 = ${(x + y) ** 2}$, then $- ${b} = ${(x + y) ** 2 - b}$.` };
+}});
+
+def({ id: "shortcuts", name: "Mental maths shortcuts", concept: "multiplication", gen: (lv) => {
+  const t = pick(["25", "5", "99", "double"]);
+  if (t === "25") { const k = rnd(2, 12) * 4; return { kind: "numeric", concept: "multiplication", difficulty: lv, answer: 25 * k, prompt: `Work out $25 \\times ${k}$ in your head.`, explain: `$25 \\times 4 = 100$, so $25 \\times ${k} = 100 \\times ${k / 4} = ${25 * k}$.` }; }
+  if (t === "5") { const k = rnd(12, 98) * 2; return { kind: "numeric", concept: "multiplication", difficulty: lv, answer: 5 * k, prompt: `Work out $${k} \\times 5$ in your head.`, explain: `$\\times 5$ is $\\times 10$ then halve: $${k * 10} \\div 2 = ${5 * k}$.` }; }
+  if (t === "99") { const k = rnd(3, 25); return { kind: "numeric", concept: "multiplication", difficulty: lv, answer: 99 * k, prompt: `Work out $${k} \\times 99$ in your head.`, explain: `$${k} \\times 100 = ${100 * k}$, minus one ${k}: $${99 * k}$.` }; }
+  const k = rnd(13, 49); return { kind: "numeric", concept: "multiplication", difficulty: lv, answer: 4 * k, prompt: `Work out $${k} \\times 4$ by doubling twice.`, explain: `Double: ${2 * k}. Double again: ${4 * k}.` };
+}});
+
+def({ id: "divisibility", name: "Divisibility rules", concept: "factors", gen: (lv) => {
+  const d = pick(lv === 1 ? [2, 3, 5, 10] : [3, 4, 6, 9]); const yes = Math.random() < 0.5;
+  let x = rnd(100, lv === 1 ? 999 : 99999); while ((x % d === 0) !== yes) x++;
+  const ds = String(x).split("").map(Number).reduce((a, b) => a + b, 0);
+  const rule: Record<number, string> = { 2: "the last digit is even", 3: `the digit sum (${ds}) divides by 3`, 4: `the last two digits (${x % 100}) divide by 4`, 5: "it ends in 0 or 5", 6: "it divides by both 2 and 3", 9: `the digit sum (${ds}) divides by 9`, 10: "it ends in 0" };
+  return { kind: "mcq", concept: "factors", difficulty: lv, prompt: `Is $${n(x)}$ divisible by ${d}?`,
+    options: [{ text: "Yes", correct: yes, why: yes ? undefined : `The test: ${rule[d]}. Check it here.` }, { text: "No", correct: !yes, why: !yes ? undefined : `The test: ${rule[d]}. It passes.` }],
+    explain: `A number is divisible by ${d} if ${rule[d]}. For $${n(x)}$: ${yes ? "yes" : "no"}.` };
+}});
+
+def({ id: "prime-factorise", name: "Prime factorisation", concept: "primes", gen: (lv) => {
+  const pool = lv === 1 ? [2, 3, 5] : [2, 3, 5, 7, 11];
+  const f: Record<number, number> = {}; let x = 1; const k = rnd(3, lv === 1 ? 4 : 6);
+  for (let i = 0; i < k; i++) { const p = pick(pool); if (x * p > 2000) break; x *= p; f[p] = (f[p] ?? 0) + 1; }
+  const ps = Object.keys(f).map(Number).sort((a, b) => a - b); if (ps.length < 2) return SKILLS["prime-factorise"].gen(lv);
+  const show = (g: Record<number, number>) => Object.keys(g).map(Number).sort((a, b) => a - b).map((p) => (g[p] > 1 ? `${p}^{${g[p]}}` : `${p}`)).join(" \\times ");
+  const right = show(f);
+  const p0 = ps[0], wrong1 = f[p0] >= 2 ? (() => { const g = { ...f }; g[p0] -= 2; if (!g[p0]) delete g[p0]; g[p0 * p0] = 1; return show(g); })() : null; // uses a square, not prime
+  const wrong2 = (() => { const g = { ...f }; g[ps[ps.length - 1]] += 1; return show(g); })();
+  const opts = [{ text: `$${right}$`, correct: true }, { text: `$${wrong2}$`, why: `Multiply it out: that makes ${x * ps[ps.length - 1]}, not ${x}.` }, ...(wrone(wrong1) ? [{ text: `$${wrong1}$`, why: `${p0 * p0} isn't prime. Break it down further.` }] : [])];
+  return { kind: "mcq", concept: "primes", difficulty: lv, prompt: `Write $${n(x)}$ as a product of prime factors.`, options: shuffle(opts.filter((o, i, a) => a.findIndex((q) => q.text === o.text) === i)),
+    explain: `Divide by primes repeatedly (a factor tree): $${n(x)} = ${ps.map((p) => Array(f[p]).fill(p).join(" \\times ")).join(" \\times ")} = ${right}$.` };
+}});
+function wrone(s: string | null): s is string { return !!s; }
+
+def({ id: "hcf-lcm-word", name: "HCF and LCM problems", concept: "hcf-lcm", gen: (lv) => {
+  if (Math.random() < 0.5) { let a = rnd(4, 20), b = rnd(4, 20); while (a === b || a % b === 0 || b % a === 0) b = rnd(4, 20); const l = (a * b) / gcd(a, b);
+    return { kind: "numeric", concept: "hcf-lcm", difficulty: lv, answer: l, unit: "minutes", prompt: `One trotro leaves the station every ${a} minutes, another every ${b} minutes. They both leave at 8:00. How many minutes until they next leave together?`,
+      mistakes: [{ value: a * b, why: "That works, but it isn't the **first** time. Find the lowest common multiple." }, { value: gcd(a, b), why: "That's the HCF. You want the first shared multiple." }],
+      explain: `List multiples until one matches: the LCM of ${a} and ${b} is ${l}.` }; }
+  const g = rnd(3, 15), a = g * rnd(2, 9); let b = g * rnd(2, 9); while (b === a) b = g * rnd(2, 9); const h = gcd(a, b);
+  return { kind: "numeric", concept: "hcf-lcm", difficulty: lv, answer: h, unit: "cm", prompt: `Two ribbons, ${a} cm and ${b} cm long, are cut into pieces all the same length with nothing left over. What is the longest each piece can be?`,
+    mistakes: [{ value: (a * b) / h, why: "That's the LCM. The piece has to fit **into** both lengths: find the highest common factor." }],
+    explain: `The longest length that divides both is the HCF of ${a} and ${b}: ${h} cm.` };
+}});
+
 export function generate(skill: string, count: number, level: 1 | 2 | 3 = 1): Question[] {
   const s = SKILLS[skill]; if (!s) return [];
   const out: Question[] = []; const seen = new Set<string>();

@@ -17,13 +17,14 @@ import { pythagoras } from "./15-pythagoras";
 import { trigonometry } from "./16-trigonometry";
 import { functions } from "./17-functions";
 import { exponentials } from "./18-exponentials";
+import { p1 } from "./p1-foundations";
 import { SKILLS } from "@/lib/course/skills";
 import curriculum from "@/content/curriculum.json";
 import written from "./written.json";
 import { PLACEMENT, PHASE_STYLE } from "./placement";
 
 /** Where lessons were first written, grouped loosely by topic. The path itself follows the curriculum. */
-const SOURCES: Module[] = [numbers, arithmetic, fractions, reasoning, algebra, negatives, powers, ratio, expressions, graphs, shape, simultaneous, quadratics, angles, pythagoras, trigonometry, functions, exponentials];
+const SOURCES: Module[] = [numbers, arithmetic, fractions, reasoning, algebra, negatives, powers, ratio, expressions, graphs, shape, simultaneous, quadratics, angles, pythagoras, trigonometry, functions, exponentials, p1];
 const BY_ID = new Map(SOURCES.flatMap((m) => m.lessons).map((l) => [l.id, l] as const));
 const WRITTEN = new Set<string>(written as string[]);
 

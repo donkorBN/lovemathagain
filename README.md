@@ -18,11 +18,11 @@ A free, interactive way to learn mathematics from counting to calculus, one shor
 
 ### The path: the whole curriculum, 399 lessons
 
-`/learn` follows the full curriculum in `content/curriculum.json`: 10 phases, 57 units, 399 lessons, from counting to university maths for physics. Every lesson is on the path in order. **76 are interactive so far**; the rest show as locked, with a link to the written notes where those exist, and unlock as they're built.
+`/learn` follows the full curriculum in `content/curriculum.json`: 10 phases, 57 units, 399 lessons, from counting to university maths for physics. Every lesson is on the path in order. **104 are interactive so far**; the rest show as locked, with a link to the written notes where those exist, and unlock as they're built.
 
 | Phase | Interactive so far |
 |---|---|
-| 1. Number foundations | 15 of 42 |
+| 1. Number foundations | ✅ all 42 (plus a bonus proof lesson) |
 | 2. Fractions, decimals & integers | 22 of 56 |
 | 3. Algebra I | 21 of 57 |
 | 4. Geometry | 8 of 39 |
