@@ -4,9 +4,15 @@ import { arithmetic } from "./02-arithmetic";
 import { fractions } from "./03-fractions";
 import { reasoning } from "./04-reasoning";
 import { algebra } from "./05-algebra";
+import { negatives } from "./06-negatives";
+import { powers } from "./07-powers";
+import { ratio } from "./08-ratio";
+import { expressions } from "./09-expressions";
+import { graphs } from "./10-graphs";
+import { shape } from "./11-shape";
 import { SKILLS } from "@/lib/course/skills";
 
-export const MODULES: Module[] = [numbers, arithmetic, fractions, reasoning, algebra];
+export const MODULES: Module[] = [numbers, arithmetic, fractions, reasoning, algebra, negatives, powers, ratio, expressions, graphs, shape];
 
 export interface LessonRef { lesson: Lesson; module: Module; index: number; global: number }
 export const LESSONS: LessonRef[] = MODULES.flatMap((m) => m.lessons.map((lesson, index) => ({ lesson, module: m, index, global: 0 })))
@@ -24,6 +30,12 @@ export const CONCEPT_NAMES: Record<string, string> = {
   "fraction-of-amount": "Fractions of amounts", decimals: "Decimals", percentages: "Percentages",
   factors: "Factors and multiples", primes: "Prime numbers", "hcf-lcm": "HCF and LCM", reasoning: "Proof and reasoning",
   expressions: "Variables and expressions", equations: "Solving equations",
+  integers: "Negative numbers", "integer-add": "Adding and subtracting negatives", "integer-multiply": "Multiplying and dividing negatives",
+  powers: "Powers", roots: "Square and cube roots", "index-laws": "Laws of exponents", "standard-form": "Standard form",
+  ratio: "Ratio", proportion: "Proportion and rates", "percent-change": "Percentage change", speed: "Speed, distance and time",
+  "like-terms": "Like terms", brackets: "Expanding brackets", inequalities: "Inequalities",
+  coordinates: "Coordinates", gradient: "Gradient", "straight-lines": "Straight-line graphs",
+  units: "Units and conversions", area: "Area", circles: "Circles", volume: "Volume",
 };
 export const conceptName = (id: string) => CONCEPT_NAMES[id] ?? id.replace(/-/g, " ");
 

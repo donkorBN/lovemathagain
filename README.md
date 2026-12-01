@@ -7,7 +7,7 @@ A free, interactive way to learn mathematics from counting to calculus, one shor
 ## What's in it
 
 - **Lesson player.** One card at a time: Discover → Understand → Visualise → Worked example → Practise → Apply → Continue. Instant feedback that explains the specific mistake ("looks like a carry got dropped"), hints, and missed questions come back at the end of the lesson.
-- **Interactive widgets.** Draggable number line, place-value blocks, multiplication arrays, fraction bars, an equation balance scale and a prime sieve, all reusable from lesson data.
+- **Interactive widgets.** Draggable number line, place-value blocks, multiplication arrays, fraction bars, an equation balance scale, a prime sieve and a coordinate grid with gradient/intercept sliders, all reusable from lesson data.
 - **Endless verified practice.** Practice questions are generated from random numbers and their answers are computed, so there's always fresh practice and no wrong answer keys.
 - **Mastery and spaced review.** Every skill has a mastery score. Finished skills come back for review on a widening schedule (1, 3, 7, 14, 30… days).
 - **A gentle daily habit.** Daily XP goal, streaks with streak freezes (a missed day uses one up instead of breaking the streak), no leaderboards and no punishment for breaks.
@@ -16,7 +16,7 @@ A free, interactive way to learn mathematics from counting to calculus, one shor
 - **Glossary.** Plain-English definitions linked to the lessons that teach them.
 - **Lesson notes and a 730-day plan.** The long-form written notes and a day-by-day study plan, at `/notes` and `/plan`.
 
-### The first release: 5 modules, 23 lessons
+### The path: 11 modules, 48 lessons
 
 | Module | Lessons |
 |---|---|
@@ -25,6 +25,12 @@ A free, interactive way to learn mathematics from counting to calculus, one shor
 | Fractions, Decimals & Percentages | what a fraction is, equivalent fractions, comparing and fractions of amounts, decimals, percentages |
 | Mathematical Reasoning | factors and multiples, primes, HCF and LCM, your first proof |
 | Introduction to Algebra | variables, equations as balances, two-step equations |
+| Negative Numbers | below zero, adding and subtracting, subtracting a negative, multiplying and dividing |
+| Powers & Roots | powers, squares and roots, laws of exponents, standard form |
+| Ratio & Proportion | ratios, sharing in a ratio, proportion and best buys, percentage change, speed |
+| Expressions & Equations | like terms, expanding brackets, unknowns on both sides, inequalities |
+| Coordinates & Graphs | coordinates, lines from equations, gradient, $y = mx + c$ (with an interactive grid) |
+| Measurement & Shape | units, area, circles and π, volume |
 
 ### Written notes (`/notes`)
 
@@ -106,7 +112,7 @@ Pushes to `main` build and deploy to GitHub Pages via `.github/workflows/deploy.
 
 ## What's next
 
-An AI tutor grounded in the current lesson, a content studio for writing lessons without code, and the next modules: linear equations, functions and graphs, geometry.
+An AI tutor grounded in the current lesson, a content studio for writing lessons without code, and the next modules: simultaneous equations, factorising and quadratics, angles and triangles, Pythagoras.
 
 ## Contributing
 

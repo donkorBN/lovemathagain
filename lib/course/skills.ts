@@ -301,6 +301,310 @@ def({ id: "parity", name: "Always true?", concept: "reasoning", gen: (lv) => {
       : res === "even" ? "If either number is even, the product has a factor of 2, so it's even." : "With no factor of 2 anywhere, the product can't be even." };
 }});
 
+/* ---------------- Negative numbers ---------------- */
+
+/** Integer for maths mode, with a proper minus sign. */
+const z = (x: number) => (x < 0 ? `-${n(-x)}` : n(x));
+/** Integer in brackets if negative: 3 × (-4). */
+const zb = (x: number) => (x < 0 ? `(${z(x)})` : z(x));
+const nz = (a: number, b: number) => { let v = rnd(a, b); while (v === 0) v = rnd(a, b); return v; };
+
+def({ id: "int-compare", name: "Compare negative numbers", concept: "integers", gen: (lv) => {
+  const a = rnd(-15, lv === 1 ? 6 : -1); let b = rnd(-15, -1); while (b === a) b = rnd(-15, -1);
+  const big = Math.max(a, b), small = Math.min(a, b);
+  const why = a < 0 && b < 0 ? `$${z(small)}$ has bigger digits, but it's further left. Below zero, the further from 0, the smaller the number.` : "Any positive number (or zero) is bigger than any negative number.";
+  return { kind: "mcq", concept: "integers", difficulty: lv, prompt: "Which number is **bigger**?",
+    options: shuffle([{ text: `$${z(big)}$`, correct: true }, { text: `$${z(small)}$`, why }]),
+    explain: `$${z(big)}$ is further right on the number line, so it's bigger.${a < 0 && b < 0 ? ` Think temperature: $${z(big)}$°C is warmer than $${z(small)}$°C.` : ""}` };
+}});
+
+def({ id: "int-add", name: "Add and subtract negatives", concept: "integer-add", gen: (lv) => {
+  const R = lv === 1 ? 10 : lv === 2 ? 20 : 50;
+  const form = pick(["neg+pos", "pos-big", "neg-pos", "pos+neg"]);
+  let a: number, b: number, prompt: string, ans: number, explain: string;
+  if (form === "neg+pos") { a = -rnd(1, R); b = rnd(1, R); ans = a + b; prompt = `$${z(a)} + ${b}$`; explain = `Start at $${z(a)}$ and move ${b} to the right: $${z(ans)}$.`; }
+  else if (form === "pos-big") { a = rnd(1, R); b = a + rnd(1, R); ans = a - b; prompt = `$${a} - ${b}$`; explain = `Start at ${a} and move ${b} to the left. You pass 0 after ${a} steps, then go ${b - a} more: $${z(ans)}$.`; }
+  else if (form === "neg-pos") { a = -rnd(1, R); b = rnd(1, R); ans = a - b; prompt = `$${z(a)} - ${b}$`; explain = `Start at $${z(a)}$ and move ${b} further left: $${z(ans)}$.`; }
+  else { a = rnd(1, R); b = -rnd(1, R); ans = a + b; prompt = `$${a} + ${zb(b)}$`; explain = `Adding a negative is the same as subtracting: $${a} - ${-b} = ${z(ans)}$.`; }
+  const mistakes = [{ value: -ans, why: "Right size, wrong sign. Picture the number line: which side of zero do you end up on?" }];
+  if (form === "neg-pos") mistakes.push({ value: a + b, why: `You're already below zero and taking ${b} more away, so you move further left.` });
+  return { kind: "numeric", concept: "integer-add", difficulty: lv, answer: ans, prompt: `Work out ${prompt}`, mistakes, explain };
+}});
+
+def({ id: "int-sub", name: "Subtract a negative", concept: "integer-add", gen: (lv) => {
+  const R = lv === 1 ? 10 : 25; const a = rnd(-R, R), b = rnd(1, R); const ans = a + b;
+  return { kind: "numeric", concept: "integer-add", difficulty: lv, answer: ans, prompt: `Work out $${z(a)} - (${z(-b)})$`,
+    mistakes: [{ value: a - b, why: `Two minus signs side by side make a plus: $- (${z(-b)})$ is $+ ${b}$.` }],
+    explain: `Subtracting a negative is adding: $${z(a)} - (${z(-b)}) = ${z(a)} + ${b} = ${z(ans)}$.` };
+}});
+
+def({ id: "int-mult", name: "Multiply and divide negatives", concept: "integer-multiply", gen: (lv) => {
+  const a = nz(-12, 12), b = nz(-12, 12); const fixNeg = a > 0 && b > 0 ? -1 : 1; const B = b * fixNeg;
+  const div = lv > 1 && Math.random() < 0.5;
+  const ans = a * B, same = (a < 0) === (B < 0);
+  const rule = same ? "Same signs give a positive." : "Different signs give a negative.";
+  if (div) return { kind: "numeric", concept: "integer-multiply", difficulty: lv, answer: a, prompt: `Work out $${z(ans)} \\div ${zb(B)}$`,
+    mistakes: [{ value: -a, why: `Check the sign. ${(ans < 0) === (B < 0) ? "Same signs give a positive." : "Different signs give a negative."}` }],
+    explain: `$${Math.abs(ans)} \\div ${Math.abs(B)} = ${Math.abs(a)}$. ${(ans < 0) === (B < 0) ? "Same signs, so positive" : "Different signs, so negative"}: $${z(a)}$.` };
+  return { kind: "numeric", concept: "integer-multiply", difficulty: lv, answer: ans, prompt: `Work out $${zb(a)} \\times ${zb(B)}$`,
+    mistakes: [{ value: -ans, why: `Check the sign. ${rule}` }],
+    explain: `$${Math.abs(a)} \\times ${Math.abs(B)} = ${Math.abs(ans)}$. ${rule} So $${z(ans)}$.` };
+}});
+
+/* ---------------- Powers & roots ---------------- */
+
+def({ id: "power", name: "Powers", concept: "powers", gen: (lv) => {
+  const [b, e] = lv === 1 ? [rnd(2, 10), 2] : lv === 2 ? pick([[2, rnd(3, 6)], [3, rnd(3, 4)], [rnd(4, 5), 3], [10, rnd(3, 6)]]) : pick([[-2, rnd(2, 5)], [-3, rnd(2, 3)], [-1, rnd(5, 12)], [2, rnd(5, 8)]]);
+  const ans = b ** e; const base = b < 0 ? `(${z(b)})` : `${b}`;
+  return { kind: "numeric", concept: "powers", difficulty: lv, answer: ans, prompt: `Work out $${base}^{${e}}$`,
+    mistakes: [{ value: b * e, why: `$${base}^{${e}}$ means ${e} copies of ${base} multiplied together, not $${base} \\times ${e}$.` }, ...(b < 0 ? [{ value: -ans, why: "Count the negatives: an even number of them multiply to a positive, an odd number to a negative." }] : [])],
+    explain: `$${base}^{${e}} = ${Array(e).fill(b < 0 ? `(${z(b)})` : b).join(" \\times ")} = ${z(ans)}$.` };
+}});
+
+def({ id: "root", name: "Square and cube roots", concept: "roots", gen: (lv) => {
+  if (lv === 3 && Math.random() < 0.6) {
+    const r = nz(-6, 6), c = r ** 3;
+    return { kind: "numeric", concept: "roots", difficulty: lv, answer: r, prompt: `Work out $\\sqrt[3]{${z(c)}}$`,
+      mistakes: [{ value: -r, why: "Cube roots keep the sign: a negative cubed is negative." }],
+      explain: `$${zb(r)}^3 = ${z(c)}$, so $\\sqrt[3]{${z(c)}} = ${z(r)}$.` };
+  }
+  const r = rnd(2, lv === 1 ? 10 : 15), s = r * r;
+  return { kind: "numeric", concept: "roots", difficulty: lv, answer: r, prompt: `Work out $\\sqrt{${s}}$`,
+    mistakes: [{ value: s / 2, why: `Square rooting isn't halving. Ask: what number times itself makes ${s}?` }],
+    explain: `$${r} \\times ${r} = ${s}$, so $\\sqrt{${s}} = ${r}$.` };
+}});
+
+def({ id: "index-law", name: "Laws of exponents", concept: "index-laws", gen: (lv) => {
+  const b = pick(["2", "3", "5", "7", "10", "x", "a"]), m = rnd(2, 9), k = rnd(2, lv === 1 ? 6 : 9);
+  const form = lv === 1 ? pick(["mul", "div"]) : pick(["mul", "div", "pow", lv === 3 ? "neg" : "div"]);
+  if (form === "mul") return { kind: "numeric", concept: "index-laws", difficulty: lv, answer: m + k, prompt: `$${b}^{${m}} \\times ${b}^{${k}} = ${b}^{\\square}$. What goes in the box?`,
+    mistakes: [{ value: m * k, why: "When you multiply powers of the same base, **add** the indices." }],
+    explain: `${m} copies of ${b} times ${k} more copies makes ${m + k}: $${b}^{${m}+${k}} = ${b}^{${m + k}}$.` };
+  if (form === "div") { const big = m + k; return { kind: "numeric", concept: "index-laws", difficulty: lv, answer: m, prompt: `$${b}^{${big}} \\div ${b}^{${k}} = ${b}^{\\square}$. What goes in the box?`,
+    mistakes: [{ value: big / k, why: "When you divide powers of the same base, **subtract** the indices." }],
+    explain: `$${big} - ${k} = ${m}$, so the answer is $${b}^{${m}}$.` }; }
+  if (form === "pow") return { kind: "numeric", concept: "index-laws", difficulty: lv, answer: m * k, prompt: `$(${b}^{${m}})^{${k}} = ${b}^{\\square}$. What goes in the box?`,
+    mistakes: [{ value: m + k, why: "A power of a power **multiplies** the indices." }],
+    explain: `${k} lots of $${b}^{${m}}$ multiplied together: $${m} \\times ${k} = ${m * k}$, so $${b}^{${m * k}}$.` };
+  return { kind: "numeric", concept: "index-laws", difficulty: lv, answer: m - (m + k), prompt: `$${b}^{${m}} \\div ${b}^{${m + k}} = ${b}^{\\square}$. What goes in the box?`,
+    mistakes: [{ value: k, why: "Subtract in order: the first index minus the second. The answer can be negative." }],
+    explain: `$${m} - ${m + k} = -${k}$, so $${b}^{-${k}} = \\frac{1}{${b}^{${k}}}$.` };
+}});
+
+/** Ordinary decimal string for d.ddd × 10^k without floating-point error. */
+function ordinary(digits: string, k: number) {
+  if (k >= digits.length - 1) return n(+(digits + "0".repeat(k - digits.length + 1)));
+  if (k >= 0) return digits.slice(0, k + 1) + "." + digits.slice(k + 1);
+  return "0." + "0".repeat(-k - 1) + digits;
+}
+def({ id: "standard-form", name: "Standard form", concept: "standard-form", gen: (lv) => {
+  let digits = String(rnd(1, 9)) + (Math.random() < 0.7 ? String(rnd(1, 9)) : "");
+  const k = lv === 1 ? rnd(3, 7) : Math.random() < 0.5 ? rnd(3, 9) : -rnd(2, 6);
+  if (lv === 3) digits += String(rnd(1, 9));
+  const A = digits.length > 1 ? digits[0] + "." + digits.slice(1) : digits;
+  const sf = (a: string, e: number) => `$${a} \\times 10^{${e}}$`;
+  const plain = ordinary(digits, k);
+  const opts = [{ text: sf(A, k), correct: true },
+    { text: sf(A, k > 0 ? k + 1 : k - 1), why: "Count the jumps again: how many places does the point move to get from your front number to the original?" },
+    { text: sf(A, -k), why: k > 0 ? "Big numbers have a positive power of 10." : "Numbers less than 1 have a negative power of 10." }];
+  if (digits.length > 1) opts.push({ text: sf(digits, k - digits.length + 1), why: `Not standard form: the front number must be at least 1 and less than 10.` });
+  return { kind: "mcq", concept: "standard-form", difficulty: lv, prompt: `Write $${plain}$ in standard form.`, options: shuffle(opts),
+    explain: `Put the point after the first non-zero digit: $${A}$. ${k > 0 ? `It moves ${k} places to get back to $${plain}$, so $\\times 10^{${k}}$.` : `The number is less than 1, and the point moves ${-k} places, so $\\times 10^{${k}}$.`}` };
+}});
+
+/* ---------------- Ratio & proportion ---------------- */
+
+def({ id: "ratio-simplify", name: "Simplify a ratio", concept: "ratio", gen: (lv) => {
+  let p = rnd(1, 9), q = rnd(1, 9); while (p === q || gcd(p, q) !== 1) { p = rnd(1, 9); q = rnd(1, 9); }
+  const g = pick(lv === 1 ? [2, 3, 4, 5] : [4, 6, 8, 9, 12]); const a = p * g, b = q * g;
+  const f = [2, 3, 4, 6].find((d) => g % d === 0 && d < g);
+  const opts = [{ text: `$${p} : ${q}$`, correct: true }, { text: `$${q} : ${p}$`, why: "Order matters: keep the quantities in the order the question gives them." }];
+  if (f) opts.push({ text: `$${a / f} : ${b / f}$`, why: `Equivalent, but not fully simplified. Both still divide by ${g / f}.` });
+  else opts.push({ text: `$${p + 1} : ${q + 1}$`, why: "Divide both parts by the same number; don't add or subtract." });
+  return { kind: "mcq", concept: "ratio", difficulty: lv, prompt: `Simplify $${a} : ${b}$ fully.`, options: shuffle(opts),
+    explain: `The highest common factor of ${a} and ${b} is ${g}. Divide both by ${g}: $${p} : ${q}$.` };
+}});
+
+def({ id: "ratio-share", name: "Share in a ratio", concept: "ratio", gen: (lv) => {
+  let p = rnd(1, 7), q = rnd(1, 7); while (p === q) q = rnd(1, 7);
+  const unit = pick(lv === 1 ? [5, 10, 20, 50] : [12, 15, 25, 40, 60, 75, 120]), total = (p + q) * unit;
+  const who = pick(["Ama", "Kofi"]); const share = who === "Ama" ? p * unit : q * unit;
+  return { kind: "numeric", concept: "ratio", difficulty: lv, answer: share, unit: "GH₵",
+    prompt: `Ama and Kofi share GH₵ $${n(total)}$ in the ratio $${p} : ${q}$. How much does **${who}** get?`,
+    mistakes: [{ value: unit, why: `That's one share. ${who} gets ${who === "Ama" ? p : q} shares.` }, { value: total / 2, why: "Sharing in a ratio isn't splitting in half." }, { value: who === "Ama" ? q * unit : p * unit, why: "That's the other person's share." }],
+    explain: `$${p} + ${q} = ${p + q}$ shares. One share is $${n(total)} \\div ${p + q} = ${unit}$. ${who} gets $${who === "Ama" ? p : q} \\times ${unit} = ${n(share)}$.` };
+}});
+
+def({ id: "proportion", name: "Direct proportion", concept: "proportion", gen: (lv) => {
+  const item = pick([["pens", "GH₵"], ["kg of rice", "GH₵"], ["litres of fuel", "GH₵"], ["exercise books", "GH₵"]]);
+  const price = lv === 1 ? rnd(2, 12) : rnd(4, 30) + pick([0, 0.5]), k = rnd(2, 8); let j = rnd(2, 12); while (j === k) j = rnd(2, 12);
+  const cost = +(price * k).toFixed(2), ans = +(price * j).toFixed(2);
+  return { kind: "numeric", concept: "proportion", difficulty: lv, answer: ans, unit: item[1],
+    prompt: `${k} ${item[0]} cost GH₵ $${cost}$. How much do ${j} cost?`,
+    mistakes: [{ value: +(cost + (j - k)).toFixed(2), why: "In proportion, amounts are multiplied, not added. Find the cost of one first." }],
+    explain: `One costs $${cost} \\div ${k} = ${price}$. So ${j} cost $${price} \\times ${j} = ${ans}$.` };
+}});
+
+def({ id: "percent-change", name: "Percentage change", concept: "percent-change", gen: (lv) => {
+  const o = pick([40, 50, 80, 120, 200, 250, 400, 500, 800]), p = pick(lv === 1 ? [10, 20, 25, 50] : [5, 15, 30, 40, 60, 75]);
+  const up = Math.random() < 0.5, nv = o * (100 + (up ? p : -p)) / 100, ch = o * p / 100;
+  return { kind: "numeric", concept: "percent-change", difficulty: lv, answer: p, unit: "%",
+    prompt: `A price goes from GH₵ $${o}$ to GH₵ $${nv}$. What is the percentage ${up ? "increase" : "decrease"}?`,
+    mistakes: [{ value: +(ch / nv * 100).toFixed(2), why: "Divide the change by the **original** price, not the new one." }, { value: ch, why: `That's the change in cedis. Now write it as a percentage of ${o}.` }],
+    explain: `Change $= ${ch}$. $\\frac{${ch}}{${o}} \\times 100 = ${p}\\%$.` };
+}});
+
+def({ id: "speed", name: "Speed, distance, time", concept: "speed", gen: (lv) => {
+  const s = pick([20, 30, 40, 50, 60, 80, 90, 100, 120]), t = pick(lv === 1 ? [1, 2, 3, 4] : [0.5, 1.5, 2, 2.5, 3, 0.25, 0.75]), d = s * t;
+  const tt = t === 0.25 ? "15 minutes" : t === 0.5 ? "30 minutes" : t === 0.75 ? "45 minutes" : t === 1.5 ? "1 hour 30 minutes" : t === 2.5 ? "2 hours 30 minutes" : `${t} hour${t === 1 ? "" : "s"}`;
+  const ask = pick(["s", "d", "t"]);
+  if (ask === "d") return { kind: "numeric", concept: "speed", difficulty: lv, answer: d, unit: "km", prompt: `A bus travels at ${s} km/h for ${tt}. How far does it go?`,
+    mistakes: [{ value: s / t, why: "Distance is speed **times** time." }], explain: `$d = s \\times t = ${s} \\times ${t} = ${d}$ km.` };
+  if (ask === "s") return { kind: "numeric", concept: "speed", difficulty: lv, answer: s, unit: "km/h", prompt: `A car travels ${d} km in ${tt}. What is its average speed?`,
+    mistakes: [{ value: d * t, why: "Speed is distance **divided by** time." }], explain: `$s = \\frac{d}{t} = \\frac{${d}}{${t}} = ${s}$ km/h.` };
+  return { kind: "numeric", concept: "speed", difficulty: lv, answer: t, unit: "hours", prompt: `How many hours does it take to drive ${d} km at ${s} km/h?`,
+    mistakes: [{ value: d * s, why: "Time is distance **divided by** speed." }], explain: `$t = \\frac{d}{s} = \\frac{${d}}{${s}} = ${t}$ hours${t < 1 ? ` (${t * 60} minutes)` : ""}.` };
+}});
+
+/* ---------------- Expressions & equations ---------------- */
+
+/** Builds "3x - y + 4" from [[3,"x"],[-1,"y"],[4,""]]. Zero terms are dropped. */
+function expr(terms: [number, string][]) {
+  const t = terms.filter(([c]) => c !== 0); if (!t.length) return "0";
+  return t.map(([c, v], i) => {
+    const mag = Math.abs(c) === 1 && v ? v : `${Math.abs(c)}${v}`;
+    return i === 0 ? (c < 0 ? "-" : "") + mag : (c < 0 ? " - " : " + ") + mag;
+  }).join("");
+}
+
+def({ id: "like-terms", name: "Collect like terms", concept: "like-terms", gen: (lv) => {
+  const a = rnd(2, 9), c = rnd(1, 9) * (lv === 1 ? 1 : pick([1, -1])), b = rnd(1, 9) * (lv === 3 ? pick([1, -1]) : 1), d = rnd(1, 9);
+  const qx = expr([[a, "x"], [b, "y"], [c, "x"], [d, "y"]]);
+  const right = expr([[a + c, "x"], [b + d, "y"]]);
+  const opts = [{ text: `$${right}$`, correct: true }, { text: `$${a + b + c + d}xy$`, why: "$x$ terms and $y$ terms are unlike: they can't be combined into one term." },
+    { text: `$${expr([[a + c, "x"], [b + d, "y"]]).replace("x", "x^2").replace("y", "y^2")}$`, why: "Adding like terms adds the numbers in front. The letter doesn't change, so no squares appear." }];
+  if (c < 0 || b < 0) opts.push({ text: `$${expr([[a + Math.abs(c), "x"], [Math.abs(b) + d, "y"]])}$`, why: "Each sign belongs to the term after it. Subtract those terms instead of adding." });
+  return { kind: "mcq", concept: "like-terms", difficulty: lv, prompt: `Simplify $${qx}$`, options: shuffle(opts.filter((o, i, arr) => arr.findIndex((p) => p.text === o.text) === i)),
+    explain: `Group the $x$ terms and the $y$ terms: $${expr([[a, "x"], [c, "x"]])} = ${expr([[a + c, "x"]])}$ and $${expr([[b, "y"], [d, "y"]])} = ${expr([[b + d, "y"]])}$.` };
+}});
+
+def({ id: "expand", name: "Expand brackets", concept: "brackets", gen: (lv) => {
+  const a = rnd(2, 9) * (lv === 3 ? -1 : 1), p = lv === 1 ? 1 : rnd(2, 5), q = rnd(1, 9) * (lv === 1 ? 1 : pick([1, -1]));
+  const inside = expr([[p, "x"], [q, ""]]);
+  const right = expr([[a * p, "x"], [a * q, ""]]);
+  const lead = a < 0 ? `-${-a}` : `${a}`;
+  const opts = [{ text: `$${right}$`, correct: true }, { text: `$${expr([[a * p, "x"], [q, ""]])}$`, why: `Multiply **every** term inside the bracket by ${lead}, including the ${Math.abs(q)}.` },
+    { text: `$${expr([[a * p, "x"], [-a * q, ""]])}$`, why: "Check the sign of the second term: multiply the signs as well as the numbers." },
+    { text: `$${expr([[a + p, "x"], [a + q, ""]])}$`, why: "Expanding means multiplying each term by the number outside, not adding it." }];
+  return { kind: "mcq", concept: "brackets", difficulty: lv, prompt: `Expand $${lead}(${inside})$`, options: shuffle(opts.filter((o, i, arr) => arr.findIndex((r) => r.text === o.text) === i)),
+    explain: `$${lead} \\times ${p === 1 ? "x" : `${p}x`} = ${expr([[a * p, "x"]])}$ and $${lead} \\times ${zb(q)} = ${z(a * q)}$. So $${right}$.` };
+}});
+
+def({ id: "solve-both-sides", name: "Unknowns on both sides", concept: "equations", gen: (lv) => {
+  const x = lv === 3 ? nz(-9, 12) : rnd(1, 12), c = rnd(1, 6), a = c + rnd(1, 6), b = rnd(-15, 15), d = a * x + b - c * x;
+  const L = expr([[a, "x"], [b, ""]]), Rr = expr([[c, "x"], [d, ""]]);
+  const wrong = (d - b) / (a + c);
+  return { kind: "numeric", concept: "equations", difficulty: lv, answer: x, prompt: `Solve: $${L} = ${Rr}$`,
+    hint: `Get the $x$ terms on one side first: take $${c === 1 ? "" : c}x$ from both sides.`,
+    mistakes: Number.isInteger(wrong) ? [{ value: wrong, why: `To remove $${c === 1 ? "" : c}x$ from the right, **subtract** it from both sides, don't add.` }] : [],
+    explain: `Subtract $${c === 1 ? "" : c}x$: $${expr([[a - c, "x"], [b, ""]])} = ${z(d)}$. ${b ? `${b > 0 ? "Subtract" : "Add"} ${Math.abs(b)}: $${expr([[a - c, "x"]])} = ${z(d - b)}$. ` : ""}${a - c > 1 ? `Divide by ${a - c}: ` : ""}$x = ${z(x)}$.` };
+}});
+
+def({ id: "inequality", name: "Solve inequalities", concept: "inequalities", gen: (lv) => {
+  const k = rnd(-5, 12), a = rnd(2, 6) * (lv === 3 && Math.random() < 0.6 ? -1 : 1), b = rnd(1, 12), c = a * k + b;
+  const sym = pick(["<", ">", "\\le", "\\ge"]), flip: Record<string, string> = { "<": ">", ">": "<", "\\le": "\\ge", "\\ge": "\\le" };
+  const res = a < 0 ? flip[sym] : sym;
+  const opts = [{ text: `$x ${res} ${z(k)}$`, correct: true }, { text: `$x ${flip[res]} ${z(k)}$`, why: a < 0 ? "Dividing by a negative number **flips** the inequality sign." : "The sign only flips when you multiply or divide by a negative. Here it stays." },
+    ...(Number.isInteger((c + b) / a) ? [{ text: `$x ${res} ${z((c + b) / a)}$`, why: `To undo $+${b}$, subtract ${b} from both sides; don't add it.` }] : [])];
+  return { kind: "mcq", concept: "inequalities", difficulty: lv, prompt: `Solve $${expr([[a, "x"], [b, ""]])} ${sym} ${z(c)}$`, options: shuffle(opts.filter((o, i, arr) => arr.findIndex((r) => r.text === o.text) === i)),
+    explain: `Subtract ${b}: $${expr([[a, "x"]])} ${sym} ${z(c - b)}$. Divide by ${zb(a)}${a < 0 ? " and flip the sign, because it's negative" : ""}: $x ${res} ${z(k)}$.` };
+}});
+
+/* ---------------- Coordinates & graphs ---------------- */
+
+def({ id: "coordinates", name: "Read coordinates", concept: "coordinates", gen: (lv) => {
+  const R = 5; let x = lv === 1 ? rnd(1, R) : nz(-R, R), y = lv === 1 ? rnd(1, R) : nz(-R, R); while (Math.abs(x) === Math.abs(y)) { y = lv === 1 ? rnd(1, R) : nz(-R, R); }
+  const P = (a: number, b: number) => `$(${z(a)}, ${z(b)})$`;
+  return { kind: "mcq", concept: "coordinates", difficulty: lv, prompt: "What are the coordinates of point A?", widget: { kind: "grid", range: 6, points: [{ x, y, label: "A" }] },
+    options: shuffle([{ text: P(x, y), correct: true }, { text: P(y, x), why: "The $x$-coordinate (across) comes first, then $y$ (up or down). Along the corridor, then up the stairs." },
+      { text: P(-x, y), why: "Check the sign of $x$: left of the $y$-axis is negative." }, { text: P(x, -y), why: "Check the sign of $y$: below the $x$-axis is negative." }]),
+    explain: `A is ${Math.abs(x)} ${x > 0 ? "right" : "left"} and ${Math.abs(y)} ${y > 0 ? "up" : "down"}, so ${P(x, y)}.` };
+}});
+
+def({ id: "rule-value", name: "Use a line's equation", concept: "straight-lines", gen: (lv) => {
+  const m = nz(-5, 6), c = rnd(-8, 8), x = lv === 1 ? rnd(1, 6) : nz(-6, 8), y = m * x + c;
+  return { kind: "numeric", concept: "straight-lines", difficulty: lv, answer: y, prompt: `The line is $y = ${expr([[m, "x"], [c, ""]])}$. Find $y$ when $x = ${z(x)}$.`,
+    mistakes: [{ value: m + x + c, why: `$${m}x$ means $${m} \\times x$.` }, { value: -y, why: "Check the signs as you multiply." }],
+    explain: `$y = ${z(m)} \\times ${zb(x)}${c ? (c > 0 ? ` + ${c}` : ` - ${-c}`) : ""} = ${z(m * x)}${c ? (c > 0 ? ` + ${c}` : ` - ${-c}`) : ""} = ${z(y)}$.` };
+}});
+
+def({ id: "gradient", name: "Gradient from two points", concept: "gradient", gen: (lv) => {
+  let m = lv === 1 ? rnd(1, 3) : nz(-3, 3); const x1 = rnd(-4, 0), run = rnd(1, 2); let y1 = rnd(-3, 2);
+  if (Math.abs(y1 + m * run) > 6) { m = 1; y1 = 0; }
+  const x2 = x1 + run, y2 = y1 + m * run;
+  return { kind: "numeric", concept: "gradient", difficulty: lv, answer: m, prompt: `Find the gradient of the line through $(${z(x1)}, ${z(y1)})$ and $(${z(x2)}, ${z(y2)})$.`,
+    widget: { kind: "grid", range: 6, points: [{ x: x1, y: y1 }, { x: x2, y: y2 }], lines: [{ m, c: y1 - m * x1 }] },
+    mistakes: [{ value: -m, why: m > 0 ? "The line goes **up** from left to right, so the gradient is positive." : "The line goes **down** from left to right, so the gradient is negative." }, ...(m * run * run !== run ? [{ value: +(run / (m * run)).toFixed(2), why: "Gradient is change in $y$ **over** change in $x$: rise on top." }] : [])],
+    explain: `Gradient $= \\dfrac{\\text{change in } y}{\\text{change in } x} = \\dfrac{${z(y2)} - ${zb(y1)}}{${z(x2)} - ${zb(x1)}} = \\dfrac{${z(y2 - y1)}}{${run}} = ${z(m)}$.` };
+}});
+
+def({ id: "line-mc", name: "Gradient and intercept", concept: "straight-lines", gen: (lv) => {
+  const m = nz(-6, 6), c = nz(-9, 9), ask = pick(["gradient", "y-intercept"]);
+  const eq = lv === 1 ? expr([[m, "x"], [c, ""]]) : pick([expr([[m, "x"], [c, ""]]), expr([[c, ""], [m, "x"]])]);
+  const ans = ask === "gradient" ? m : c, other = ask === "gradient" ? c : m;
+  return { kind: "numeric", concept: "straight-lines", difficulty: lv, answer: ans, prompt: `What is the **${ask}** of $y = ${eq}$?`,
+    mistakes: [{ value: other, why: ask === "gradient" ? "The gradient is the number multiplying $x$, wherever it is in the equation." : "The $y$-intercept is the number on its own: the value of $y$ when $x = 0$." }],
+    explain: `In $y = mx + c$, $m$ is the gradient and $c$ the $y$-intercept. Here $m = ${z(m)}$ and $c = ${z(c)}$.` };
+}});
+
+/* ---------------- Measurement & shape ---------------- */
+
+const r2 = (x: number) => Math.round(x * 100) / 100;
+def({ id: "convert-units", name: "Convert units", concept: "units", gen: (lv) => {
+  const pairs: [string, string, number][] = [["km", "m", 1000], ["m", "cm", 100], ["cm", "mm", 10], ["kg", "g", 1000], ["litres", "ml", 1000], ...(lv === 3 ? [["m²", "cm²", 10000] as [string, string, number]] : [])];
+  const [big, small, f] = pick(pairs); const down = Math.random() < 0.5;
+  if (down) { const v = r2(rnd(1, 9) + (lv === 1 ? 0 : rnd(1, 99) / 100)); const ans = r2(v * f);
+    return { kind: "numeric", concept: "units", difficulty: lv, answer: ans, unit: small, prompt: `Convert $${v}$ ${big} to ${small}.`,
+      mistakes: [{ value: r2(v / f), why: `${small} are smaller than ${big}, so you need **more** of them: multiply.` }], explain: `1 ${big} = ${n(f)} ${small}. Smaller unit, so multiply: $${v} \\times ${n(f)} = ${n(ans)}$ ${small}.` }; }
+  const v = rnd(1, 99) * f / (lv === 1 ? 10 : 100); const ans = r2(v / f);
+  return { kind: "numeric", concept: "units", difficulty: lv, answer: ans, unit: big, prompt: `Convert $${n(v)}$ ${small} to ${big}.`,
+    mistakes: [{ value: v * f, why: `${big} are bigger than ${small}, so you need **fewer** of them: divide.` }], explain: `1 ${big} = ${n(f)} ${small}. Bigger unit, so divide: $${n(v)} \\div ${n(f)} = ${ans}$ ${big}.` };
+}});
+
+def({ id: "area", name: "Area of flat shapes", concept: "area", gen: (lv) => {
+  const shape = pick(lv === 1 ? ["rectangle", "triangle"] : ["rectangle", "triangle", "parallelogram", "trapezium"]);
+  const b = rnd(3, 15), h = rnd(2, 12);
+  if (shape === "rectangle") return { kind: "numeric", concept: "area", difficulty: lv, answer: b * h, unit: "cm²", prompt: `A rectangle is ${Math.max(b, h)} cm long and ${Math.min(b, h)} cm wide. What is its area?`,
+    mistakes: [{ value: 2 * (b + h), why: "That's the perimeter (distance round the edge). Area is length × width." }], explain: `$A = ${Math.max(b, h)} \\times ${Math.min(b, h)} = ${b * h}$ cm².` };
+  if (shape === "triangle") { const B = b % 2 ? b + 1 : b; return { kind: "numeric", concept: "area", difficulty: lv, answer: B * h / 2, unit: "cm²", prompt: `A triangle has base ${B} cm and perpendicular height ${h} cm. What is its area?`,
+    mistakes: [{ value: B * h, why: "A triangle is half a rectangle: don't forget to halve." }], explain: `$A = \\frac{1}{2} \\times ${B} \\times ${h} = ${B * h / 2}$ cm².` }; }
+  if (shape === "parallelogram") { const s = h + rnd(1, 3); return { kind: "numeric", concept: "area", difficulty: lv, answer: b * h, unit: "cm²", prompt: `A parallelogram has base ${b} cm, perpendicular height ${h} cm and slanted sides of ${s} cm. What is its area?`,
+    mistakes: [{ value: b * s, why: "Use the perpendicular height, not the slanted side." }], explain: `$A = \\text{base} \\times \\text{height} = ${b} \\times ${h} = ${b * h}$ cm². The ${s} cm is a distraction.` }; }
+  const a = rnd(2, 10), c = a + 2 * rnd(1, 4);
+  return { kind: "numeric", concept: "area", difficulty: lv, answer: (a + c) * h / 2, unit: "cm²", prompt: `A trapezium has parallel sides ${a} cm and ${c} cm, and height ${h} cm. What is its area?`,
+    mistakes: [{ value: (a + c) * h, why: "Halve the sum of the parallel sides before multiplying by the height." }], explain: `$A = \\frac{1}{2}(${a} + ${c}) \\times ${h} = ${(a + c) / 2} \\times ${h} = ${(a + c) * h / 2}$ cm².` };
+}});
+
+def({ id: "circle", name: "Circles", concept: "circles", gen: (lv) => {
+  const r = rnd(1, lv === 1 ? 10 : 20), giveD = lv > 1 && Math.random() < 0.5, ask = pick(["area", "circumference"]);
+  const given = giveD ? `diameter ${2 * r} cm` : `radius ${r} cm`;
+  if (ask === "area") return { kind: "numeric", concept: "circles", difficulty: lv, answer: r2(3.14 * r * r), unit: "cm²", tolerance: 0.005, prompt: `A circle has ${given}. Find its area. (Use $\\pi = 3.14$.)`,
+    mistakes: [{ value: r2(2 * 3.14 * r), why: "That's the circumference. Area is $\\pi r^2$." }, ...(giveD ? [{ value: r2(3.14 * 4 * r * r), why: "Use the radius, half the diameter." }] : [])],
+    explain: `${giveD ? `Radius $= ${2 * r} \\div 2 = ${r}$. ` : ""}$A = \\pi r^2 = 3.14 \\times ${r * r} = ${r2(3.14 * r * r)}$ cm².` };
+  return { kind: "numeric", concept: "circles", difficulty: lv, answer: r2(2 * 3.14 * r), unit: "cm", tolerance: 0.005, prompt: `A circle has ${given}. Find its circumference. (Use $\\pi = 3.14$.)`,
+    mistakes: [{ value: r2(3.14 * r), why: "Circumference is $\\pi d$, and the diameter is twice the radius." }, { value: r2(3.14 * r * r), why: "That's the area. Circumference is $\\pi d$." }],
+    explain: `$C = \\pi d = 3.14 \\times ${2 * r} = ${r2(2 * 3.14 * r)}$ cm.` };
+}});
+
+def({ id: "volume", name: "Volume", concept: "volume", gen: (lv) => {
+  const l = rnd(2, 12), w = rnd(2, 10), h = rnd(2, 10);
+  if (lv === 1 || Math.random() < 0.5) return { kind: "numeric", concept: "volume", difficulty: lv, answer: l * w * h, unit: "cm³", prompt: `A box is ${l} cm long, ${w} cm wide and ${h} cm tall. What is its volume?`,
+    mistakes: [{ value: l + w + h, why: "Volume multiplies the three lengths." }, { value: 2 * (l * w + l * h + w * h), why: "That's the surface area. Volume is $l \\times w \\times h$." }], explain: `$V = ${l} \\times ${w} \\times ${h} = ${l * w * h}$ cm³.` };
+  const b = 2 * rnd(1, 6), th = rnd(2, 8), len = rnd(3, 15), A = b * th / 2;
+  return { kind: "numeric", concept: "volume", difficulty: lv, answer: A * len, unit: "cm³", prompt: `A triangular prism has a triangle of base ${b} cm and height ${th} cm, and is ${len} cm long. What is its volume?`,
+    mistakes: [{ value: b * th * len, why: "The cross-section is a triangle: halve base × height." }], explain: `Cross-section $= \\frac{1}{2} \\times ${b} \\times ${th} = ${A}$ cm². Volume $= ${A} \\times ${len} = ${A * len}$ cm³.` };
+}});
+
 export function generate(skill: string, count: number, level: 1 | 2 | 3 = 1): Question[] {
   const s = SKILLS[skill]; if (!s) return [];
   const out: Question[] = []; const seen = new Set<string>();

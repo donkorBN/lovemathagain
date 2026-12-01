@@ -239,6 +239,75 @@ export function Sieve({ max = 100 }: { max?: number }) {
   );
 }
 
+/* ---------------- Coordinate grid ---------------- */
+
+const fmtNum = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1)).replace("-", "−");
+function lineLabel(m: number, c: number) {
+  const mm = m === 0 ? "" : m === 1 ? "x" : m === -1 ? "−x" : `${fmtNum(m)}x`;
+  const cc = c === 0 ? "" : (m === 0 ? fmtNum(c) : c > 0 ? ` + ${fmtNum(c)}` : ` − ${fmtNum(-c)}`);
+  return `y = ${mm}${cc}` || "y = 0";
+}
+
+export function Grid({ range = 6, points = [], lines = [], explore }: { range?: number; points?: { x: number; y: number; label?: string }[]; lines?: { m: number; c: number; label?: string }[]; explore?: boolean }) {
+  const [m, setM] = useState(1), [c, setC] = useState(0);
+  const S = 360, pad = 18, u = (S - 2 * pad) / (2 * range);
+  const X = (x: number) => pad + (x + range) * u, Y = (y: number) => pad + (range - y) * u;
+  const ticks = Array.from({ length: 2 * range + 1 }, (_, i) => i - range);
+  const all = explore ? [...lines, { m, c, label: lineLabel(m, c) }] : lines;
+  const seg = (mm: number, cc: number) => {
+    // clip y = mx + c to the visible square
+    const xs = [-range, range]; if (mm !== 0) xs.push((range - cc) / mm, (-range - cc) / mm);
+    const pts = xs.filter((x) => x >= -range - 1e-9 && x <= range + 1e-9).map((x) => [x, mm * x + cc]).filter(([, y]) => y >= -range - 1e-9 && y <= range + 1e-9).sort((a, b) => a[0] - b[0]);
+    return pts.length >= 2 ? [pts[0], pts[pts.length - 1]] : null;
+  };
+  return (
+    <div className="space-y-3">
+      <svg viewBox={`0 0 ${S} ${S}`} className="w-full max-w-[380px] mx-auto block select-none" role="img" aria-label="Coordinate grid">
+        {ticks.map((t) => (
+          <g key={t}>
+            <line x1={X(t)} x2={X(t)} y1={Y(range)} y2={Y(-range)} className="stroke-line" strokeWidth={t === 0 ? 0 : 1} />
+            <line y1={Y(t)} y2={Y(t)} x1={X(-range)} x2={X(range)} className="stroke-line" strokeWidth={t === 0 ? 0 : 1} />
+          </g>
+        ))}
+        <line x1={X(-range)} x2={X(range)} y1={Y(0)} y2={Y(0)} className="stroke-ink" strokeWidth={1.6} />
+        <line y1={Y(-range)} y2={Y(range)} x1={X(0)} x2={X(0)} className="stroke-ink" strokeWidth={1.6} />
+        {ticks.filter((t) => t !== 0 && (range <= 6 || t % 2 === 0)).map((t) => (
+          <g key={"l" + t} className="fill-muted text-[10px]">
+            <text x={X(t)} y={Y(0) + 13} textAnchor="middle">{fmtNum(t)}</text>
+            <text x={X(0) - 5} y={Y(t) + 3.5} textAnchor="end">{fmtNum(t)}</text>
+          </g>
+        ))}
+        <text x={X(range) - 2} y={Y(0) - 6} textAnchor="end" className="fill-ink text-[12px] italic font-semibold">x</text>
+        <text x={X(0) + 7} y={Y(range) + 10} className="fill-ink text-[12px] italic font-semibold">y</text>
+        {all.map((l, i) => {
+          const s = seg(l.m, l.c); if (!s) return null;
+          const live = explore && i === all.length - 1;
+          return <line key={i} x1={X(s[0][0])} y1={Y(s[0][1])} x2={X(s[1][0])} y2={Y(s[1][1])} strokeWidth={2.6} strokeLinecap="round" className={live || all.length === 1 ? "stroke-accent" : i % 2 ? "stroke-gold" : "stroke-accent"} />;
+        })}
+        {explore && <circle cx={X(0)} cy={Y(c)} r={5} className="fill-gold" />}
+        {points.map((p, i) => (
+          <g key={i}>
+            <circle cx={X(p.x)} cy={Y(p.y)} r={5.5} className="fill-accent stroke-white" strokeWidth={2} />
+            {p.label && <text x={X(p.x) + 8} y={Y(p.y) - 8} className="fill-ink text-[12px] font-semibold">{p.label}</text>}
+          </g>
+        ))}
+      </svg>
+      {!explore && lines.some((l) => l.label) && (
+        <p className="text-center text-sm text-muted">{lines.map((l, i) => <span key={i} className={"mx-2 font-semibold " + (lines.length === 1 || i % 2 === 0 ? "text-accent" : "text-gold")}>{l.label}</span>)}</p>
+      )}
+      {explore && (
+        <div className="max-w-[380px] mx-auto space-y-2">
+          <p className="text-center text-lg font-semibold text-accent">{lineLabel(m, c)}</p>
+          <label className="flex items-center gap-3 text-sm"><span className="w-36 shrink-0 whitespace-nowrap text-muted">gradient m = <b className="text-ink">{fmtNum(m)}</b></span>
+            <input type="range" min={-3} max={3} step={0.5} value={m} onChange={(e) => setM(+e.target.value)} className="flex-1 accent-[var(--color-accent)]" aria-label="Gradient" /></label>
+          <label className="flex items-center gap-3 text-sm"><span className="w-36 shrink-0 whitespace-nowrap text-muted">intercept c = <b className="text-ink">{fmtNum(c)}</b></span>
+            <input type="range" min={-4} max={4} step={1} value={c} onChange={(e) => setC(+e.target.value)} className="flex-1 accent-[var(--color-gold)]" aria-label="Intercept" /></label>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Renders any widget from content data. */
 export function WidgetView({ w }: { w: Widget }) {
   const [val, setVal] = useState<number>(w.kind === "numberline" ? (w.start ?? w.min) : w.kind === "blocks" ? (w.value ?? 0) : 0);
@@ -256,5 +325,6 @@ export function WidgetView({ w }: { w: Widget }) {
     case "dots": return <Dots count={w.count} groupSize={w.groupSize} />;
     case "placechart": return <PlaceChart value={w.value} />;
     case "sieve": return <Sieve max={w.max} />;
+    case "grid": return <Grid range={w.range} points={w.points} lines={w.lines} explore={w.explore} />;
   }
 }

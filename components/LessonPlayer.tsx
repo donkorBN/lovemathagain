@@ -311,6 +311,10 @@ function AnswerInput({ q, value, onChange, locked, onSubmit }: { q: Question; va
     case "numeric":
       return (
         <div className="flex items-center gap-3">
+          {/* Phone decimal keypads often have no minus key. */}
+          <button type="button" disabled={locked} aria-label="Make negative or positive"
+            onClick={() => { const v = ((value as string) ?? "").trim(); onChange(/^[-−]/.test(v) ? v.replace(/^[-−]\s*/, "") : "−" + v); }}
+            className="shrink-0 h-16 w-14 rounded-2xl border-2 border-line text-2xl font-semibold text-muted hover:border-ink hover:text-ink disabled:opacity-40">±</button>
           <input autoFocus inputMode="decimal" disabled={locked} value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); onSubmit(); } }}
             aria-label="Your answer" placeholder="Type your answer"

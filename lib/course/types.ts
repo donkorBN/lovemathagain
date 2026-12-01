@@ -13,7 +13,9 @@ export type Widget =
   | { kind: "balance"; left: string; right: string; steps?: { op: string; left: string; right: string }[] }
   | { kind: "dots"; count: number; groupSize?: number }
   | { kind: "placechart"; value: number }
-  | { kind: "sieve"; max: number };
+  | { kind: "sieve"; max: number }
+  /** Coordinate grid from -range to range. explore: sliders for the gradient and intercept of y = mx + c. */
+  | { kind: "grid"; range?: number; points?: { x: number; y: number; label?: string }[]; lines?: { m: number; c: number; label?: string }[]; explore?: boolean };
 
 export interface QBase {
   id?: string;

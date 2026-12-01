@@ -43,9 +43,8 @@ export const algebra: Module = {
         { type: "question", q: { kind: "numeric", concept: "equations", prompt: "Solve: $3x + 5 = 26$", hint: "Subtract 5 first, then divide by 3.", answer: 7, explain: "$3x = 21$, so $x = 7$. Check: $3 \\times 7 + 5 = 26$ ✓" } },
         { type: "practice", skill: "solve-two-step", count: 5, level: 1 },
         { type: "apply", title: "Taxi fare", body: "A taxi charges GH₵ 10 to start plus GH₵ 4 per km. Your fare was GH₵ 38.", q: { kind: "numeric", concept: "equations", prompt: "How many km did you travel? ($4x + 10 = 38$)", answer: 7, unit: "km", explain: "$4x = 28$, $x = 7$ km." } },
-        { type: "continue", body: "You've finished the foundations. From here the path opens up: algebra and functions, geometry, and on towards calculus. More lessons are on the way." },
+        { type: "continue", body: "You've finished the foundations. Next module: negative numbers, the other side of zero." },
       ],
     },
   ],
-  upcoming: ["Expressions and like terms", "Inequalities", "Coordinates and graphs"],
 };

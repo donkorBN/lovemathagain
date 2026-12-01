@@ -8,7 +8,7 @@ A **rate** compares two quantities with **different units**: cedis per kilogram,
 
 A **unit rate** is a rate "per 1": per 1 kg, per 1 hour, per 1 item.
 
-$$\text{GH₵ } 15 \text{ for } 3 \text{ kg} \Rightarrow 15 \div 3 = \text{GH₵ } 5 \text{ per kg}$$
+GH₵ 15 for 3 kg → $15 \div 3 = 5$, so **GH₵ 5 per kg**.
 
 ### Best buy
 
