@@ -17,12 +17,16 @@ export type Widget =
   /** Coordinate grid from -range to range. explore: sliders for the gradient and intercept of y = mx + c. */
   | { kind: "grid"; range?: number; points?: { x: number; y: number; label?: string }[]; lines?: { m: number; c: number; label?: string }[]; explore?: boolean;
       /** Curves y = cubic·x³ + a·x² + b·x + c + recip/x + expCoef·expBase^x + log_logBase(x). Missing terms are 0. */
-      curves?: { a?: number; b?: number; c?: number; cubic?: number; recip?: number; expBase?: number; expCoef?: number; logBase?: number; label?: string }[] }
+      curves?: Curve[];
+      /** Vectors drawn as arrows. */ arrows?: { from: Pt; to: Pt; label?: string }[];
+      /** Shade the area between a curve and the x-axis, from x = from to x = to. */ areas?: (Curve & { from: number; to: number })[];
+      /** Explorer: slide a point along this curve and see its tangent and gradient. */ tangent?: Curve }
   /** A geometry diagram in its own units (y up). Arcs mark angles between the directions to a and b, seen from 'at'. */
   | { kind: "figure"; polygons?: Pt[][]; segments?: { from: Pt; to: Pt; parallel?: number }[];
       arcs?: { at: Pt; a: Pt; b: Pt; label?: string }[]; right?: { at: Pt; a: Pt; b: Pt }[]; labels?: { at: Pt; text: string }[] };
 
 export type Pt = [number, number];
+export interface Curve { a?: number; b?: number; c?: number; cubic?: number; recip?: number; expBase?: number; expCoef?: number; logBase?: number; label?: string }
 
 export interface QBase {
   id?: string;

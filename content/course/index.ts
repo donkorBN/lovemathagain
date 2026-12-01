@@ -18,11 +18,61 @@ import { trigonometry } from "./16-trigonometry";
 import { functions } from "./17-functions";
 import { exponentials } from "./18-exponentials";
 import { SKILLS } from "@/lib/course/skills";
+import curriculum from "@/content/curriculum.json";
+import written from "./written.json";
+import { PLACEMENT, PHASE_STYLE } from "./placement";
 
-export const MODULES: Module[] = [numbers, arithmetic, fractions, reasoning, algebra, negatives, powers, ratio, expressions, graphs, shape, simultaneous, quadratics, angles, pythagoras, trigonometry, functions, exponentials];
+/** Where lessons were first written, grouped loosely by topic. The path itself follows the curriculum. */
+const SOURCES: Module[] = [numbers, arithmetic, fractions, reasoning, algebra, negatives, powers, ratio, expressions, graphs, shape, simultaneous, quadratics, angles, pythagoras, trigonometry, functions, exponentials];
+const BY_ID = new Map(SOURCES.flatMap((m) => m.lessons).map((l) => [l.id, l] as const));
+const WRITTEN = new Set<string>(written as string[]);
+
+/** One stop on a unit's path: an interactive lesson, or a curriculum lesson not built yet. */
+export type Stop = { kind: "lesson"; lesson: Lesson } | { kind: "soon"; title: string; notes?: string };
+export interface Unit extends Module { phase: number; stops: Stop[]; total: number }
+export interface Phase { n: number; slug: string; name: string; short: string; colour: string; soft: string; glyph: string; units: Unit[] }
+
+/** The whole curriculum as a path: phases → units → lessons, in order. */
+export const PHASES: Phase[] = curriculum.phases.map((p, pi) => {
+  const st = PHASE_STYLE[pi];
+  const units: Unit[] = p.units.map((u) => {
+    const unitPath = `${p.slug}/${u.slug}`;
+    const placed = (slug?: string) => [...BY_ID.values()].filter((l) => PLACEMENT[l.id] === (slug ? `${unitPath}/${slug}` : unitPath));
+    const stops: Stop[] = u.lessons.flatMap((cl): Stop[] => {
+      const built = placed(cl.slug);
+      const notes = WRITTEN.has(`${unitPath}/${cl.slug}`) ? `/notes/${unitPath}/${cl.slug}/` : undefined;
+      return built.length ? built.map((lesson) => ({ kind: "lesson" as const, lesson: { ...lesson, notes: lesson.notes ?? notes } })) : [{ kind: "soon" as const, title: cl.title, notes }];
+    }).concat(placed().map((lesson) => ({ kind: "lesson" as const, lesson })));
+    const lessons = stops.flatMap((s) => (s.kind === "lesson" ? [s.lesson] : []));
+    return {
+      id: u.slug.replace(/^\d+-/, ""), title: u.name, phase: pi + 1, stops, lessons, total: u.lessons.length,
+      description: `${u.name}, part of ${p.name}: ${u.lessons.slice(0, 4).map((l) => l.title.toLowerCase()).join(", ")}${u.lessons.length > 4 ? " and more" : ""}.`,
+      colour: st.colour, soft: st.soft, glyph: st.glyph,
+    };
+  });
+  return { n: pi + 1, slug: p.slug, name: p.name, short: p.short, ...st, units };
+});
+export const UNITS: Unit[] = PHASES.flatMap((p) => p.units);
+
+// Each lesson's closing card says what really comes next in the course, so it stays right as lessons are added.
+{
+  const order = UNITS.flatMap((u) => u.stops.map((stop) => ({ stop, u })));
+  order.forEach(({ stop, u }, k) => {
+    if (stop.kind !== "lesson") return;
+    const after = order[k + 1], nextBuilt = order.slice(k + 1).find((o) => o.stop.kind === "lesson");
+    let body: string;
+    if (!after) body = "That's the end of the interactive course so far. New lessons are added all the time.";
+    else if (after.stop.kind === "lesson") body = after.u === u ? `Next: **${after.stop.lesson.title}**.` : `That's the last lesson in *${u.title}*. Next unit: **${after.u.title}**, starting with ${after.stop.lesson.title}.`;
+    else body = `Next in the course: **${after.stop.title}**. Its interactive lesson isn't built yet${after.stop.notes ? ", but the written notes are ready" : ""}.${nextBuilt && nextBuilt.stop.kind === "lesson" ? ` The next interactive lesson is ${nextBuilt.stop.lesson.title}.` : ""}`;
+    stop.lesson.cards = [...stop.lesson.cards.filter((c) => c.type !== "continue"), { type: "continue", body }];
+  });
+}
+/** Units with at least one interactive lesson. These get their own pages. */
+export const MODULES: Unit[] = UNITS.filter((u) => u.lessons.length > 0);
+export const phaseOf = (m: Module) => PHASES[((m as Unit).phase ?? 1) - 1];
 
 export interface LessonRef { lesson: Lesson; module: Module; index: number; global: number }
-export const LESSONS: LessonRef[] = MODULES.flatMap((m) => m.lessons.map((lesson, index) => ({ lesson, module: m, index, global: 0 })))
+export const LESSONS: LessonRef[] = MODULES.flatMap((m) => m.lessons.map((lesson, index) => ({ lesson, module: m as Module, index, global: 0 })))
   .map((r, g) => ({ ...r, global: g }));
 
 export const findLesson = (id: string) => LESSONS.find((r) => r.lesson.id === id) ?? null;

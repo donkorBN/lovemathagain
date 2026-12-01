@@ -12,3 +12,10 @@ for (const d of days) {
 }
 fs.writeFileSync("public/plan.csv", rows.map((r) => r.map(esc).join(",")).join("\n") + "\n");
 console.log(`public/plan.csv: ${days.length} days from ${days[0].date} to ${days[days.length - 1].date}`);
+
+// Which curriculum lessons have written notes, so the path can link locked lessons to them.
+const written = [];
+for (const p of c.phases) for (const u of p.units) for (const l of u.lessons)
+  if (fs.existsSync(`content/lessons/${p.slug}/${u.slug}/${l.slug}.md`)) written.push(`${p.slug}/${u.slug}/${l.slug}`);
+fs.writeFileSync("content/course/written.json", JSON.stringify(written) + "\n");
+console.log(`content/course/written.json: ${written.length} lessons have written notes`);

@@ -16,28 +16,21 @@ A free, interactive way to learn mathematics from counting to calculus, one shor
 - **Glossary.** Plain-English definitions linked to the lessons that teach them.
 - **Lesson notes and a 730-day plan.** The long-form written notes and a day-by-day study plan, at `/notes` and `/plan`.
 
-### The path: 18 modules, 76 lessons
+### The path: the whole curriculum, 399 lessons
 
-| Module | Lessons |
+`/learn` follows the full curriculum in `content/curriculum.json`: 10 phases, 57 units, 399 lessons, from counting to university maths for physics. Every lesson is on the path in order. **76 are interactive so far**; the rest show as locked, with a link to the written notes where those exist, and unlock as they're built.
+
+| Phase | Interactive so far |
 |---|---|
-| Understanding Numbers | digits and counting, place value, millions and billions, comparing, rounding, even/odd and patterns |
-| Arithmetic | addition, subtraction, multiplication, division, order of operations |
-| Fractions, Decimals & Percentages | what a fraction is, equivalent fractions, comparing and fractions of amounts, decimals, percentages |
-| Mathematical Reasoning | factors and multiples, primes, HCF and LCM, your first proof |
-| Introduction to Algebra | variables, equations as balances, two-step equations |
-| Negative Numbers | below zero, adding and subtracting, subtracting a negative, multiplying and dividing |
-| Powers & Roots | powers, squares and roots, laws of exponents, standard form |
-| Ratio & Proportion | ratios, sharing in a ratio, proportion and best buys, percentage change, speed |
-| Expressions & Equations | like terms, expanding brackets, unknowns on both sides, inequalities |
-| Coordinates & Graphs | coordinates, lines from equations, gradient, $y = mx + c$ (with an interactive grid) |
-| Measurement & Shape | units, area, circles and π, volume |
-| Simultaneous Equations | two equations at once (graphs), elimination, substitution, word problems |
-| Factorising & Quadratics | common factors, double brackets, factorising quadratics, solving quadratics |
-| Angles & Triangles | angle facts, parallel lines, angles in a triangle (with proof), angles in polygons |
-| Pythagoras' Theorem | the theorem, finding a shorter side, distance between points, testing for right angles |
-| Trigonometry | sin, cos and tan, finding sides, finding angles, exact values |
-| Functions | function notation, inverse functions, composite functions, shapes of graphs |
-| Exponentials & Logarithms | exponential growth and decay, logarithms, laws of logs, solving exponential equations |
+| 1. Number foundations | 15 of 42 |
+| 2. Fractions, decimals & integers | 22 of 56 |
+| 3. Algebra I | 21 of 57 |
+| 4. Geometry | 8 of 39 |
+| 5. Algebra II & functions | 6 of 33 |
+| 6. Trigonometry | 4 of 26 |
+| 7–10. Vectors and precalculus, calculus I and II, university maths for physics | 0 of 146 |
+
+Interactive lessons are written in `content/course/*.ts` and placed into the curriculum by `content/course/placement.ts`. Each lesson's closing card is generated from the real course order, so it always names what actually comes next.
 
 ### Written notes (`/notes`)
 

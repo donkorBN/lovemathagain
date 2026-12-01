@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import type { Pt, Widget } from "@/lib/course/types";
+import type { Curve, Pt, Widget } from "@/lib/course/types";
 import { RichInline } from "./Rich";
 
 const fmt = (x: number) => (Math.abs(x) >= 10000 ? x.toLocaleString("en-GB").replace(/,/g, " ") : String(x));
@@ -251,8 +251,18 @@ function lineLabel(m: number, c: number) {
   return `y = ${mm}${cc}` || "y = 0";
 }
 
-export function Grid({ range = 6, points = [], lines = [], curves = [], explore }: { range?: number; points?: { x: number; y: number; label?: string }[]; lines?: { m: number; c: number; label?: string }[]; curves?: { a?: number; b?: number; c?: number; cubic?: number; recip?: number; expBase?: number; expCoef?: number; logBase?: number; label?: string }[]; explore?: boolean }) {
-  const [m, setM] = useState(1), [c, setC] = useState(0);
+const curveFn = (q: Curve) => (x: number) => (q.cubic ?? 0) * x ** 3 + (q.a ?? 0) * x * x + (q.b ?? 0) * x + (q.c ?? 0)
+  + (q.recip ? q.recip / x : 0) + (q.expBase ? (q.expCoef ?? 1) * q.expBase ** x : 0) + (q.logBase ? Math.log(x) / Math.log(q.logBase) : 0);
+
+export function Grid({ range = 6, points = [], lines = [], curves = [], arrows = [], areas = [], tangent, explore }: {
+  range?: number; points?: { x: number; y: number; label?: string }[]; lines?: { m: number; c: number; label?: string }[]; curves?: Curve[];
+  arrows?: { from: Pt; to: Pt; label?: string }[]; areas?: (Curve & { from: number; to: number })[]; tangent?: Curve; explore?: boolean;
+}) {
+  const [m, setM] = useState(1), [c, setC] = useState(0), [x0, setX0] = useState(1);
+  if (tangent) {
+    const f = curveFn(tangent), h = 1e-4, g = (f(x0 + h) - f(x0 - h)) / (2 * h), y0 = f(x0);
+    lines = [{ m: +g.toFixed(6), c: +(y0 - g * x0).toFixed(6) }]; curves = [tangent]; points = [{ x: x0, y: +y0.toFixed(3) }];
+  }
   const S = 360, pad = 18, u = (S - 2 * pad) / (2 * range);
   const X = (x: number) => pad + (x + range) * u, Y = (y: number) => pad + (range - y) * u;
   const ticks = Array.from({ length: 2 * range + 1 }, (_, i) => i - range);
@@ -288,9 +298,14 @@ export function Grid({ range = 6, points = [], lines = [], curves = [], explore 
           return <line key={i} x1={X(s[0][0])} y1={Y(s[0][1])} x2={X(s[1][0])} y2={Y(s[1][1])} strokeWidth={2.6} strokeLinecap="round" className={live ? "stroke-accent" : STROKES[i % 3]} />;
         })}
         <clipPath id="gridclip"><rect x={X(-range)} y={Y(range)} width={X(range) - X(-range)} height={Y(-range) - Y(range)} /></clipPath>
+        {areas.map((q, i) => {
+          const f = curveFn(q), pts: string[] = [`${X(q.from)},${Y(0)}`];
+          for (let k = 0; k <= 120; k++) { const x = q.from + ((q.to - q.from) * k) / 120; pts.push(`${X(x).toFixed(1)},${Y(Math.max(-3 * range, Math.min(3 * range, f(x)))).toFixed(1)}`); }
+          pts.push(`${X(q.to)},${Y(0)}`);
+          return <polygon key={"a" + i} points={pts.join(" ")} className="fill-accent/15" clipPath="url(#gridclip)" />;
+        })}
         {curves.map((q, i) => {
-          const f = (x: number) => (q.cubic ?? 0) * x ** 3 + (q.a ?? 0) * x * x + (q.b ?? 0) * x + (q.c ?? 0)
-            + (q.recip ? q.recip / x : 0) + (q.expBase ? (q.expCoef ?? 1) * q.expBase ** x : 0) + (q.logBase ? Math.log(x) / Math.log(q.logBase) : 0);
+          const f = curveFn(q);
           // Sample finely; start a new piece wherever the curve is undefined or jumps (as 1/x does at 0).
           const pieces: string[][] = [[]]; let prev: number | null = null;
           for (let k = 0; k <= 600; k++) {
@@ -301,6 +316,19 @@ export function Grid({ range = 6, points = [], lines = [], curves = [], explore 
           return pieces.filter((p) => p.length > 1).map((p, j) => <polyline key={`c${i}-${j}`} points={p.join(" ")} fill="none" strokeWidth={2.6} strokeLinejoin="round" clipPath="url(#gridclip)" className={STROKES[(lines.length + i) % 3]} />);
         })}
         {explore && <circle cx={X(0)} cy={Y(c)} r={5} className="fill-gold" />}
+        <defs><marker id="vhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" className="fill-accent" /></marker>
+          <marker id="vhead2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" className="fill-gold" /></marker>
+          <marker id="vhead3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" className="fill-ok" /></marker></defs>
+        {arrows.map((a, i) => {
+          const [x1, y1, x2, y2] = [X(a.from[0]), Y(a.from[1]), X(a.to[0]), Y(a.to[1])], len = Math.hypot(x2 - x1, y2 - y1) || 1;
+          const nx = -(y2 - y1) / len, ny = (x2 - x1) / len;
+          return (
+            <g key={"v" + i}>
+              <line x1={x1} y1={y1} x2={x2} y2={y2} strokeWidth={3} className={STROKES[i % 3]} markerEnd={`url(#vhead${i % 3 ? i % 3 + 1 : ""})`} />
+              {a.label && <text x={(x1 + x2) / 2 + nx * 14} y={(y1 + y2) / 2 + ny * 14 + 5} textAnchor="middle" className={"text-[14px] font-bold " + ["fill-accent", "fill-gold", "fill-ok"][i % 3]}>{a.label}</text>}
+            </g>
+          );
+        })}
         {points.map((p, i) => (
           <g key={i}>
             <circle cx={X(p.x)} cy={Y(p.y)} r={5.5} className="fill-accent stroke-white" strokeWidth={2} />
@@ -310,6 +338,13 @@ export function Grid({ range = 6, points = [], lines = [], curves = [], explore 
       </svg>
       {!explore && [...lines, ...curves].some((l) => l.label) && (
         <p className="text-center text-sm text-muted">{[...lines, ...curves].map((l, i) => l.label ? <span key={i} className={"mx-2 font-semibold " + TEXTS[i % 3]}>{l.label}</span> : null)}</p>
+      )}
+      {tangent && (
+        <div className="max-w-[380px] mx-auto space-y-2">
+          <p className="text-center text-lg font-semibold"><span className="text-muted font-normal">at </span><span className="text-accent">x = {fmtNum(x0)}</span><span className="text-muted font-normal">, gradient = </span><span className="text-gold">{fmtNum(+((curveFn(tangent)(x0 + 1e-4) - curveFn(tangent)(x0 - 1e-4)) / 2e-4).toFixed(2))}</span></p>
+          <label className="flex items-center gap-3 text-sm"><span className="w-20 shrink-0 text-muted">slide x</span>
+            <input type="range" min={-range + 1} max={range - 1} step={0.5} value={x0} onChange={(e) => setX0(+e.target.value)} className="flex-1 accent-[var(--color-accent)]" aria-label="Point on the curve" /></label>
+        </div>
       )}
       {explore && (
         <div className="max-w-[380px] mx-auto space-y-2">
@@ -395,7 +430,7 @@ export function WidgetView({ w }: { w: Widget }) {
     case "dots": return <Dots count={w.count} groupSize={w.groupSize} />;
     case "placechart": return <PlaceChart value={w.value} />;
     case "sieve": return <Sieve max={w.max} />;
-    case "grid": return <Grid range={w.range} points={w.points} lines={w.lines} curves={w.curves} explore={w.explore} />;
+    case "grid": return <Grid range={w.range} points={w.points} lines={w.lines} curves={w.curves} arrows={w.arrows} areas={w.areas} tangent={w.tangent} explore={w.explore} />;
     case "figure": return <Figure polygons={w.polygons} segments={w.segments} arcs={w.arcs} right={w.right} labels={w.labels} />;
   }
 }

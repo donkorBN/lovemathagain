@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { LESSONS, MODULES, conceptName, moduleHref, playHref } from "@/content/course";
+import { LESSONS, PHASES, conceptName, playHref } from "@/content/course";
 import { currentLesson, lessonsDone } from "@/lib/course/status";
 import { dueConcepts, isMastered, lastNDays, todayXp, useHydrated, useProgress } from "@/lib/progress";
 import { DISCOVERIES } from "@/content/discover";
@@ -77,20 +77,21 @@ export default function Dashboard() {
         </div>
 
         <div className="flex items-baseline justify-between mt-10">
-          <h2 className="text-lg">Your modules</h2>
+          <h2 className="text-lg">The course</h2>
           <Link href="/learn/" className="text-sm font-medium text-muted hover:text-ink">See path</Link>
         </div>
         <div className="mt-3 -mx-5 px-5 sm:mx-0 sm:px-0 flex sm:grid sm:grid-cols-3 xl:grid-cols-5 gap-3 overflow-x-auto pb-2 snap-x">
-          {MODULES.map((m) => {
-            const d = m.lessons.filter((l) => p.lessons[l.id]?.done).length;
+          {PHASES.map((ph) => {
+            const ls = ph.units.flatMap((u) => u.lessons), total = ph.units.reduce((a, u) => a + u.total, 0);
+            const d = ready ? ls.filter((l) => p.lessons[l.id]?.done).length : 0;
             return (
-              <Link key={m.id} href={moduleHref(m)} className="snap-start shrink-0 w-[150px] sm:w-auto rounded-3xl p-4 transition-transform hover:-translate-y-0.5" style={{ background: m.soft }}>
-                <span className="text-xl font-bold" style={{ color: m.colour }} aria-hidden>{m.glyph}</span>
-                <p className="font-semibold text-[15px] mt-6 leading-tight">{m.title}</p>
-                <div className="h-1 rounded-full mt-3 overflow-hidden" style={{ background: `color-mix(in srgb, ${m.colour} 15%, transparent)` }}>
-                  <div className="h-full rounded-full" style={{ width: `${(ready ? d : 0) / m.lessons.length * 100}%`, background: m.colour }} />
+              <Link key={ph.n} href={`/learn/#phase-${ph.n}`} className="snap-start shrink-0 w-[150px] sm:w-auto rounded-3xl p-4 transition-transform hover:-translate-y-0.5" style={{ background: ph.soft }}>
+                <span className="text-xl font-bold" style={{ color: ph.colour }} aria-hidden>{ph.glyph}</span>
+                <p className="font-semibold text-[15px] mt-6 leading-tight">{ph.short}</p>
+                <div className="h-1 rounded-full mt-3 overflow-hidden" style={{ background: `color-mix(in srgb, ${ph.colour} 15%, transparent)` }}>
+                  <div className="h-full rounded-full" style={{ width: `${(d / total) * 100}%`, background: ph.colour }} />
                 </div>
-                <p className="text-xs text-ink/60 mt-2">{ready ? d : 0} of {m.lessons.length}</p>
+                <p className="text-xs text-ink/60 mt-2">{ls.length ? `${d} of ${total} · ${ls.length} interactive` : `${total} lessons · coming`}</p>
               </Link>
             );
           })}
